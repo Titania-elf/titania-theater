@@ -91,7 +91,7 @@ var init_defaults = __esm({
     init_textRewritePrompts();
     extensionName = "Titania_Theater_Echo";
     extensionFolderPath = `scripts/extensions/third-party/titania-theater`;
-    CURRENT_VERSION = "6.0.0";
+    CURRENT_VERSION = "6.0.1";
     LEGACY_KEYS = {
       CFG: "Titania_Config_v3",
       SCRIPTS: "Titania_UserScripts_v3",
@@ -490,8 +490,8 @@ function decodeRun(raw, start, end, literal = false) {
     if (entity) {
       const key = entity[1];
       if (key[0] === "#") {
-        const code2 = key[1]?.toLowerCase() === "x" ? parseInt(key.slice(2), 16) : Number(key.slice(1));
-        value = code2 > 0 && code2 <= 1114111 && !(code2 >= 55296 && code2 <= 57343) ? String.fromCodePoint(code2) : "\uFFFD";
+        const code = key[1]?.toLowerCase() === "x" ? parseInt(key.slice(2), 16) : Number(key.slice(1));
+        value = code > 0 && code <= 1114111 && !(code >= 55296 && code <= 57343) ? String.fromCodePoint(code) : "\uFFFD";
       } else value = ENTITIES[key.toLowerCase()];
       if (value === void 0) {
         value = entity[0];
@@ -558,9 +558,9 @@ function excludedRegionEnd(raw, tag, start, protectedRanges, { rawTags = RAW_TEX
   let token3;
   while (token3 = nextProjectionToken(raw, scan)) {
     scan = token3.end;
-    const code2 = protectedRanges.find(([a, b]) => a <= token3.index && token3.index < b);
-    if (code2) {
-      scan = code2[1];
+    const code = protectedRanges.find(([a, b]) => a <= token3.index && token3.index < b);
+    if (code) {
+      scan = code[1];
       continue;
     }
     if (token3.incomplete) return -1;
@@ -585,9 +585,9 @@ function removeTextTagBlocks(input, exclusionsInput, { streaming = false } = {})
   let scan = 0, keptFrom = 0, token3;
   while (token3 = nextProjectionToken(raw, scan)) {
     scan = token3.end;
-    const code2 = protectedRanges.find(([start, end]) => start <= token3.index && token3.index < end);
-    if (code2) {
-      scan = code2[1];
+    const code = protectedRanges.find(([start, end]) => start <= token3.index && token3.index < end);
+    if (code) {
+      scan = code[1];
       continue;
     }
     const selected = token3.comment ? excluded.has(TEXT_COMMENT_TAG) : excluded.has(token3.tag) || streaming && token3.incomplete && (!token3.tag || names.some((name) => name !== TEXT_COMMENT_TAG && name.startsWith(token3.tag)));
@@ -616,9 +616,9 @@ function inlineImageSlotRanges(raw, protectedRanges = codeRanges(raw)) {
   let scan = 0, token3;
   while (token3 = nextProjectionToken(raw, scan)) {
     scan = token3.end;
-    const code2 = protectedRanges.find(([a, b]) => a <= token3.index && token3.index < b);
-    if (code2) {
-      scan = code2[1];
+    const code = protectedRanges.find(([a, b]) => a <= token3.index && token3.index < b);
+    if (code) {
+      scan = code[1];
       continue;
     }
     blocked2.push([token3.index, token3.end]);
@@ -720,9 +720,9 @@ function extractTextProjection(source2, whitelistInput = "", exclusionsInput = "
   let token3;
   while (token3 = nextProjectionToken(raw, scan)) {
     scan = token3.end;
-    const code2 = protectedRanges.find(([a, b]) => a <= token3.index && token3.index < b);
-    if (code2) {
-      scan = code2[1];
+    const code = protectedRanges.find(([a, b]) => a <= token3.index && token3.index < b);
+    if (code) {
+      scan = code[1];
       continue;
     }
     const tag = token3.tag;
@@ -1771,22 +1771,6 @@ function availableIllustrationOrientation(composition, value) {
   const orientation = readIllustrationOrientation(value);
   return composition?.available && composition.schemes.some((scheme) => scheme.orientation === orientation) ? orientation : void 0;
 }
-function appendIllustrationCompositionMessages(messages2, composition, size) {
-  if (!composition?.available) return messages2;
-  const orientation = availableIllustrationOrientation(composition, size);
-  const schemes = composition.schemes.map((scheme) => `${scheme.orientation}\uFF08${scheme.label}\uFF0C${scheme.width}\xD7${scheme.height}\uFF09`).join("\u3001");
-  return [...messages2, {
-    role: "system",
-    content: `<illustration_auto_composition>
-${composition.instruction}
-
-\u672C\u6B21\u53EF\u7528\u6784\u56FE\u65B9\u6848\uFF1A${schemes}\u3002\u53EA\u80FD\u4ECE\u8FD9\u4E9B\u65B9\u5411\u4E2D\u9009\u62E9\uFF0C\u4E0D\u8F93\u51FA\u5C3A\u5BF8\u5B57\u6BB5\u3002
-${orientation ? `\u7528\u6237\u5DF2\u901A\u8FC7\u753B\u5E45\u63A7\u4EF6\u6307\u5B9A ${orientation}\uFF0C\u672C\u6B21\u5FC5\u987B\u91C7\u7528\u8BE5\u65B9\u5411\uFF0C\u63D0\u793A\u8BCD\u4E2D\u7684\u955C\u5934\u3001\u4EBA\u7269\u59FF\u6001\u548C\u7A7A\u95F4\u5B89\u6392\u4E5F\u5E94\u4E0E\u5B83\u4E00\u81F4\u3002` : "\u7ED3\u5408\u672C\u6B21\u6B63\u6587\u3001\u4EBA\u7269\u5173\u7CFB\u548C\u989D\u5916\u8981\u6C42\u9009\u62E9\u5408\u9002\u65B9\u5411\uFF0C\u4E0D\u56FA\u5B9A\u504F\u5411\u6A2A\u56FE\u6216\u7AD6\u56FE\u3002"}
-
-\u672C\u6B21\u5355\u56FE\u8F93\u51FA\u5951\u7EA6\u8865\u5145\uFF1A\u4FDD\u7559\u65E2\u6709 JSON \u8F93\u51FA\u5B57\u6BB5\uFF0C\u5728\u540C\u4E00\u5BF9\u8C61\u7684\u9876\u5C42\u589E\u52A0 orientation\uFF1B\u503C\u53EA\u80FD\u4E3A\u53EF\u7528\u65B9\u6848\u4E2D\u7684 portrait\u3001landscape \u6216 square\u3002\u6B64\u524D\u201C\u53EA\u8F93\u51FA\u4E09\u4E2A\u5B57\u6BB5\u201D\u7684\u7EA6\u675F\u5728\u672C\u6B21\u5141\u8BB8\u589E\u52A0\u8FD9\u4E00\u4E2A\u5B57\u6BB5\uFF0C\u4E0D\u589E\u52A0\u5176\u4ED6\u5B57\u6BB5\u6216\u89E3\u91CA\u6587\u5B57\u3002\u6B64\u8865\u5145\u4EC5\u7528\u4E8E\u5F53\u524D\u8BF7\u6C42\uFF0C\u4E0D\u6539\u53D8 Tag \u2192 \u6362\u884C \u2192 NL \u7ED3\u6784\u3002\u6CA1\u6709\u5408\u9002\u753B\u9762\u65F6\u4ECD\u6309\u539F\u7EA6\u5B9A\u8FD4\u56DE NO_SCENE\uFF0C\u4E0D\u5F3A\u884C\u51D1\u56FE\u3002
-</illustration_auto_composition>`
-  }];
-}
 function illustrationCompositionFallback(composition, size, previousOrientation) {
   const manual = readIllustrationOrientation(size);
   const previous = readIllustrationOrientation(previousOrientation);
@@ -1847,8 +1831,8 @@ var init_visualSelectionData = __esm({
 });
 
 // src/core/illustrationData.js
-function illustrationError(message, code2 = "INVALID_RESPONSE") {
-  return Object.assign(new Error(message), { code: code2 });
+function illustrationError(message, code = "INVALID_RESPONSE") {
+  return Object.assign(new Error(message), { code });
 }
 function formatIllustrationError(error4) {
   return error4?.name === "AbortError" || error4?.code === "ABORTED" || error4?.code === "aborted" ? "\u5DF2\u53D6\u6D88\u7B49\u5F85\u3002\u540E\u7AEF\u53EF\u80FD\u4ECD\u5728\u8BA1\u7B97\uFF1B\u9700\u8981\u65F6\u53EF\u91CD\u65B0\u53D1\u8D77\u3002" : String(error4?.message || "\u914D\u56FE\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002");
@@ -2994,15 +2978,22 @@ var init_storyboardData = __esm({
 });
 
 // src/core/imagingData.js
+function isValidImagingFrameCount(count4) {
+  return Number.isSafeInteger(count4) && count4 >= 1 && count4 <= IMAGING_MAX_FRAMES;
+}
 function normalizeImagingSettings(value = {}) {
   const count4 = Number(value?.count ?? 3);
-  if (!Number.isSafeInteger(count4) || count4 < 1 || count4 > IMAGING_MAX_FRAMES) throw new Error(`\u753B\u9762\u6570\u91CF\u5FC5\u987B\u4E3A1\u81F3${IMAGING_MAX_FRAMES}\u4E4B\u95F4\u7684\u6574\u6570\u3002`);
+  if (!isValidImagingFrameCount(count4)) throw new Error(`\u753B\u9762\u6570\u91CF\u5FC5\u987B\u4E3A1\u81F3${IMAGING_MAX_FRAMES}\u4E4B\u95F4\u7684\u6574\u6570\u3002`);
   const mode = value?.mode === "manual" ? "manual" : "auto";
   const aspectPolicy = value?.aspectPolicy ?? "backend";
   if (!["auto", "uniform", "backend"].includes(aspectPolicy)) throw new Error("\u753B\u5E45\u65B9\u6848\u65E0\u6548\u3002");
   const orientation = value?.orientation ?? "portrait";
   if (!["portrait", "landscape", "square"].includes(orientation)) throw new Error("\u753B\u5E45\u65B9\u5411\u65E0\u6548\u3002");
   return { count: count4, mode, aspectPolicy, orientation };
+}
+function defaultImagingSettings(data) {
+  const count4 = data?.[IMAGING_LAST_FRAME_COUNT_KEY];
+  return normalizeImagingSettings({ count: isValidImagingFrameCount(count4) ? count4 : void 0, aspectPolicy: "auto" });
 }
 function createImagingSource(value) {
   const source2 = createStoryboardSource(value);
@@ -3280,7 +3271,7 @@ function imageAnchor(frame, image, source2) {
   const position = frame?.legacyAnchors?.[image?.id];
   return Number.isSafeInteger(position) && position >= 0 && position < source2.units.length ? position : -1;
 }
-var IMAGING_WORKSPACE_VERSION, IMAGING_MAX_FRAMES, MAX_ARCHIVES, text, validId3, number;
+var IMAGING_WORKSPACE_VERSION, IMAGING_MAX_FRAMES, IMAGING_LAST_FRAME_COUNT_KEY, MAX_ARCHIVES, text, validId3, number;
 var init_imagingData = __esm({
   "src/core/imagingData.js"() {
     init_storyboardSource();
@@ -3290,6 +3281,7 @@ var init_imagingData = __esm({
     init_storyboardData();
     IMAGING_WORKSPACE_VERSION = 1;
     IMAGING_MAX_FRAMES = ILLUSTRATION_MAX_MANUAL_SELECTIONS;
+    IMAGING_LAST_FRAME_COUNT_KEY = "imaging_last_frame_count";
     MAX_ARCHIVES = 24;
     text = (value, max = 2e3) => typeof value === "string" ? value.trim().slice(0, max) : "";
     validId3 = (value) => typeof value === "string" && /^[a-zA-Z0-9-]{1,120}$/.test(value);
@@ -3508,6 +3500,7 @@ async function saveGeneratedImagingFrame(sceneId, value, frameId, pending5, expe
   if (proposal.frames.some((item2) => item2.id === value.activeId)) proposal.activeId = value.activeId;
   frame.candidateIds = [.../* @__PURE__ */ new Set([...frame.candidateIds || [], ...saved.map((image) => image.id)])];
   frame.focusedId = saved[0].id;
+  if (pending5.autoAdopt === true && !frame.adoptedId) frame.adoptedId = saved[0].id;
   frame.attemptIds = [.../* @__PURE__ */ new Set([...frame.attemptIds || [], pending5.attemptId])];
   frame.attemptedAt = pending5.createdAt;
   frame.status = "generated";
@@ -3515,6 +3508,7 @@ async function saveGeneratedImagingFrame(sceneId, value, frameId, pending5, expe
   let workspace;
   const record = await mutateScene(sceneId, (current3) => {
     workspace = writeImagingWorkspace(current3, proposal, expectedToken, sceneId, saved);
+    if (pending5.autoAdopt === true && !current3.selectedId) current3.selectedId = frame.adoptedId;
   }, "\u56FE\u7247\u5DF2\u751F\u6210\uFF0C\u4F46\u751F\u56FE\u65B9\u6848\u4FDD\u5B58\u5931\u8D25\u3002\u56FE\u7247\u4ECD\u4FDD\u7559\uFF0C\u8BF7\u70B9\u51FB\u91CD\u8BD5\u4FDD\u5B58\uFF0C\u4E0D\u8981\u91CD\u65B0\u751F\u56FE\u3002");
   return { record, workspace: structuredClone(workspace), token: illustrationRecordToken(sceneId, record) };
 }
@@ -3565,13 +3559,6 @@ async function uploadGeneratedImages(pending5) {
     }));
   }
   return saved;
-}
-async function saveGeneratedIllustrations(sceneId, pending5, options2 = {}) {
-  const saved = await uploadGeneratedImages(pending5);
-  return mutateScene(sceneId, (record) => {
-    appendSavedImages(record, saved);
-    if (options2.select !== false) record.selectedId = saved[0].id;
-  });
 }
 function selectSceneIllustration(sceneId, imageId, savedImage = null) {
   if (savedImage && isRetiredIllustrationPath(savedImage.filePath)) return Promise.reject(illustrationError("\u8FD9\u5F20\u56FE\u7247\u5DF2\u4ECE\u56FE\u5E93\u79FB\u9664\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u6536\u85CF\u6216\u4F5C\u54C1\u3002", "VERSION_CONFLICT"));
@@ -4769,18 +4756,6 @@ var init_presetScriptExtraction = __esm({
 
 // src/core/stVariables.js
 import { getVariableMacros } from "../../../variables.js";
-function applyVariableMacros(text10) {
-  const source2 = String(text10 ?? "");
-  if (!source2.includes("{{")) return source2;
-  try {
-    let out = source2;
-    for (const macro of getVariableMacros()) out = out.replace(macro.regex, macro.replace);
-    return out;
-  } catch (e) {
-    console.warn("Titania: \u53D8\u91CF\u5B8F\u6C42\u503C\u5931\u8D25\uFF0C\u4FDD\u7559\u539F\u6587", e);
-    return source2;
-  }
-}
 function withIsolatedVariableMacros(build) {
   let restore = null;
   try {
@@ -6659,31 +6634,6 @@ function resolveActivePreset(data, mode = "illustration", selectionMode = "auto"
     entries: [...entries, ...getVisualAppendEntries(data, mode, selectionMode)]
   };
 }
-function formatPreviousScenes(previousScenes) {
-  const list = Array.isArray(previousScenes) ? previousScenes : [];
-  const lines = list.map((item2) => {
-    if (typeof item2 === "string") return item2.trim();
-    return String(item2?.summary || item2?.sourceExcerpt || item2?.positivePrompt || "").trim();
-  }).filter(Boolean);
-  return lines.map((line, index2) => `${index2 + 1}. ${line}`).join("\n");
-}
-function blockValue(heading, value) {
-  const text10 = String(value ?? "").trim();
-  return text10 ? `\u3010${heading}\u3011
-${text10}` : "";
-}
-function placeholderValues(request) {
-  const manual = request?.selectionMode === "manual";
-  return {
-    theater_text: manual ? blockValue("\u7528\u6237\u9501\u5B9A\u539F\u6587\uFF08\u53EA\u80FD\u753B\u6B64\u8303\u56F4\uFF09", request?.theaterText) : String(request?.theaterText ?? "").trim(),
-    participants: blockValue("\u4EBA\u7269\u8D44\u6599", request?.participants),
-    special_request: [
-      blockValue(manual ? "\u7528\u6237\u6307\u5B9A\u7684\u753B\u9762\u8981\u6C42" : "\u672C\u6B21\u989D\u5916\u8981\u6C42", request?.specialRequest),
-      manual ? blockValue("\u7406\u89E3\u4E0A\u4E0B\u6587\uFF08\u4E0D\u662F\u5019\u9009\u753B\u9762\uFF09", request?.selectionContext) : ""
-    ].filter(Boolean).join("\n\n"),
-    previous_scenes: manual ? "" : blockValue("\u5DF2\u7ECF\u9009\u8FC7\u7684\u753B\u9762\uFF0C\u8BF7\u6362\u4E00\u4E2A\u4E0D\u540C\u7684\u77AC\u95F4", formatPreviousScenes(request?.previousScenes))
-  };
-}
 function renderEntryContent(template, values, runMacros) {
   const authored = String(template ?? "");
   const source2 = typeof runMacros === "function" ? String(runMacros(authored) ?? "") : authored;
@@ -6716,20 +6666,6 @@ function validatePresetForSelection(preset) {
     };
   }
   return { ok: true };
-}
-function buildIllustrationMessages(request, data, runMacros) {
-  const preset = resolveActivePreset(data, "illustration", request?.selectionMode === "manual" ? "manual" : "auto");
-  if (!preset) {
-    throw Object.assign(
-      new Error("\u6CA1\u6709\u53EF\u7528\u7684\u9152\u9986\u9884\u8BBE\u3002\u8BF7\u5728\u573A\u666F\u914D\u56FE\u8BBE\u7F6E\u9009\u62E9\u6216\u5BFC\u5165\u5C0F\u5267\u573A\u5171\u7528\u7684\u9152\u9986\u9884\u8BBE\u3002"),
-      { code: "NO_PRESET" }
-    );
-  }
-  const check5 = validatePresetForSelection(preset);
-  if (!check5.ok) {
-    throw Object.assign(new Error(check5.reason), { code: check5.code });
-  }
-  return buildVisualPresetMessages(preset, placeholderValues(request), runMacros);
 }
 function buildVisualPresetMessages(preset, values, runMacros) {
   const entries = preset.entries.filter((entry) => entry.enabled !== false).map((entry) => ({
@@ -7260,9 +7196,9 @@ function progressFraction(progress2) {
   return Number.isFinite(max) && max > 0 && Number.isFinite(attempt2) ? Math.min(1, Math.max(0, attempt2 / max)) : void 0;
 }
 function translateError(error4) {
-  const code2 = typeof error4?.code === "string" ? error4.code : "";
-  if (code2 === "aborted") return Object.assign(new Error("\u914D\u56FE\u4EFB\u52A1\u5DF2\u53D6\u6D88\u3002"), { name: "AbortError", code: "ABORTED" });
-  const [pluginCode, lead] = ERROR_MAP[code2] || ["GENERATION_FAILED", ""];
+  const code = typeof error4?.code === "string" ? error4.code : "";
+  if (code === "aborted") return Object.assign(new Error("\u914D\u56FE\u4EFB\u52A1\u5DF2\u53D6\u6D88\u3002"), { name: "AbortError", code: "ABORTED" });
+  const [pluginCode, lead] = ERROR_MAP[code] || ["GENERATION_FAILED", ""];
   const detail = typeof error4?.message === "string" && error4.message.trim() ? error4.message.trim() : "";
   const message = lead && detail ? `${lead}\uFF08${detail}\uFF09` : lead || detail || "\u67CF\u5B9D\u7ED8\u751F\u6210\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002";
   return Object.assign(new Error(message), { code: pluginCode });
@@ -7905,7 +7841,7 @@ var init_yuzuki = __esm({
       readyEvents: ["yuzuki-phone:image-api-ready"],
       autoConsent: {
         key: "yuzuki_authorized",
-        message: `\u5141\u8BB8\u4F7F\u7528\u67DA\u6708\u5C0F\u624B\u673A\u81EA\u52A8\u914D\u56FE\u5417\uFF1F\u6BCF\u6B21\u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u5B8C\u6210\u540E\uFF0C\u4F1A\u4F7F\u7528\u5C0F\u624B\u673A\u5F53\u524D\u914D\u7F6E\u7684\u670D\u52A1\u751F\u6210\u56FE\u7247\uFF0C\u53EF\u80FD\u4EA7\u751F\u8D39\u7528\uFF0C\u4E14\u4E0D\u4F1A\u9010\u5F20\u5F39\u51FA\u8D39\u7528\u786E\u8BA4\u3002${COST_NOTICE}`
+        message: `\u5141\u8BB8\u4F7F\u7528\u67DA\u6708\u5C0F\u624B\u673A\u81EA\u52A8\u914D\u56FE\u5417\uFF1F\u6BCF\u6B21\u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u5B8C\u6210\u540E\uFF0C\u4F1A\u6309\u56DE\u58F0\u6620\u50CF\u8BBE\u7F6E\u7684\u753B\u9762\u6570\u91CF\u9010\u5E45\u751F\u56FE\u3002\u4F7F\u7528\u5C0F\u624B\u673A\u5F53\u524D\u914D\u7F6E\u7684\u670D\u52A1\uFF0C\u53EF\u80FD\u4EA7\u751F\u8D39\u7528\uFF0C\u4E14\u4E0D\u4F1A\u9010\u5F20\u5F39\u51FA\u8D39\u7528\u786E\u8BA4\u3002${COST_NOTICE}`
       },
       probe: probe5,
       watchTask,
@@ -28794,185 +28730,185 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 /* === 04-features/story-character-atlas.css === */
-/* \u4EBA\u7269\u56FE\u9274\uFF1A\u590D\u7528\u6545\u4E8B\u8BB0\u5FC6\u8272\u677F\uFF0C\u5361\u7247\u4E0E\u679D\u5E72\u4ECE\u4E3B\u89D2\u5411\u5916\u751F\u957F\u3002 */
-.t-atlas-view { min-width: 0; color: var(--t-memory-text); padding-bottom: 16px; }
-.t-atlas-view svg { width: 18px; height: 18px; flex: 0 0 auto; display: block; }
-.t-atlas-view h2, .t-atlas-view h3, .t-atlas-view h4 { margin: 0; color: var(--t-memory-text); }
-.t-atlas-view h2 { font: 500 1.7em/1.4 var(--t-memory-serif); overflow-wrap: anywhere; }
-.t-atlas-view h3 { font: 500 1.2em/1.5 var(--t-memory-serif); }
-.t-atlas-view h4 { font: 500 .87em/1.6 var(--t-font-global); }
-.t-atlas-view p { line-height: 1.8; overflow-wrap: anywhere; }
-.t-atlas-view .t-memory-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; white-space: normal; }
-.t-atlas-view :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--t-memory-gold); outline-offset: 3px; }
-.t-atlas-heading, .t-atlas-relations-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-.t-atlas-heading p, .t-atlas-relations-heading p { margin: 6px 0 0; color: var(--t-memory-muted); font-size: .82em; }
-.t-atlas-tree { border: 1px solid var(--t-memory-border); border-radius: 15px; overflow: hidden; background: var(--t-memory-surface); }
-.t-atlas-path { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 12px 18px 0; color: var(--t-memory-muted); font-size: .8em; }
-.t-atlas-path .t-memory-action { border: 0; padding-inline: 8px; background: transparent; color: var(--t-memory-gold); }
-.t-atlas-path > svg { width: 12px; height: 12px; }
-.t-atlas-person-card { width: 100%; min-width: 0; border: 1px solid var(--t-memory-border); border-radius: 7px 7px 11px 11px; overflow: hidden; background: var(--t-memory-raised); }
-.t-atlas-person-card.is-root { border-color: var(--t-memory-gold); box-shadow: 0 0 0 4px var(--t-memory-gold-soft); }
-.t-atlas-card-link { display: block; width: 100%; min-width: 0; padding: 0; background: transparent; border: 0; font: inherit; color: inherit; cursor: pointer; }
-.t-atlas-card-link:hover { background: var(--t-memory-gold-soft); }
-.t-atlas-card-portrait { position: relative; height: 100px; background: var(--t-memory-shell); overflow: hidden; }
-.t-atlas-card-portrait img, .t-atlas-mini-portrait img, .t-atlas-dossier-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
-.t-atlas-rank { position: absolute; top: 7px; left: 7px; border: 1px solid var(--t-memory-border); border-radius: 3px; background: var(--t-memory-shell); color: var(--t-memory-gold); font-size: 10px; padding: 2px 5px; }
-.t-atlas-placeholder { display: grid; place-items: center; position: relative; isolation: isolate; width: 100%; height: 100%; color: var(--t-memory-gold); background: var(--t-memory-gold-soft); }
-.t-atlas-placeholder::before { content: ""; width: 62px; height: 62px; border: 1px solid var(--t-memory-border); border-radius: 50%; position: absolute; z-index: -1; }
-.t-atlas-placeholder::after { content: ""; width: 44px; height: 44px; border: 1px solid var(--t-memory-border); transform: rotate(45deg); position: absolute; z-index: -1; }
-.t-atlas-placeholder > span { font: 400 32px/1 var(--t-memory-serif); }
-.t-atlas-card-copy { text-align: center; padding: 10px 8px 12px; }
-.t-atlas-card-copy h3 { font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
-.t-atlas-card-copy p { margin: 5px 0 0; font-size: 11px; line-height: 1.6; color: var(--t-memory-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.t-atlas-branch { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 44px; padding: 8px 6px; border: 0; border-top: 1px solid var(--t-memory-line); background: var(--t-memory-gold-soft); color: var(--t-memory-gold); font: inherit; font-size: 12px; cursor: pointer; }
-.t-atlas-branch > span { color: var(--t-memory-muted); font-size: 10px; }
-.t-atlas-branch > svg { width: 12px; height: 12px; }
-.t-atlas-branch.is-empty { color: var(--t-memory-faint); background: transparent; cursor: default; font-size: 11px; }
-.t-atlas-mobile { display: none; width: min(100%, 580px); padding: 22px 18px 0; margin-inline: auto; }
-.t-atlas-root { display: flex; align-items: center; flex-direction: column; position: relative; }
-.t-atlas-root > .t-atlas-person-card { width: min(160px, 100%); }
-.t-atlas-root-cards { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(350px, 100%); }
-.t-atlas-root-cards > .t-atlas-person-card, .t-atlas-radial-roots > .t-atlas-person-card { position: relative; display: flex; flex-direction: column; align-self: stretch; z-index: 1; }
-.t-atlas-root-cards .t-atlas-card-link, .t-atlas-radial-roots .t-atlas-card-link { flex: 1; }
-.t-atlas-root.has-root-relation .t-atlas-root-cards::before { content: ""; position: absolute; top: 58px; left: 25%; right: 25%; height: 1px; background: var(--t-memory-gold); opacity: .55; }
-.t-atlas-root .t-atlas-card-portrait { height: 115px; }
-.t-atlas-root > p { color: var(--t-memory-faint); margin: 11px 0 0; font-size: 11px; background: var(--t-memory-surface); position: relative; z-index: 1; }
-.t-atlas-root > .t-atlas-root-relation { color: var(--t-memory-gold); text-align: center; margin-top: 10px; }
-.t-atlas-root::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 30px; background: var(--t-memory-gold); opacity: .5; }
-.t-atlas-root.has-no-children::after { display: none; }
-.t-atlas-tree-rows { display: grid; gap: 30px; max-width: 440px; margin: 30px auto 0; }
-.t-atlas-tree-row { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.t-atlas-tree-row:not(:last-child)::after { content: ""; position: absolute; left: 50%; top: 0; bottom: -30px; width: 1px; background: var(--t-memory-border); }
-.t-atlas-node { position: relative; min-width: 0; }
-.t-atlas-node::before { content: ""; position: absolute; left: 50%; right: -9px; top: 0; height: 29px; border-top: 1px solid var(--t-memory-gold); border-left: 1px solid var(--t-memory-gold); border-top-left-radius: 8px; opacity: .5; }
-.t-atlas-node:nth-child(even)::before { left: -9px; right: 50%; border-left: 0; border-right: 1px solid var(--t-memory-gold); border-top-left-radius: 0; border-top-right-radius: 8px; }
-.t-atlas-tree-row.is-single { grid-template-columns: minmax(0, 170px); justify-content: center; }
-.t-atlas-tree-row.is-single .t-atlas-node::before { left: 50%; right: auto; border-top: 0; border-radius: 0; }
-.t-atlas-edge { position: relative; z-index: 1; display: flex; justify-content: center; min-height: 29px; color: var(--t-memory-muted); font-size: 11px; }
-.t-atlas-edge > span { align-self: start; background: var(--t-memory-surface); padding: 0 6px 4px; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
-.t-atlas-tree.is-focused .t-atlas-mobile { display: block; }
-.t-atlas-tree.is-focused .t-atlas-desktop { display: none; }
-.t-atlas-desktop { overflow-x: auto; scrollbar-width: thin; }
-.t-atlas-canvas { position: relative; width: max(100%, 960px); height: 640px; }
-.t-atlas-canvas.is-dual { height: 800px; }
-.t-atlas-canvas.is-dual.is-compact { height: 320px; }
-.t-atlas-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.t-atlas-view .t-atlas-lines { width: 100%; height: 100%; }
-.t-atlas-lines path { fill: none; stroke: var(--t-memory-gold); stroke-width: 1px; opacity: .55; }
-.t-atlas-radial-card { position: absolute; width: 132px; transform: translate(-50%, -50%); }
-.t-atlas-radial-card.is-center { width: 156px; }
-.t-atlas-radial-card.is-center .t-atlas-card-portrait { height: 122px; }
-/* \u53CC\u6839\u7684\u5217\u4E2D\u5FC3\u5BF9\u5E94 SVG \u7684 x=393 / 567\uFF0C\u5BBD\u5EA6\u548C\u95F4\u8DDD\u4E00\u8D77\u6309\u753B\u5E03\u7F29\u653E\u3002 */
-.t-atlas-radial-roots { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 34.375%; gap: 5.454545%; }
-.t-atlas-radial-roots .t-atlas-card-portrait { height: 122px; }
-.t-atlas-radial-label { display: block; text-align: center; font-size: 11px; line-height: 1.6; color: var(--t-memory-gold); margin-bottom: 5px; overflow-wrap: anywhere; }
-.t-atlas-desktop > .t-atlas-root-relation { margin: 12px 20px; text-align: center; color: var(--t-memory-gold); font-size: 11px; }
-.t-atlas-pages { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 10px; color: var(--t-memory-muted); font-size: .8em; }
-.t-atlas-tree-note { text-align: center; margin: 0; padding: 20px 18px; color: var(--t-memory-faint); font-size: .77em; }
-.t-atlas-dossier-top { position: sticky; top: -30px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -5px 0 15px; padding: 10px 0; background: var(--t-memory-shell); border-bottom: 1px solid var(--t-memory-line); }
-.t-atlas-identity { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 22px; padding: 20px 0 24px; align-items: center; }
-.t-atlas-dossier-portrait { height: 170px; border: 1px solid var(--t-memory-border); border-radius: 7px; overflow: hidden; }
-.t-atlas-identity-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.t-atlas-identity-rank { padding: 3px 7px; border: 1px solid var(--t-memory-border); color: var(--t-memory-gold); font-size: 11px; border-radius: 3px; }
-.t-atlas-center-label { color: var(--t-memory-faint); font-size: 11px; }
-.t-atlas-identity dl { display: grid; gap: 7px; margin: 14px 0 0; font-size: .82em; line-height: 1.65; }
-.t-atlas-identity dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 8px; }
-.t-atlas-identity dt { color: var(--t-memory-faint); }
-.t-atlas-identity dd { margin: 0; overflow-wrap: anywhere; }
-.t-atlas-identity p { margin: 12px 0 0; font-size: .74em; color: var(--t-memory-muted); }
-.t-atlas-management { border-block: 1px solid var(--t-memory-line); margin-bottom: 26px; padding: 8px 0; }
-.t-atlas-management > summary { min-height: 44px; display: flex; align-items: center; color: var(--t-memory-gold); font-size: .85em; cursor: pointer; }
-.t-atlas-management > p { margin-block: 8px; font-size: .8em; color: var(--t-memory-muted); }
-.t-atlas-management .t-memory-field { max-width: 320px; margin-block: 12px; }
-.t-atlas-fixed-rank { justify-self: start; padding: 3px 9px; border: 1px solid var(--t-memory-border); border-radius: 999px; background: var(--t-memory-gold-soft); color: var(--t-memory-gold); }
-.t-atlas-lightweight-note { margin: 0 0 6px; font-size: .85em; }
-.t-atlas-relationship { border: 1px solid var(--t-memory-border); border-radius: 12px; overflow: hidden; background: var(--t-memory-surface); margin: 0 0 18px; }
-.t-atlas-relationship > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px; border-bottom: 1px solid var(--t-memory-line); }
-.t-atlas-other { display: inline-flex; align-items: center; gap: 12px; text-align: left; border: 0; background: transparent; color: var(--t-memory-text); padding: 0; cursor: pointer; font: inherit; }
-.t-atlas-other strong { display: block; font: 500 1.2em/1.5 var(--t-memory-serif); }
-.t-atlas-other small { display: block; font-size: .7em; color: var(--t-memory-faint); margin-top: 3px; }
-.t-atlas-mini-portrait { display: block; width: 44px; height: 54px; overflow: hidden; border: 1px solid var(--t-memory-border); border-radius: 4px; }
-.t-atlas-mini-portrait .t-atlas-placeholder > span { font-size: 21px; }
-.t-atlas-objective { max-width: 70ch; }
-.t-atlas-objective > small { color: var(--t-memory-faint); font-size: .7em; }
-.t-atlas-objective > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-.t-atlas-objective strong { color: var(--t-memory-gold); font-weight: 500; font-size: .83em; line-height: 1.7; overflow-wrap: anywhere; }
-.t-atlas-objective p { font-size: .8em; color: var(--t-memory-faint); margin-block: 5px 0; }
-.t-atlas-objective .t-memory-action { font-size: 11px; min-height: 44px; padding-inline: 8px; }
-.t-atlas-attitudes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.t-atlas-attitude { padding: 20px; }
-.t-atlas-attitude + .t-atlas-attitude { border-left: 1px solid var(--t-memory-line); }
-.t-atlas-attitude h4 { color: var(--t-memory-gold); }
-.t-atlas-attitude p { font-size: .93em; margin: 10px 0; white-space: pre-wrap; }
-.t-atlas-attitude p.is-unknown { color: var(--t-memory-faint); }
-.t-atlas-attitude .t-memory-action { font-size: .72em; }
-.t-atlas-change { border-block: 1px solid var(--t-memory-line); padding: 18px 20px; }
-.t-atlas-change h4 { color: var(--t-memory-muted); }
-.t-atlas-change > p { margin: 8px 0 12px; font-size: .87em; }
-.t-atlas-change > small { color: var(--t-memory-faint); font-size: .72em; }
-.t-atlas-event-reference { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .8em; color: var(--t-memory-gold); }
-.t-atlas-event-reference > span { flex: 1 1 180px; overflow-wrap: anywhere; }
-.t-atlas-event-reference .t-memory-action { font-size: 12px; }
-.t-atlas-history > summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; cursor: pointer; color: var(--t-memory-muted); font-size: .83em; }
-.t-atlas-history > summary > span:last-child { display: flex; align-items: center; gap: 8px; color: var(--t-memory-faint); font-size: 12px; }
-.t-atlas-history > summary svg { width: 12px; height: 12px; transform: rotate(90deg); }
-.t-atlas-history[open] > summary svg { transform: rotate(-90deg); }
-.t-atlas-history ol { list-style: none; padding: 0 20px 18px; margin: 0; }
-.t-atlas-history li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 13px; border-top: 1px solid var(--t-memory-line); padding: 16px 0; }
-.t-atlas-history-floor { color: var(--t-memory-faint); font-size: 11px; padding-top: 3px; }
-.t-atlas-history li p { margin: 6px 0; font-size: .83em; white-space: pre-wrap; }
-.t-atlas-history-before, .t-atlas-history-reason { color: var(--t-memory-muted); }
-.t-atlas-history .t-memory-card-actions { margin-top: 12px; }
-.t-atlas-history .t-memory-action { font-size: 11px; }
-.t-atlas-editor { border: 1px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); border-radius: 11px; padding: 20px; margin-bottom: 24px; }
-.t-atlas-editor .t-memory-field { margin-block: 14px; }
-.t-atlas-editor textarea { min-height: 110px; width: 100%; resize: vertical; font-size: 15px; line-height: 1.8; }
-.t-atlas-editor-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
-.t-atlas-warning { border-left: 2px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); padding: 10px 12px; color: var(--t-memory-gold); font-size: .85em; }
-.t-atlas-index-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }
-.t-atlas-index-filters [aria-pressed="true"] { border-color: var(--t-memory-gold); color: var(--t-memory-gold); }
-.t-atlas-index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 20px; margin-bottom: 20px; }
-.t-atlas-search { max-width: 600px; }
-.t-atlas-search .t-input { min-height: 44px; }
-.t-atlas-empty { padding: 36px 0; display: grid; justify-items: start; gap: 20px; }
-.t-atlas-empty > p, .t-atlas-empty-inline { color: var(--t-memory-muted); font-size: .85em; }
-
-@media (max-width: 900px) {
-    .t-atlas-mobile { display: block; }
-    .t-atlas-desktop { display: none; }
-    .t-atlas-attitudes { grid-template-columns: minmax(0, 1fr); }
-    .t-atlas-attitude + .t-atlas-attitude { border-left: 0; border-top: 1px solid var(--t-memory-line); }
-}
-@media (max-width: 600px) {
-    .t-memory-body.is-atlas { padding: 16px 12px 28px; }
-    .t-atlas-heading { align-items: flex-start; margin-bottom: 16px; }
-    .t-atlas-view h2 { font-size: 1.45em; }
-    .t-atlas-mobile { padding: 20px 12px 0; }
-    .t-atlas-card-portrait { height: 96px; }
-    .t-atlas-card-copy { padding: 9px 6px 10px; }
-    .t-atlas-card-copy h3 { font-size: 18px; }
-    .t-atlas-rank { font-size: 9px; top: 5px; left: 5px; }
-    .t-atlas-dossier-top { top: -16px; gap: 6px; padding-block: 10px; }
-    .t-atlas-dossier-top .t-memory-action { font-size: 12px; }
-    .t-atlas-identity { grid-template-columns: 82px minmax(0, 1fr); gap: 14px; padding: 10px 0 20px; }
-    .t-atlas-dossier-portrait { height: 132px; }
-    .t-atlas-identity dl { font-size: 12px; gap: 6px; margin-top: 10px; }
-    .t-atlas-identity dl > div { grid-template-columns: 4em minmax(0, 1fr); gap: 6px; }
-    .t-atlas-identity p { font-size: 11px; }
-    .t-atlas-identity-rank { font-size: 10px; }
-    .t-atlas-relationship > header { align-items: flex-start; padding: 15px; gap: 12px; }
-    .t-atlas-objective { flex: 1 1 100%; }
-    .t-atlas-attitude { padding: 17px 15px; }
-    .t-atlas-attitude p { font-size: 15px; }
-    .t-atlas-change { padding: 16px 15px; }
-    .t-atlas-history > summary { padding-inline: 15px; }
-    .t-atlas-history ol { padding-inline: 15px; }
-    .t-atlas-history li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-    .t-atlas-history-floor { padding: 0; }
-    .t-atlas-editor { padding: 15px; }
-    .t-atlas-editor-options { grid-template-columns: minmax(0, 1fr); }
-    .t-atlas-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-}
+/* \u4EBA\u7269\u56FE\u9274\uFF1A\u590D\u7528\u6545\u4E8B\u8BB0\u5FC6\u8272\u677F\uFF0C\u5361\u7247\u4E0E\u679D\u5E72\u4ECE\u4E3B\u89D2\u5411\u5916\u751F\u957F\u3002 */\r
+.t-atlas-view { min-width: 0; color: var(--t-memory-text); padding-bottom: 16px; }\r
+.t-atlas-view svg { width: 18px; height: 18px; flex: 0 0 auto; display: block; }\r
+.t-atlas-view h2, .t-atlas-view h3, .t-atlas-view h4 { margin: 0; color: var(--t-memory-text); }\r
+.t-atlas-view h2 { font: 500 1.7em/1.4 var(--t-memory-serif); overflow-wrap: anywhere; }\r
+.t-atlas-view h3 { font: 500 1.2em/1.5 var(--t-memory-serif); }\r
+.t-atlas-view h4 { font: 500 .87em/1.6 var(--t-font-global); }\r
+.t-atlas-view p { line-height: 1.8; overflow-wrap: anywhere; }\r
+.t-atlas-view .t-memory-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; white-space: normal; }\r
+.t-atlas-view :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--t-memory-gold); outline-offset: 3px; }\r
+.t-atlas-heading, .t-atlas-relations-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }\r
+.t-atlas-heading p, .t-atlas-relations-heading p { margin: 6px 0 0; color: var(--t-memory-muted); font-size: .82em; }\r
+.t-atlas-tree { border: 1px solid var(--t-memory-border); border-radius: 15px; overflow: hidden; background: var(--t-memory-surface); }\r
+.t-atlas-path { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 12px 18px 0; color: var(--t-memory-muted); font-size: .8em; }\r
+.t-atlas-path .t-memory-action { border: 0; padding-inline: 8px; background: transparent; color: var(--t-memory-gold); }\r
+.t-atlas-path > svg { width: 12px; height: 12px; }\r
+.t-atlas-person-card { width: 100%; min-width: 0; border: 1px solid var(--t-memory-border); border-radius: 7px 7px 11px 11px; overflow: hidden; background: var(--t-memory-raised); }\r
+.t-atlas-person-card.is-root { border-color: var(--t-memory-gold); box-shadow: 0 0 0 4px var(--t-memory-gold-soft); }\r
+.t-atlas-card-link { display: block; width: 100%; min-width: 0; padding: 0; background: transparent; border: 0; font: inherit; color: inherit; cursor: pointer; }\r
+.t-atlas-card-link:hover { background: var(--t-memory-gold-soft); }\r
+.t-atlas-card-portrait { position: relative; height: 100px; background: var(--t-memory-shell); overflow: hidden; }\r
+.t-atlas-card-portrait img, .t-atlas-mini-portrait img, .t-atlas-dossier-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }\r
+.t-atlas-rank { position: absolute; top: 7px; left: 7px; border: 1px solid var(--t-memory-border); border-radius: 3px; background: var(--t-memory-shell); color: var(--t-memory-gold); font-size: 10px; padding: 2px 5px; }\r
+.t-atlas-placeholder { display: grid; place-items: center; position: relative; isolation: isolate; width: 100%; height: 100%; color: var(--t-memory-gold); background: var(--t-memory-gold-soft); }\r
+.t-atlas-placeholder::before { content: ""; width: 62px; height: 62px; border: 1px solid var(--t-memory-border); border-radius: 50%; position: absolute; z-index: -1; }\r
+.t-atlas-placeholder::after { content: ""; width: 44px; height: 44px; border: 1px solid var(--t-memory-border); transform: rotate(45deg); position: absolute; z-index: -1; }\r
+.t-atlas-placeholder > span { font: 400 32px/1 var(--t-memory-serif); }\r
+.t-atlas-card-copy { text-align: center; padding: 10px 8px 12px; }\r
+.t-atlas-card-copy h3 { font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }\r
+.t-atlas-card-copy p { margin: 5px 0 0; font-size: 11px; line-height: 1.6; color: var(--t-memory-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\r
+.t-atlas-branch { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 44px; padding: 8px 6px; border: 0; border-top: 1px solid var(--t-memory-line); background: var(--t-memory-gold-soft); color: var(--t-memory-gold); font: inherit; font-size: 12px; cursor: pointer; }\r
+.t-atlas-branch > span { color: var(--t-memory-muted); font-size: 10px; }\r
+.t-atlas-branch > svg { width: 12px; height: 12px; }\r
+.t-atlas-branch.is-empty { color: var(--t-memory-faint); background: transparent; cursor: default; font-size: 11px; }\r
+.t-atlas-mobile { display: none; width: min(100%, 580px); padding: 22px 18px 0; margin-inline: auto; }\r
+.t-atlas-root { display: flex; align-items: center; flex-direction: column; position: relative; }\r
+.t-atlas-root > .t-atlas-person-card { width: min(160px, 100%); }\r
+.t-atlas-root-cards { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(350px, 100%); }\r
+.t-atlas-root-cards > .t-atlas-person-card, .t-atlas-radial-roots > .t-atlas-person-card { position: relative; display: flex; flex-direction: column; align-self: stretch; z-index: 1; }\r
+.t-atlas-root-cards .t-atlas-card-link, .t-atlas-radial-roots .t-atlas-card-link { flex: 1; }\r
+.t-atlas-root.has-root-relation .t-atlas-root-cards::before { content: ""; position: absolute; top: 58px; left: 25%; right: 25%; height: 1px; background: var(--t-memory-gold); opacity: .55; }\r
+.t-atlas-root .t-atlas-card-portrait { height: 115px; }\r
+.t-atlas-root > p { color: var(--t-memory-faint); margin: 11px 0 0; font-size: 11px; background: var(--t-memory-surface); position: relative; z-index: 1; }\r
+.t-atlas-root > .t-atlas-root-relation { color: var(--t-memory-gold); text-align: center; margin-top: 10px; }\r
+.t-atlas-root::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 30px; background: var(--t-memory-gold); opacity: .5; }\r
+.t-atlas-root.has-no-children::after { display: none; }\r
+.t-atlas-tree-rows { display: grid; gap: 30px; max-width: 440px; margin: 30px auto 0; }\r
+.t-atlas-tree-row { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }\r
+.t-atlas-tree-row:not(:last-child)::after { content: ""; position: absolute; left: 50%; top: 0; bottom: -30px; width: 1px; background: var(--t-memory-border); }\r
+.t-atlas-node { position: relative; min-width: 0; }\r
+.t-atlas-node::before { content: ""; position: absolute; left: 50%; right: -9px; top: 0; height: 29px; border-top: 1px solid var(--t-memory-gold); border-left: 1px solid var(--t-memory-gold); border-top-left-radius: 8px; opacity: .5; }\r
+.t-atlas-node:nth-child(even)::before { left: -9px; right: 50%; border-left: 0; border-right: 1px solid var(--t-memory-gold); border-top-left-radius: 0; border-top-right-radius: 8px; }\r
+.t-atlas-tree-row.is-single { grid-template-columns: minmax(0, 170px); justify-content: center; }\r
+.t-atlas-tree-row.is-single .t-atlas-node::before { left: 50%; right: auto; border-top: 0; border-radius: 0; }\r
+.t-atlas-edge { position: relative; z-index: 1; display: flex; justify-content: center; min-height: 29px; color: var(--t-memory-muted); font-size: 11px; }\r
+.t-atlas-edge > span { align-self: start; background: var(--t-memory-surface); padding: 0 6px 4px; text-align: center; max-width: 100%; overflow-wrap: anywhere; }\r
+.t-atlas-tree.is-focused .t-atlas-mobile { display: block; }\r
+.t-atlas-tree.is-focused .t-atlas-desktop { display: none; }\r
+.t-atlas-desktop { overflow-x: auto; scrollbar-width: thin; }\r
+.t-atlas-canvas { position: relative; width: max(100%, 960px); height: 640px; }\r
+.t-atlas-canvas.is-dual { height: 800px; }\r
+.t-atlas-canvas.is-dual.is-compact { height: 320px; }\r
+.t-atlas-lines { position: absolute; inset: 0; width: 100%; height: 100%; }\r
+.t-atlas-view .t-atlas-lines { width: 100%; height: 100%; }\r
+.t-atlas-lines path { fill: none; stroke: var(--t-memory-gold); stroke-width: 1px; opacity: .55; }\r
+.t-atlas-radial-card { position: absolute; width: 132px; transform: translate(-50%, -50%); }\r
+.t-atlas-radial-card.is-center { width: 156px; }\r
+.t-atlas-radial-card.is-center .t-atlas-card-portrait { height: 122px; }\r
+/* \u53CC\u6839\u7684\u5217\u4E2D\u5FC3\u5BF9\u5E94 SVG \u7684 x=393 / 567\uFF0C\u5BBD\u5EA6\u548C\u95F4\u8DDD\u4E00\u8D77\u6309\u753B\u5E03\u7F29\u653E\u3002 */\r
+.t-atlas-radial-roots { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 34.375%; gap: 5.454545%; }\r
+.t-atlas-radial-roots .t-atlas-card-portrait { height: 122px; }\r
+.t-atlas-radial-label { display: block; text-align: center; font-size: 11px; line-height: 1.6; color: var(--t-memory-gold); margin-bottom: 5px; overflow-wrap: anywhere; }\r
+.t-atlas-desktop > .t-atlas-root-relation { margin: 12px 20px; text-align: center; color: var(--t-memory-gold); font-size: 11px; }\r
+.t-atlas-pages { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 10px; color: var(--t-memory-muted); font-size: .8em; }\r
+.t-atlas-tree-note { text-align: center; margin: 0; padding: 20px 18px; color: var(--t-memory-faint); font-size: .77em; }\r
+.t-atlas-dossier-top { position: sticky; top: -30px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -5px 0 15px; padding: 10px 0; background: var(--t-memory-shell); border-bottom: 1px solid var(--t-memory-line); }\r
+.t-atlas-identity { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 22px; padding: 20px 0 24px; align-items: center; }\r
+.t-atlas-dossier-portrait { height: 170px; border: 1px solid var(--t-memory-border); border-radius: 7px; overflow: hidden; }\r
+.t-atlas-identity-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }\r
+.t-atlas-identity-rank { padding: 3px 7px; border: 1px solid var(--t-memory-border); color: var(--t-memory-gold); font-size: 11px; border-radius: 3px; }\r
+.t-atlas-center-label { color: var(--t-memory-faint); font-size: 11px; }\r
+.t-atlas-identity dl { display: grid; gap: 7px; margin: 14px 0 0; font-size: .82em; line-height: 1.65; }\r
+.t-atlas-identity dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 8px; }\r
+.t-atlas-identity dt { color: var(--t-memory-faint); }\r
+.t-atlas-identity dd { margin: 0; overflow-wrap: anywhere; }\r
+.t-atlas-identity p { margin: 12px 0 0; font-size: .74em; color: var(--t-memory-muted); }\r
+.t-atlas-management { border-block: 1px solid var(--t-memory-line); margin-bottom: 26px; padding: 8px 0; }\r
+.t-atlas-management > summary { min-height: 44px; display: flex; align-items: center; color: var(--t-memory-gold); font-size: .85em; cursor: pointer; }\r
+.t-atlas-management > p { margin-block: 8px; font-size: .8em; color: var(--t-memory-muted); }\r
+.t-atlas-management .t-memory-field { max-width: 320px; margin-block: 12px; }\r
+.t-atlas-fixed-rank { justify-self: start; padding: 3px 9px; border: 1px solid var(--t-memory-border); border-radius: 999px; background: var(--t-memory-gold-soft); color: var(--t-memory-gold); }\r
+.t-atlas-lightweight-note { margin: 0 0 6px; font-size: .85em; }\r
+.t-atlas-relationship { border: 1px solid var(--t-memory-border); border-radius: 12px; overflow: hidden; background: var(--t-memory-surface); margin: 0 0 18px; }\r
+.t-atlas-relationship > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px; border-bottom: 1px solid var(--t-memory-line); }\r
+.t-atlas-other { display: inline-flex; align-items: center; gap: 12px; text-align: left; border: 0; background: transparent; color: var(--t-memory-text); padding: 0; cursor: pointer; font: inherit; }\r
+.t-atlas-other strong { display: block; font: 500 1.2em/1.5 var(--t-memory-serif); }\r
+.t-atlas-other small { display: block; font-size: .7em; color: var(--t-memory-faint); margin-top: 3px; }\r
+.t-atlas-mini-portrait { display: block; width: 44px; height: 54px; overflow: hidden; border: 1px solid var(--t-memory-border); border-radius: 4px; }\r
+.t-atlas-mini-portrait .t-atlas-placeholder > span { font-size: 21px; }\r
+.t-atlas-objective { max-width: 70ch; }\r
+.t-atlas-objective > small { color: var(--t-memory-faint); font-size: .7em; }\r
+.t-atlas-objective > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 4px; }\r
+.t-atlas-objective strong { color: var(--t-memory-gold); font-weight: 500; font-size: .83em; line-height: 1.7; overflow-wrap: anywhere; }\r
+.t-atlas-objective p { font-size: .8em; color: var(--t-memory-faint); margin-block: 5px 0; }\r
+.t-atlas-objective .t-memory-action { font-size: 11px; min-height: 44px; padding-inline: 8px; }\r
+.t-atlas-attitudes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r
+.t-atlas-attitude { padding: 20px; }\r
+.t-atlas-attitude + .t-atlas-attitude { border-left: 1px solid var(--t-memory-line); }\r
+.t-atlas-attitude h4 { color: var(--t-memory-gold); }\r
+.t-atlas-attitude p { font-size: .93em; margin: 10px 0; white-space: pre-wrap; }\r
+.t-atlas-attitude p.is-unknown { color: var(--t-memory-faint); }\r
+.t-atlas-attitude .t-memory-action { font-size: .72em; }\r
+.t-atlas-change { border-block: 1px solid var(--t-memory-line); padding: 18px 20px; }\r
+.t-atlas-change h4 { color: var(--t-memory-muted); }\r
+.t-atlas-change > p { margin: 8px 0 12px; font-size: .87em; }\r
+.t-atlas-change > small { color: var(--t-memory-faint); font-size: .72em; }\r
+.t-atlas-event-reference { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .8em; color: var(--t-memory-gold); }\r
+.t-atlas-event-reference > span { flex: 1 1 180px; overflow-wrap: anywhere; }\r
+.t-atlas-event-reference .t-memory-action { font-size: 12px; }\r
+.t-atlas-history > summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; cursor: pointer; color: var(--t-memory-muted); font-size: .83em; }\r
+.t-atlas-history > summary > span:last-child { display: flex; align-items: center; gap: 8px; color: var(--t-memory-faint); font-size: 12px; }\r
+.t-atlas-history > summary svg { width: 12px; height: 12px; transform: rotate(90deg); }\r
+.t-atlas-history[open] > summary svg { transform: rotate(-90deg); }\r
+.t-atlas-history ol { list-style: none; padding: 0 20px 18px; margin: 0; }\r
+.t-atlas-history li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 13px; border-top: 1px solid var(--t-memory-line); padding: 16px 0; }\r
+.t-atlas-history-floor { color: var(--t-memory-faint); font-size: 11px; padding-top: 3px; }\r
+.t-atlas-history li p { margin: 6px 0; font-size: .83em; white-space: pre-wrap; }\r
+.t-atlas-history-before, .t-atlas-history-reason { color: var(--t-memory-muted); }\r
+.t-atlas-history .t-memory-card-actions { margin-top: 12px; }\r
+.t-atlas-history .t-memory-action { font-size: 11px; }\r
+.t-atlas-editor { border: 1px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); border-radius: 11px; padding: 20px; margin-bottom: 24px; }\r
+.t-atlas-editor .t-memory-field { margin-block: 14px; }\r
+.t-atlas-editor textarea { min-height: 110px; width: 100%; resize: vertical; font-size: 15px; line-height: 1.8; }\r
+.t-atlas-editor-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }\r
+.t-atlas-warning { border-left: 2px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); padding: 10px 12px; color: var(--t-memory-gold); font-size: .85em; }\r
+.t-atlas-index-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }\r
+.t-atlas-index-filters [aria-pressed="true"] { border-color: var(--t-memory-gold); color: var(--t-memory-gold); }\r
+.t-atlas-index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 20px; margin-bottom: 20px; }\r
+.t-atlas-search { max-width: 600px; }\r
+.t-atlas-search .t-input { min-height: 44px; }\r
+.t-atlas-empty { padding: 36px 0; display: grid; justify-items: start; gap: 20px; }\r
+.t-atlas-empty > p, .t-atlas-empty-inline { color: var(--t-memory-muted); font-size: .85em; }\r
+\r
+@media (max-width: 900px) {\r
+    .t-atlas-mobile { display: block; }\r
+    .t-atlas-desktop { display: none; }\r
+    .t-atlas-attitudes { grid-template-columns: minmax(0, 1fr); }\r
+    .t-atlas-attitude + .t-atlas-attitude { border-left: 0; border-top: 1px solid var(--t-memory-line); }\r
+}\r
+@media (max-width: 600px) {\r
+    .t-memory-body.is-atlas { padding: 16px 12px 28px; }\r
+    .t-atlas-heading { align-items: flex-start; margin-bottom: 16px; }\r
+    .t-atlas-view h2 { font-size: 1.45em; }\r
+    .t-atlas-mobile { padding: 20px 12px 0; }\r
+    .t-atlas-card-portrait { height: 96px; }\r
+    .t-atlas-card-copy { padding: 9px 6px 10px; }\r
+    .t-atlas-card-copy h3 { font-size: 18px; }\r
+    .t-atlas-rank { font-size: 9px; top: 5px; left: 5px; }\r
+    .t-atlas-dossier-top { top: -16px; gap: 6px; padding-block: 10px; }\r
+    .t-atlas-dossier-top .t-memory-action { font-size: 12px; }\r
+    .t-atlas-identity { grid-template-columns: 82px minmax(0, 1fr); gap: 14px; padding: 10px 0 20px; }\r
+    .t-atlas-dossier-portrait { height: 132px; }\r
+    .t-atlas-identity dl { font-size: 12px; gap: 6px; margin-top: 10px; }\r
+    .t-atlas-identity dl > div { grid-template-columns: 4em minmax(0, 1fr); gap: 6px; }\r
+    .t-atlas-identity p { font-size: 11px; }\r
+    .t-atlas-identity-rank { font-size: 10px; }\r
+    .t-atlas-relationship > header { align-items: flex-start; padding: 15px; gap: 12px; }\r
+    .t-atlas-objective { flex: 1 1 100%; }\r
+    .t-atlas-attitude { padding: 17px 15px; }\r
+    .t-atlas-attitude p { font-size: 15px; }\r
+    .t-atlas-change { padding: 16px 15px; }\r
+    .t-atlas-history > summary { padding-inline: 15px; }\r
+    .t-atlas-history ol { padding-inline: 15px; }\r
+    .t-atlas-history li { grid-template-columns: minmax(0, 1fr); gap: 6px; }\r
+    .t-atlas-history-floor { padding: 0; }\r
+    .t-atlas-editor { padding: 15px; }\r
+    .t-atlas-editor-options { grid-template-columns: minmax(0, 1fr); }\r
+    .t-atlas-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }\r
+}\r
 
 
 /* === 04-features/retrieval.css === */
@@ -29181,15 +29117,21 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 .t-retrieval-feedback-action { padding: 6px 10px; }\r
 .t-retrieval-feedback button:focus-visible { outline: 2px solid var(--t-memory-gold); outline-offset: 2px; }\r
 .t-retrieval-feedback button:disabled { cursor: not-allowed; opacity: .5; }\r
-.t-retrieval-feedback-details { max-height: 230px; overflow-y: auto; padding: 6px 0; border-top: 1px solid var(--t-memory-line); color: var(--t-memory-muted); line-height: 1.7; }\r
-.t-retrieval-feedback-details p { margin: 6px 0; }\r
-.t-retrieval-feedback [data-sources] { display: flex; flex-wrap: wrap; gap: 6px; }\r
-.t-retrieval-feedback [data-feedback-error] { color: var(--t-memory-gold); }\r
-.t-retrieval-feedback [data-diagnostic-panel] { margin-top: 10px; }\r
-.t-retrieval-feedback [data-diagnostic-panel] > summary { cursor: pointer; color: var(--t-memory-text); }\r
-.t-retrieval-feedback [data-feedback-diagnostic], .t-retrieval-feedback [data-query] { max-width: 100%; margin: 8px 0; padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font: .85em/1.5 monospace; color: var(--t-memory-muted); background: var(--t-memory-shell); border-radius: 5px; }\r
-.t-retrieval-feedback [data-query-panel] { margin: 10px 0; }\r
-.t-retrieval-feedback [data-query-panel] > summary { cursor: pointer; color: var(--t-memory-text); }\r
+.t-retrieval-feedback .t-retrieval-feedback-toggle:disabled { cursor: default; opacity: 1; }\r
+.t-retrieval-feedback [data-expansion], .t-retrieval-feedback-settings { flex: 0 0 auto; white-space: nowrap; }\r
+.t-retrieval-feedback-details { max-height: min(230px, 36dvh); overflow-y: auto; overscroll-behavior-y: contain; padding: 7px 4px; border-top: 1px solid var(--t-memory-line); }\r
+.t-retrieval-feedback-group:not([hidden]) + .t-retrieval-feedback-group { margin-top: 7px; padding-top: 8px; border-top: 1px solid var(--t-memory-line); }\r
+.t-retrieval-feedback-group h3 { margin: 0 0 4px; font-size: .9em; font-weight: 600; color: var(--t-memory-muted); }\r
+.t-retrieval-feedback-event { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; padding: 5px 7px; appearance: none; border: 0; border-radius: 5px; background: transparent; color: var(--t-memory-text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }\r
+.t-retrieval-feedback-event > span { min-width: 0; overflow-wrap: anywhere; }\r
+.t-retrieval-feedback-event > i { flex: 0 0 auto; font-size: .85em; color: var(--t-memory-muted); }\r
+.t-retrieval-feedback-event:hover, .t-retrieval-feedback-source:hover { background: var(--t-memory-raised); }\r
+.t-retrieval-feedback [data-sources] { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: 5px 10px; margin: 0; font-variant-numeric: tabular-nums; }\r
+.t-retrieval-feedback [data-sources] > dt { padding-block: 7px; color: var(--t-memory-muted); white-space: nowrap; }\r
+.t-retrieval-feedback [data-sources] > dd { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; }\r
+.t-retrieval-feedback-source { min-height: 32px; }\r
+.t-retrieval-feedback [data-feedback-error] { margin: 5px 0 2px; color: var(--t-memory-gold); }\r
+.t-retrieval-feedback [data-feedback-error]:empty, .t-retrieval-feedback [data-decision-notice]:empty, .t-retrieval-feedback [data-failure-actions]:empty { display: none; }\r
 .t-retrieval-window :is(button, input, select, summary):focus-visible { outline: 2px solid var(--t-memory-gold); outline-offset: 2px; }\r
 @media (max-width: 600px) {\r
     .t-retrieval-window .t-memory-header { padding: 16px; }\r
@@ -32250,7 +32192,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 `;
-    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 342868], "04-features/visual-selection.css": [342917, 348176], "04-features/storyboard.css": [348219, 365299], "04-features/echo-imaging.css": [365344, 439452], "04-features/settings-drawer.css": [439500, 457734], "04-features/settings.css": [457775, 485972], "04-features/manager.css": [486012, 499310], "04-features/workshop.css": [499351, 522133], "04-features/favs.css": [522170, 563654], "04-features/debug.css": [563692, 580457], "04-features/story-outline.css": [580503, 614809], "04-features/outline-entry-menu.css": [614860, 621613], "04-features/rewrite.css": [621653, 681167], "04-features/paragraph-editor.css": [681216, 684999], "04-features/reader.css": [685038, 694397], "04-features/chat-book.css": [694439, 700980], "04-features/story-memory.css": [701025, 734407], "04-features/story-character-atlas.css": [734461, 751901], "04-features/retrieval.css": [751943, 776103], "04-features/character-evolution.css": [776155, 810829], "04-features/story-memory-notifications.css": [810888, 814100], "04-features/story-timetrace.css": [814148, 837709], "04-features/tts.css": [837745, 873434], "04-features/confirm-dialog.css": [873481, 877479], "04-features/image-cropper.css": [877525, 882309], "04-features/st-embedded.css": [882353, 914035], "04-features/scene-advance.css": [914081, 946355], "04-features/theater-midnight.css": [946404, 971732] };
+    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 342868], "04-features/visual-selection.css": [342917, 348176], "04-features/storyboard.css": [348219, 365299], "04-features/echo-imaging.css": [365344, 439452], "04-features/settings-drawer.css": [439500, 457734], "04-features/settings.css": [457775, 485972], "04-features/manager.css": [486012, 499310], "04-features/workshop.css": [499351, 522133], "04-features/favs.css": [522170, 563654], "04-features/debug.css": [563692, 580457], "04-features/story-outline.css": [580503, 614809], "04-features/outline-entry-menu.css": [614860, 621613], "04-features/rewrite.css": [621653, 681167], "04-features/paragraph-editor.css": [681216, 684999], "04-features/reader.css": [685038, 694397], "04-features/chat-book.css": [694439, 700980], "04-features/story-memory.css": [701025, 734407], "04-features/story-character-atlas.css": [734461, 752080], "04-features/retrieval.css": [752122, 777240], "04-features/character-evolution.css": [777292, 811966], "04-features/story-memory-notifications.css": [812025, 815237], "04-features/story-timetrace.css": [815285, 838846], "04-features/tts.css": [838882, 874571], "04-features/confirm-dialog.css": [874618, 878616], "04-features/image-cropper.css": [878662, 883446], "04-features/st-embedded.css": [883490, 915172], "04-features/scene-advance.css": [915218, 947492], "04-features/theater-midnight.css": [947541, 972869] };
     CSS_FILES = Object.keys(CSS_RANGES);
   }
 });
@@ -36795,60 +36737,6 @@ function draftFromSceneReply(raw, theaterText, backendId = "cosmos", selection =
   if (hasExcerpt && !sanitized.scene.sourceExcerpt) sanitized.excerptDropped = true;
   return sanitized;
 }
-function buildMessages(request, data) {
-  if (request.selectionMode === "manual") return withIsolatedVariableMacros((runMacros) => buildIllustrationMessages(request, data, runMacros));
-  const restoreVariables = beginVariableSandbox();
-  try {
-    return buildIllustrationMessages(request, data, applyVariableMacros);
-  } finally {
-    restoreVariables();
-  }
-}
-async function selectIllustrationScene(request, options2 = {}) {
-  let visualSelection = null;
-  if (request?.selection || request?.selectionMode === "manual") {
-    visualSelection = validateVisualSelection(request.selection, request.selectionSource);
-    request = {
-      ...request,
-      selectionMode: "manual",
-      theaterText: visualSelectionText(visualSelection),
-      specialRequest: [visualSelection.request, request.specialRequest].filter(Boolean).join("\n"),
-      selectionContext: visualSelectionContext(request.selectionSource, visualSelection),
-      previousScenes: []
-    };
-  }
-  const theaterText = String(request?.theaterText || "").trim();
-  if (!theaterText) throw illustrationError("\u6B63\u6587\u4E3A\u7A7A\uFF0C\u65E0\u6CD5\u9009\u62E9\u753B\u9762\u3002", "NO_CONTENT");
-  if (visualSelection && theaterText.length > 12e4) throw illustrationError("\u6240\u9009\u753B\u9762\u8D85\u8FC712\u4E07\u5B57\uFF0C\u8BF7\u7F29\u5C0F\u8303\u56F4\u3002", "NO_CONTENT");
-  const conn = getToolboxConnection("illustration");
-  if (!conn) throw illustrationError("\u9009\u666F API \u65B9\u6848\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5728\u573A\u666F\u914D\u56FE\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u9009\u62E9\u3002", "LLM_NOT_CONFIGURED");
-  const data = getExtData();
-  const backendId = resolveActiveBackendId(data);
-  const baseMessages = buildMessages(request, data);
-  const composition = await getIllustrationComposition(backendId, { signal: options2.signal });
-  const size = options2.size;
-  const messages2 = appendIllustrationCompositionMessages(baseMessages, composition, size);
-  try {
-    options2.onComposition?.(composition, backendId);
-  } catch {
-  }
-  const send = (extra) => sendChatRequestWithConnection(conn, extra, {
-    signal: options2.signal,
-    maxTokens: 2048,
-    // 选景是结构化任务，温度低于创作类请求以提高 JSON 合规率。
-    temperature: 0.6,
-    stream: conn.stream === true
-  });
-  let raw = await send(messages2);
-  try {
-    return draftFromSceneReply(raw, theaterText, backendId, { composition, size, visualSelection });
-  } catch (error4) {
-    if (error4?.code !== "INVALID_RESPONSE" || options2.signal?.aborted) throw error4;
-    raw = await send([...messages2, { role: "user", content: RETRY_NUDGE }]);
-    return draftFromSceneReply(raw, theaterText, backendId, { composition, size, visualSelection });
-  }
-}
-var RETRY_NUDGE;
 var init_illustrationScene = __esm({
   "src/core/illustrationScene.js"() {
     init_storage();
@@ -36861,7 +36749,6 @@ var init_illustrationScene = __esm({
     init_stVariables();
     init_illustrationData();
     init_visualSelection();
-    RETRY_NUDGE = "\u4E0A\u4E00\u6761\u56DE\u590D\u4E0D\u662F\u5408\u6CD5\u7684 JSON\u3002\u8BF7\u53EA\u8F93\u51FA\u90A3\u4E2A JSON \u5BF9\u8C61\u672C\u8EAB\uFF0C\u4E0D\u8981\u4EFB\u4F55\u89E3\u91CA\u6587\u5B57\u6216\u4EE3\u7801\u56F4\u680F\u3002";
   }
 });
 
@@ -37592,371 +37479,201 @@ var init_imagingMigration = __esm({
   }
 });
 
-// src/utils/chatTagWhitelist.js
-function extractTextByWhitelist(rawHtml, whitelist = []) {
-  const src = String(rawHtml || "");
-  if (!src.trim()) return "";
-  if (Array.isArray(whitelist) && whitelist.length > 0) {
-    const extracted = [];
-    for (const tag of whitelist) {
-      const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi");
-      let match;
-      while ((match = regex.exec(src)) !== null) {
-        const inner = String(match[1] || "").trim();
-        if (inner) extracted.push(inner);
-      }
-    }
-    if (extracted.length > 0) {
-      return extracted.join("\n").replace(/<[^>]*>?/gm, "").replace(/\n{3,}/g, "\n\n").trim();
-    }
-  }
-  return src.replace(/<[^>]*>?/gm, "").replace(/\n{3,}/g, "\n\n").trim();
-}
-var init_chatTagWhitelist = __esm({
-  "src/utils/chatTagWhitelist.js"() {
-  }
-});
-
-// src/core/chatInjector.js
-import {
-  chat,
-  chat_metadata,
-  addOneMessage,
-  saveChatConditional,
-  reloadCurrentChat,
-  eventSource,
-  event_types,
-  system_avatar
-} from "../../../../script.js";
-import { system_message_types } from "../../../system-messages.js";
-import { getMessageTimeStamp } from "../../../RossAscends-mods.js";
-function getChatInjectConfig() {
-  const data = getExtData();
-  const cfg = data?.chat_inject && typeof data.chat_inject === "object" ? data.chat_inject : {};
-  return {
-    enabled: cfg.enabled !== false,
-    visibleToAI: cfg.visible_to_ai !== false,
-    speakerName: String(cfg.speaker_name || "").trim() || "\u56DE\u58F0\u5C0F\u5267\u573A"
-  };
-}
-function isInjectedTheaterMessage(message) {
-  return Boolean(message?.extra?.[INJECT_MARKER_KEY]);
-}
-function normalizeTheaterHtmlForChat(html) {
-  let out = String(html || "");
-  if (!out.trim()) return "";
-  out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-  out = out.replace(/<script\b[^>]*\/?>/gi, "");
-  out = out.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "");
-  out = out.replace(/<\/?(?:html|head|body)\b[^>]*>/gi, "");
-  out = out.replace(/<(?:link|meta|base|title)\b[^>]*>/gi, "");
-  out = out.replace(/<\/title\s*>/gi, "");
-  out = out.replace(/<style\b[^>]*>/gi, "<style>");
-  const openCount = (out.match(/<style>/gi) || []).length;
-  const closeCount = (out.match(/<\/style>/gi) || []).length;
-  if (openCount > closeCount) {
-    out += "</style>".repeat(openCount - closeCount);
-  }
-  return out.trim();
-}
-function decodeHtmlEntities(text10) {
-  let out = String(text10 || "");
-  for (const [entity, char] of Object.entries(HTML_ENTITIES)) {
-    out = out.replace(new RegExp(entity, "gi"), char);
-  }
-  out = out.replace(/&#(\d+);/g, (_, code2) => String.fromCodePoint(Number(code2)));
-  out = out.replace(/&#x([0-9a-f]+);/gi, (_, code2) => String.fromCodePoint(parseInt(code2, 16)));
-  return out;
-}
-function buildPromptTextFromTheater(html) {
-  let text10 = String(html || "");
-  if (!text10.trim()) return "";
-  text10 = text10.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "\n");
-  text10 = text10.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "\n");
-  text10 = text10.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "\n");
-  text10 = text10.replace(/<br\s*\/?>/gi, "\n");
-  text10 = text10.replace(/<\/(?:p|div|section|article|header|footer|blockquote|li|tr|h[1-6]|figcaption|pre)\s*>/gi, "\n");
-  text10 = text10.replace(/<hr\s*\/?>/gi, "\n");
-  text10 = text10.replace(/<\/(?:td|th)\s*>/gi, " ");
-  text10 = extractTextByWhitelist(text10, []);
-  text10 = decodeHtmlEntities(text10);
-  return text10.split("\n").map((line) => line.replace(/[ \t ]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
-}
-async function injectTheaterToChat(options2 = {}) {
-  const cfg = getChatInjectConfig();
-  const rawContent = String(options2.content || "");
-  const displayHtml = normalizeTheaterHtmlForChat(rawContent);
-  const promptText = buildPromptTextFromTheater(rawContent);
-  if (!displayHtml && !promptText) {
-    if (window.toastr) toastr.warning("\u5C0F\u5267\u573A\u5185\u5BB9\u4E3A\u7A7A\uFF0C\u65E0\u6CD5\u6CE8\u5165", "Titania Echo");
-    return null;
-  }
-  if (!Array.isArray(chat)) {
-    TitaniaLogger.error("\u6CE8\u5165\u5931\u8D25\uFF1AST \u804A\u5929\u6570\u7EC4\u4E0D\u53EF\u7528");
-    if (window.toastr) toastr.error("\u5F53\u524D\u6CA1\u6709\u6253\u5F00\u7684\u804A\u5929\uFF0C\u65E0\u6CD5\u6CE8\u5165", "Titania Echo");
-    return null;
-  }
-  const visibleToAI = options2.visibleToAI === void 0 ? cfg.visibleToAI : options2.visibleToAI === true;
-  const scriptName = String(options2.scriptName || "").trim() || "\u573A\u666F";
-  const message = {
-    name: cfg.speakerName,
-    is_user: false,
-    // is_system 为 true 时不进提示词。ST 气泡上的眼睛图标（chats.js:2115）之后可随时翻转。
-    is_system: !visibleToAI,
-    send_date: getMessageTimeStamp(),
-    // mes 是发给模型的内容，display_text 才是界面显示的内容（script.js:2377）
-    mes: promptText,
-    force_avatar: system_avatar,
-    extra: {
-      // narrator 类型：对 Chat Completion 映射成 role:'system'（openai.js:528），
-      // 文本补全时不加名字前缀（script.js:5444）
-      type: system_message_types.NARRATOR,
-      display_text: displayHtml,
-      api: "manual",
-      model: "titania-theater",
-      [INJECT_MARKER_KEY]: {
-        generationId: String(options2.generationId || ""),
-        scriptId: String(options2.scriptId || ""),
-        scriptName,
-        injectedAt: Date.now()
-      }
-    }
-  };
-  const baseIndex = Number(options2.insertAfterIndex);
-  const insertAt = Number.isFinite(baseIndex) ? baseIndex + 1 : chat.length;
-  const clamped = Math.max(0, Math.min(insertAt, chat.length));
-  const appended = clamped >= chat.length;
-  chat_metadata["tainted"] = true;
-  try {
-    if (appended) {
-      chat.push(message);
-      const messageId = chat.length - 1;
-      await eventSource.emit(event_types.MESSAGE_SENT, messageId);
-      addOneMessage(message);
-      await eventSource.emit(event_types.USER_MESSAGE_RENDERED, messageId);
-      await saveChatConditional();
-      TitaniaLogger.info("\u5C0F\u5267\u573A\u5DF2\u8FFD\u52A0\u5230\u804A\u5929\u672B\u5C3E", { messageId, scriptName, visibleToAI });
-      return { messageId, appended: true };
-    }
-    chat.splice(clamped, 0, message);
-    await saveChatConditional();
-    await eventSource.emit(event_types.MESSAGE_SENT, clamped);
-    await reloadCurrentChat();
-    await eventSource.emit(event_types.USER_MESSAGE_RENDERED, clamped);
-    scrollToMessage(clamped);
-    TitaniaLogger.info("\u5C0F\u5267\u573A\u5DF2\u63D2\u5165\u804A\u5929", { messageId: clamped, scriptName, visibleToAI });
-    return { messageId: clamped, appended: false };
-  } catch (e) {
-    TitaniaLogger.error("\u5C0F\u5267\u573A\u6CE8\u5165\u804A\u5929\u5931\u8D25", e, { insertAt: clamped, scriptName });
-    if (window.toastr) toastr.error("\u6CE8\u5165\u5931\u8D25\uFF1A" + (e?.message || String(e)), "Titania Echo");
-    return null;
-  }
-}
-function scrollToMessage(messageId) {
-  requestAnimationFrame(() => {
-    const el = document.querySelector(`#chat .mes[mesid="${messageId}"]`);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-}
-var INJECT_MARKER_KEY, HTML_ENTITIES;
-var init_chatInjector = __esm({
-  "src/core/chatInjector.js"() {
-    init_chatTagWhitelist();
-    init_storage();
-    init_logger();
-    INJECT_MARKER_KEY = "titania_theater";
-    HTML_ENTITIES = {
-      "&nbsp;": " ",
-      "&amp;": "&",
-      "&lt;": "<",
-      "&gt;": ">",
-      "&quot;": '"',
-      "&#39;": "'",
-      "&apos;": "'",
-      "&hellip;": "\u2026",
-      "&mdash;": "\u2014",
-      "&ndash;": "\u2013",
-      "&ldquo;": "\u201C",
-      "&rdquo;": "\u201D",
-      "&lsquo;": "\u2018",
-      "&rsquo;": "\u2019"
-    };
-  }
-});
-
 // src/core/illustrationAuto.js
-function getDeferredAutoIllustrationDraft(sceneId) {
-  const draft2 = deferredDrafts.get(String(sceneId || ""));
-  return draft2 ? structuredClone(draft2) : null;
+function takeAutoIllustrationPendingSave(key, workspace) {
+  const entry = pendingSaves.get(key);
+  if (!entry || entry.workspaceId !== workspace.id || !workspace.frames.some((frame) => frame.id === entry.frameId)) return null;
+  pendingSaves.delete(key);
+  return entry;
 }
-function getAutoIllustrationJob(sceneId) {
-  const key = String(sceneId || "");
-  if (!activeJob || !key || activeJob.sceneId !== key) return null;
+function getAutoIllustrationJob(sceneId, key) {
+  if (!activeJob || !sceneId || activeJob.sceneId !== sceneId || key && activeJob.key !== key) return null;
   return activeJob;
 }
 function shouldAutoIllustrate({ source: source2, enabled: enabled2, content, hasImages, busy: busy2 } = {}) {
-  if (!enabled2) return { ok: false, silent: true };
-  if (source2 !== "manual") return { ok: false, silent: true };
-  if (!String(content || "").trim()) return { ok: false, silent: true };
-  if (hasImages) return { ok: false, silent: true };
+  if (!enabled2 || source2 !== "manual" || !String(content || "").trim() || hasImages) return { ok: false, silent: true };
   if (busy2) {
-    return { ok: false, reason: "\u81EA\u52A8\u914D\u56FE\uFF1A\u4E0A\u4E00\u5F20\u8FD8\u5728\u751F\u6210\uFF0C\u8FD9\u4E00\u8F6E\u5148\u8DF3\u8FC7\uFF08\u60F3\u8865\u56FE\u8BF7\u5728\u914D\u56FE\u9762\u677F\u91CC\u624B\u52A8\u914D\uFF09\u3002" };
+    return { ok: false, reason: "\u81EA\u52A8\u914D\u56FE\uFF1A\u4E0A\u4E00\u8F6E\u8FD8\u5728\u751F\u6210\u6216\u4FDD\u5B58\uFF0C\u8FD9\u4E00\u8F6E\u5148\u8DF3\u8FC7\uFF08\u53EF\u6253\u5F00\u914D\u56FE\u9762\u677F\u624B\u52A8\u8865\u56FE\uFF09\u3002" };
   }
   return { ok: true };
 }
 function notify(kind, message) {
-  if (!window.toastr) return;
-  const fn = window.toastr[kind] || window.toastr.info;
-  if (typeof fn === "function") fn.call(window.toastr, message, "Titania Echo");
+  const toastr2 = globalThis.window?.toastr;
+  const fn = toastr2?.[kind] || toastr2?.info;
+  if (typeof fn === "function") fn.call(toastr2, message, "Titania Echo");
 }
 function maybeAutoIllustrate({ source: source2, generationId, scriptId, scriptName, content } = {}) {
   if (isIllustrationLibraryDeleting()) return;
   try {
     const data = getExtData();
     const enabled2 = data?.[ILLUSTRATION_AUTO_KEY]?.enabled === true;
-    if (!shouldAutoIllustrate({ source: source2, enabled: enabled2, content }).ok) return;
-    const cardKey = getCharacterCardKey();
+    const verdict = shouldAutoIllustrate({ source: source2, enabled: enabled2, content, busy: Boolean(activeJob) });
+    if (!verdict.ok) {
+      if (verdict.reason) notify("info", verdict.reason);
+      return;
+    }
     const ctx2 = globalThis.SillyTavern?.getContext?.();
-    const chatId = String(ctx2?.getCurrentChatId?.() || ctx2?.chatId || "");
-    const target = createIllustrationTarget({ content, generationId, scriptId, scriptName, cardKey, chatId });
-    const pendingController = new AbortController();
-    const unwatchPending = watchIllustrationTaskChat(pendingController, resolveActiveBackendId(data));
-    void readSceneIllustrations(target.sceneId).then((record) => (record?.images?.length || 0) > 0, () => null).then((hasImages) => {
-      if (pendingController.signal.aborted) return;
-      if (hasImages === null) {
-        notify("warning", "\u81EA\u52A8\u914D\u56FE\u8DF3\u8FC7\uFF1A\u8FD9\u4E00\u8F6E\u7684\u914D\u56FE\u8BB0\u5F55\u8BFB\u4E0D\u51FA\u6765\uFF0C\u8BF7\u6253\u5F00\u914D\u56FE\u9762\u677F\u91CD\u8BD5\u3002");
-        return;
-      }
-      const verdict = shouldAutoIllustrate({
-        source: source2,
-        enabled: enabled2,
-        content: target.content,
-        hasImages,
-        busy: Boolean(activeJob)
-      });
-      if (!verdict.ok) {
-        if (verdict.reason) notify("info", verdict.reason);
-        return;
-      }
-      startAutoJob(target, data);
-    }).finally(unwatchPending);
+    const chatId = String(ctx2?.getCurrentChatId?.() || "").trim();
+    const target = createIllustrationTarget({ content, generationId, scriptId, scriptName, cardKey: getCharacterCardKey(ctx2), chatId });
+    startAutoJob(target, defaultImagingSettings(data), resolveActiveBackendId(data));
   } catch (error4) {
     console.warn("[Titania] \u81EA\u52A8\u914D\u56FE\u672A\u80FD\u542F\u52A8\uFF1A", error4?.message || error4);
   }
 }
-function startAutoJob(target, data) {
+function setAutoPhase(job4, phase, status4) {
+  job4.phase = phase;
+  job4.status = status4;
+  for (const listener of job4.listeners) {
+    try {
+      listener();
+    } catch {
+    }
+  }
+}
+function startAutoJob(target, settings, backend) {
   const job4 = {
     sceneId: target.sceneId,
+    key: null,
     kind: "auto",
-    status: AUTO_STATUS.selecting,
-    phase: "running",
+    phase: "checking",
+    status: "\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u68C0\u67E5\u672C\u8F6E\u914D\u56FE\u2026",
     controller: new AbortController(),
-    error: null
+    listeners: /* @__PURE__ */ new Set(),
+    total: settings.count,
+    completed: 0,
+    notice: ""
   };
   activeJob = job4;
   let unwatch = () => {
   };
-  job4.promise = Promise.resolve().then(() => {
-    unwatch = watchIllustrationTaskChat(job4.controller, resolveActiveBackendId(data));
-    return runAutoJob(job4, target, data);
-  }).catch((error4) => {
-    job4.error = error4;
-    const aborted2 = error4?.name === "AbortError" || error4?.code === "ABORTED" || error4?.code === "aborted";
-    if (aborted2) notify("info", "\u81EA\u52A8\u914D\u56FE\u5DF2\u53D6\u6D88\u3002");
-    else if (error4?.code === "PAID") {
-      if (job4.draft) {
-        deferredDrafts.set(target.sceneId, job4.draft);
-        while (deferredDrafts.size > 20) deferredDrafts.delete(deferredDrafts.keys().next().value);
-      }
-      notify("info", `\u81EA\u52A8\u914D\u56FE\u5DF2\u505C\u6B62\uFF1A${formatIllustrationError(error4)}`);
-    } else notify("warning", `\u81EA\u52A8\u914D\u56FE\u5931\u8D25\uFF1A${formatIllustrationError(error4)}`);
+  const watched = new Promise((resolve) => {
+    unwatch = watchIllustrationTaskChat(job4.controller, backend);
+    resolve();
+  });
+  job4.promise = watched.then(() => runAutoJob(job4, target, settings, backend)).catch((error4) => {
+    const aborted2 = job4.controller.signal.aborted || error4?.name === "AbortError" || ["ABORTED", "aborted"].includes(error4?.code);
+    const stopped4 = error4?.code === "PAID" || error4?.code === "AUTO_STOPPED";
+    const progress2 = job4.completed ? ` \u5DF2\u4FDD\u5B58 ${job4.completed} / ${job4.total} \u5E45\u3002` : "";
+    job4.notice = aborted2 ? `\u81EA\u52A8\u914D\u56FE\u5DF2\u53D6\u6D88\u3002${progress2}` : `\u81EA\u52A8\u914D\u56FE${stopped4 ? "\u5DF2\u505C\u6B62" : "\u5931\u8D25"}\uFF1A${formatIllustrationError(error4)}${progress2}`;
+    notify(aborted2 || stopped4 ? "info" : "warning", job4.notice);
   }).finally(() => {
-    unwatch();
+    job4.phase = "settled";
     if (activeJob === job4) activeJob = null;
+    unwatch();
   });
-  return job4;
 }
-async function runAutoJob(job4, target, data) {
+function assertAutoBackend(backend) {
+  const data = getExtData();
+  if (data?.[ILLUSTRATION_AUTO_KEY]?.enabled !== true || resolveActiveBackendId(data) !== backend) {
+    throw illustrationError("\u81EA\u52A8\u914D\u56FE\u8BBE\u7F6E\u6216\u540E\u7AEF\u5DF2\u5207\u6362\uFF0C\u4E0D\u518D\u53D1\u9001\u672C\u8F6E\u7684\u751F\u56FE\u8BF7\u6C42\u3002", "AUTO_STOPPED");
+  }
+  if (!hasIllustrationAutoConsent(backend, data[ILLUSTRATION_AUTO_KEY])) {
+    throw illustrationError("\u5C1A\u672A\u6388\u6743\u6B64\u540E\u7AEF\u81EA\u52A8\u751F\u56FE\u3002\u8BF7\u5728\u56DE\u58F0\u6620\u50CF\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u542F\u7528\u81EA\u52A8\u914D\u56FE\u5E76\u786E\u8BA4\u8D39\u7528\uFF1B\u4E5F\u53EF\u4EE5\u624B\u52A8\u751F\u6210\u3002", "PAID");
+  }
+}
+async function runAutoJob(job4, target, settings, backend) {
   const { signal } = job4.controller;
-  const cancelled = () => {
-    if (!signal.aborted) return false;
-    notify("info", "\u81EA\u52A8\u914D\u56FE\u5DF2\u53D6\u6D88\u3002");
-    return true;
+  const checkCancelled = () => {
+    if (signal.aborted) throw illustrationError("\u914D\u56FE\u4EFB\u52A1\u5DF2\u53D6\u6D88\u3002", "ABORTED");
   };
-  if (cancelled()) return;
-  const backendId = resolveActiveBackendId(data);
-  if (!hasIllustrationAutoConsent(backendId, getExtData()[ILLUSTRATION_AUTO_KEY])) {
-    throw illustrationError("\u5C1A\u672A\u6388\u6743\u6B64\u540E\u7AEF\u81EA\u52A8\u751F\u56FE\u3002\u8BF7\u5728\u56DE\u58F0\u6620\u50CF\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u542F\u7528\u81EA\u52A8\u914D\u56FE\u5E76\u786E\u8BA4\u53EF\u80FD\u4EA7\u751F\u7684\u8D39\u7528\uFF1B\u4E5F\u53EF\u4EE5\u624B\u52A8\u751F\u6210\u3002", "PAID");
+  checkCancelled();
+  const source2 = createImagingSource(createIllustrationSelectionSource(target));
+  const sceneId = target.sceneId;
+  job4.key = imagingWorkspaceKey(source2);
+  let record;
+  try {
+    record = await readSceneIllustrations(sceneId);
+  } catch {
+    throw illustrationError("\u8FD9\u4E00\u8F6E\u7684\u914D\u56FE\u8BB0\u5F55\u8BFB\u4E0D\u51FA\u6765\uFF0C\u8BF7\u6253\u5F00\u914D\u56FE\u9762\u677F\u67E5\u770B\u3002", "VERSION_CONFLICT");
   }
-  const state = detectIllustrationBackend(backendId);
+  checkCancelled();
+  if (record.images.length || record.manualWorkspace || readImagingWorkspace(record, source2)) return;
+  let token3 = illustrationRecordToken(sceneId, record);
+  assertAutoBackend(backend);
+  const state = detectIllustrationBackend(backend);
   if (!state.ready) throw illustrationError(state.reason);
-  validateIllustrationSource(backendId, target);
-  const preset = resolveActivePreset(data);
-  if (!preset) throw illustrationError("\u6CA1\u6709\u53EF\u7528\u7684\u9152\u9986\u9884\u8BBE\u3002\u8BF7\u5728\u573A\u666F\u914D\u56FE\u8BBE\u7F6E\u9009\u62E9\u6216\u5BFC\u5165\u5C0F\u5267\u573A\u5171\u7528\u9884\u8BBE\u3002", "NO_PRESET");
-  const check5 = validatePresetForSelection(preset);
-  if (!check5.ok) throw illustrationError(check5.reason, check5.code);
+  validateIllustrationSource(backend, source2);
   if (!hasConfiguredCharacterProfiles(getExtData())) {
-    throw illustrationError(`${MISSING_CHARACTER_PROFILE_MESSAGE}\u6253\u5F00\u573A\u666F\u914D\u56FE\u9762\u677F\uFF0C\u70B9\u51FB\u300C\u586B\u5199\u5916\u89C2\u6863\u6848\u300D\u3002`, "NO_CHARACTER_PROFILE");
+    throw illustrationError(`${MISSING_CHARACTER_PROFILE_MESSAGE}\u6253\u5F00\u914D\u56FE\u9762\u677F\uFF0C\u70B9\u51FB\u300C\u586B\u5199\u5916\u89C2\u6863\u6848\u300D\u3002`, "NO_CHARACTER_PROFILE");
   }
-  const theaterText = buildPromptTextFromTheater(target.content);
-  const participants = matchCharacterProfiles(readCharacterProfiles(data), {
-    cardKey: target.cardKey,
-    text: theaterText
-  }).map(composeProfileBlock).filter(Boolean).join("\n\n");
-  job4.phase = "selecting";
-  job4.status = AUTO_STATUS.selecting;
-  let draft2 = await selectIllustrationScene(
-    { theaterText, participants, specialRequest: "", previousScenes: [] },
-    { signal }
-  );
-  if (cancelled()) return;
-  const currentBackend = resolveActiveBackendId(getExtData());
-  if (draft2.backend !== currentBackend) draft2 = normalizeIllustrationDraft({ ...draft2, backend: currentBackend });
-  if (!hasConfiguredCharacterProfiles(getExtData())) {
-    throw illustrationError(MISSING_CHARACTER_PROFILE_MESSAGE, "NO_CHARACTER_PROFILE");
-  }
-  job4.draft = draft2;
-  if (!hasIllustrationAutoConsent(currentBackend, getExtData()[ILLUSTRATION_AUTO_KEY])) {
-    throw illustrationError("\u65B0\u9009\u62E9\u7684\u751F\u56FE\u540E\u7AEF\u5C1A\u672A\u6388\u6743\u81EA\u52A8\u751F\u56FE\u3002\u5DF2\u4FDD\u7559\u63D0\u793A\u8BCD\uFF0C\u8BF7\u5728\u9762\u677F\u624B\u52A8\u751F\u6210\uFF0C\u6216\u5728\u56DE\u58F0\u6620\u50CF\u8BBE\u7F6E\u4E2D\u786E\u8BA4\u81EA\u52A8\u914D\u56FE\u8D39\u7528\u3002", "PAID");
-  }
-  job4.phase = "generating";
-  job4.status = AUTO_STATUS.generating;
-  const result = await generateTheaterIllustration(draft2, { signal, source: target, interactive: false });
-  if (cancelled()) return;
-  job4.phase = "saving";
-  job4.status = AUTO_STATUS.saving;
-  await saveGeneratedIllustrations(target.sceneId, {
-    draft: draft2,
-    images: result.images,
-    seed: result.seed,
-    createdAt: Date.now()
+  let workspace = createImagingWorkspace(source2, settings);
+  setAutoPhase(job4, "selecting", `\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u51C6\u5907 ${job4.total} \u4E2A\u4E0D\u540C\u753B\u9762\u2026`);
+  const drafts = await prepareImagingFrames({ source: source2, settings, frames: workspace.frames, backend, signal });
+  checkCancelled();
+  workspace.frames.forEach((frame, index2) => {
+    const draft2 = drafts[index2];
+    frame.selection = draft2.selection;
+    frame.draft = draft2;
+    frame.title = draft2.scene.summary.slice(0, 120) || frame.title;
+    frame.preparedSignature = imagingFrameSignature(frame, workspace.settings);
+    frame.status = "ready";
   });
-  deferredDrafts.delete(target.sceneId);
-  const count4 = result.images.length;
-  notify("info", `\u81EA\u52A8\u914D\u56FE\u5B8C\u6210\uFF1A\u5DF2\u4E3A\u672C\u8F6E\u4FDD\u5B58 ${count4} \u5F20\uFF0C\u5728\u914D\u56FE\u9762\u677F\u7684\u56FE\u5E93\u91CC\u67E5\u770B\u3002${result.notice ? ` ${result.notice}` : ""}`);
+  workspace.compiledOnce = true;
+  setAutoPhase(job4, "saving", "\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u4FDD\u5B58\u753B\u9762\u65B9\u6848\u2026");
+  try {
+    record = await saveImagingWorkspace(sceneId, workspace, [], token3);
+  } catch (error4) {
+    throw illustrationError(`\u672A\u80FD\u4FDD\u5B58\u753B\u9762\u65B9\u6848\uFF0C\u672A\u53D1\u8D77\u751F\u56FE\u3002${formatIllustrationError(error4)}`, error4?.code);
+  }
+  workspace = readImagingWorkspace(record, source2);
+  token3 = illustrationRecordToken(sceneId, record);
+  if (!hasConfiguredCharacterProfiles(getExtData())) throw illustrationError(MISSING_CHARACTER_PROFILE_MESSAGE, "NO_CHARACTER_PROFILE");
+  const notices = /* @__PURE__ */ new Set();
+  for (let index2 = 0; index2 < job4.total; index2++) {
+    checkCancelled();
+    assertAutoBackend(backend);
+    if (illustrationRecordToken(sceneId) !== token3) {
+      throw illustrationError("\u672C\u8F6E\u914D\u56FE\u8BB0\u5F55\u5DF2\u66F4\u65B0\uFF0C\u672A\u7EE7\u7EED\u81EA\u52A8\u751F\u56FE\u3002\u8BF7\u5728\u56DE\u58F0\u6620\u50CF\u67E5\u770B\u5F53\u524D\u65B9\u6848\u3002", "AUTO_STOPPED");
+    }
+    const frame = workspace.frames[index2], draft2 = frame.draft;
+    const label3 = `${index2 + 1} / ${job4.total}`;
+    setAutoPhase(job4, "generating", `\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u751F\u6210\u753B\u9762 ${label3}\u2026`);
+    const result = await generateTheaterIllustration(draft2, {
+      signal,
+      source: source2,
+      interactive: false,
+      firstValidOnly: true,
+      size: draft2.prompts.orientation
+    });
+    checkCancelled();
+    const pending5 = {
+      ...result,
+      createdAt: Date.now(),
+      autoAdopt: true,
+      draft: result.orientation ? normalizeIllustrationDraft({ ...draft2, prompts: { ...draft2.prompts, orientation: result.orientation } }) : draft2
+    };
+    setAutoPhase(job4, "saving", `\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u4FDD\u5B58\u753B\u9762 ${label3}\u2026`);
+    try {
+      const saved = await saveGeneratedImagingFrame(sceneId, workspace, frame.id, pending5, token3);
+      workspace = saved.workspace;
+      token3 = saved.token;
+    } catch (error4) {
+      pendingSaves.set(job4.key, { workspaceId: workspace.id, frameId: frame.id, pending: pending5, error: formatIllustrationError(error4) });
+      throw illustrationError(`\u753B\u9762 ${index2 + 1} \u5DF2\u751F\u6210\u4F46\u672A\u4FDD\u5B58\u3002\u8BF7\u6253\u5F00\u914D\u56FE\u9762\u677F\u91CD\u8BD5\u4FDD\u5B58\uFF0C\u4E0D\u5FC5\u91CD\u65B0\u751F\u56FE\u3002${formatIllustrationError(error4)}`, error4?.code);
+    }
+    job4.completed++;
+    if (result.notice) notices.add(result.notice);
+  }
+  job4.notice = [`\u81EA\u52A8\u914D\u56FE\u5B8C\u6210\uFF1A\u5DF2\u4E3A\u672C\u8F6E\u4FDD\u5B58 ${job4.completed} \u5E45\u4E0D\u540C\u753B\u9762\uFF0C\u53EF\u5728\u56DE\u58F0\u6620\u50CF\u67E5\u770B\u3002`, ...notices].join(" ");
+  notify("info", job4.notice);
 }
-var ILLUSTRATION_AUTO_KEY, AUTO_STATUS, activeJob, deferredDrafts;
+var ILLUSTRATION_AUTO_KEY, activeJob, pendingSaves;
 var init_illustrationAuto = __esm({
   "src/core/illustrationAuto.js"() {
     init_storage();
     init_context();
-    init_chatInjector();
     init_characterProfiles();
     init_cosmosVisionBridge();
     init_registry();
-    init_illustrationPresets();
-    init_illustrationScene();
-    init_illustrationStore();
     init_illustrationData();
+    init_visualSelection();
+    init_imagingData();
+    init_imagingScene();
+    init_illustrationStore();
     ILLUSTRATION_AUTO_KEY = "illustration_auto";
-    AUTO_STATUS = {
-      selecting: "\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u901A\u8BFB\u6B63\u6587\u3001\u9009\u62E9\u753B\u9762\u2026",
-      generating: "\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u751F\u6210\u56FE\u7247\u2026",
-      saving: "\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u4FDD\u5B58\u914D\u56FE\u2026"
-    };
     activeJob = null;
+    pendingSaves = /* @__PURE__ */ new Map();
     registerIllustrationDeletionGuard(() => activeJob ? "\u81EA\u52A8\u914D\u56FE\u4ECD\u5728\u8FDB\u884C\uFF0C\u8BF7\u7B49\u56FE\u7247\u4FDD\u5B58\u5B8C\u6210\u540E\u518D\u5220\u9664\u3002" : "");
-    deferredDrafts = /* @__PURE__ */ new Map();
   }
 });
 
@@ -38751,9 +38468,9 @@ function buildSection(section2) {
     list.className = "t-help-terms";
     for (const item2 of section2.terms) {
       const term = document.createElement("dt");
-      const code2 = document.createElement("code");
-      code2.textContent = item2.term;
-      term.append(code2);
+      const code = document.createElement("code");
+      code.textContent = item2.term;
+      term.append(code);
       const text10 = document.createElement("dd");
       text10.textContent = item2.text;
       list.append(term, text10);
@@ -41059,7 +40776,7 @@ function openIllustrationSettingsWindow(options2 = {}) {
                 </div>
                 <p class="t-illustration-hint" data-role="backend-validation"></p>
                 <div data-role="auto-section">
-                    <label class="t-illustration-field"><input type="checkbox" data-role="auto-enabled"> \u5355\u6B21\u6F14\u7ECE\u5B8C\u6210\u540E\u81EA\u52A8\u914D\u4E00\u5F20\u56FE\uFF08\u9ED8\u8BA4\u5173\u95ED\uFF09</label>
+                    <label class="t-illustration-field"><input type="checkbox" data-role="auto-enabled"> \u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u5B8C\u6210\u540E\u81EA\u52A8\u914D\u56FE\uFF08\u9ED8\u8BA4\u5173\u95ED\uFF09</label>
                     <p class="t-illustration-hint" data-role="auto-hint"></p>
                 </div>
                 <h4>\u5171\u7528\u9152\u9986\u9884\u8BBE</h4>
@@ -41122,7 +40839,7 @@ function openIllustrationSettingsWindow(options2 = {}) {
       lines: ["\u901A\u5E38\u65E0\u9700\u624B\u5DE5\u63D2\u5165\uFF1B\u7F3A\u5931\u7684\u7D20\u6750\u4F1A\u81EA\u52A8\u8865\u9F50\u3002"],
       terms: PLACEHOLDER_NAMES.map((name) => ({ term: `{{${name}}}`, text: PLACEHOLDER_HELP[name] }))
     },
-    { heading: "\u81EA\u52A8\u914D\u56FE", lines: ["\u4EC5\u9488\u5BF9\u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u5B8C\u6210\u540E\u7684\u4E00\u5F20\u56FE\uFF0C\u9ED8\u8BA4\u5173\u95ED\uFF1B\u7EE7\u7EED\u6CBF\u7528\u517C\u5BB9\u63A5\u53E3\u7684\u65E7\u9009\u666F\u914D\u7F6E\u3002\u4E0D\u4F1A\u81EA\u52A8\u5236\u4F5C\u591A\u753B\u9762\u65B9\u6848\uFF0C\u4E5F\u4E0D\u8DDF\u968F\u7EED\u5199\u548C\u961F\u5217\u751F\u6210\u3002\u6BCF\u8F6E\u4F1A\u771F\u5B9E\u8C03\u7528\u6587\u672C\u548C\u7ED8\u753B\u63A5\u53E3\u3002"] }
+    { heading: "\u81EA\u52A8\u914D\u56FE", lines: ["\u4EC5\u5728\u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u6210\u529F\u540E\u89E6\u53D1\uFF0C\u9ED8\u8BA4\u5173\u95ED\uFF1B\u7EED\u5199\u4E0E\u961F\u5217\u4E0D\u89E6\u53D1\u3002", "\u6309\u5236\u4F5C\u9875\u6700\u8FD1\u4FDD\u5B58\u7684\u753B\u9762\u6570\u91CF\uFF08\u672A\u8BBE\u7F6E\u65F6\u4E3A 3\uFF09\u4E00\u6B21\u51C6\u5907\u4E0D\u540C\u753B\u9762\u7684\u63D0\u793A\u8BCD\uFF0C\u518D\u9010\u5E45\u751F\u56FE\u3002\u6570\u91CF\u8D8A\u591A\uFF0C\u751F\u56FE\u8C03\u7528\u548C\u53EF\u80FD\u4EA7\u751F\u7684\u8D39\u7528\u4E5F\u8D8A\u591A\u3002"] }
   ] });
   role("header-actions").insertBefore(help.root, action("close"));
   function commit(renderAll = true) {
@@ -41345,12 +41062,12 @@ function openIllustrationSettingsWindow(options2 = {}) {
     follow.value = "";
     select3.append(follow);
     const presets = listPresets(data);
-    for (const preset of presets) {
-      const option = node("option", "", preset.name);
-      option.value = preset.id;
+    for (const preset2 of presets) {
+      const option = node("option", "", preset2.name);
+      option.value = preset2.id;
       select3.append(option);
     }
-    if (current3.base_preset_id && !presets.some((preset) => preset.id === current3.base_preset_id)) {
+    if (current3.base_preset_id && !presets.some((preset2) => preset2.id === current3.base_preset_id)) {
       const missing = node("option", "", "\u539F\u9884\u8BBE\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9");
       missing.value = current3.base_preset_id;
       select3.append(missing);
@@ -41361,9 +41078,11 @@ function openIllustrationSettingsWindow(options2 = {}) {
     role("auto-section").hidden = false;
     const enabled2 = data[ILLUSTRATION_AUTO_KEY]?.enabled === true;
     role("auto-enabled").checked = enabled2;
-    const single = resolveActivePreset(data), validSingle = single && validatePresetForSelection(single).ok;
+    const preset = resolveActivePreset(data, mode, "auto"), validPreset = preset && validatePresetForSelection(preset).ok;
     const consent = getIllustrationBackend(backendSelect.value)?.autoConsent;
-    role("auto-hint").textContent = !enabled2 ? consent ? "\u6B64\u540E\u7AEF\u7684\u751F\u56FE\u53EF\u80FD\u6536\u8D39\uFF1B\u542F\u7528\u81EA\u52A8\u914D\u56FE\u9700\u8981\u5355\u72EC\u786E\u8BA4\u6388\u6743\uFF0C\u4E0D\u4F1A\u9010\u5F20\u5F39\u51FA\u8D39\u7528\u786E\u8BA4\u3002" : "" : !hasIllustrationAutoConsent(backendSelect.value, data[ILLUSTRATION_AUTO_KEY]) ? "\u6B64\u540E\u7AEF\u5C1A\u672A\u83B7\u5F97\u81EA\u52A8\u751F\u56FE\u6388\u6743\uFF1B\u8BF7\u91CD\u65B0\u52FE\u9009\u81EA\u52A8\u914D\u56FE\u5E76\u786E\u8BA4\u8D39\u7528\u63D0\u793A\u3002" : !backend.ready ? `\u81EA\u52A8\u914D\u56FE\u6682\u4E0D\u53EF\u7528\uFF1A${backend.reason}` : !validSingle ? "\u81EA\u52A8\u914D\u56FE\u7684\u517C\u5BB9\u9009\u666F\u914D\u7F6E\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u5171\u7528\u9152\u9986\u9884\u8BBE\u3002" : `\u6BCF\u6B21\u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u5B8C\u6210\u540E\u6CBF\u7528\u517C\u5BB9\u9009\u666F\u914D\u7F6E\uFF0C\u771F\u5B9E\u8C03\u7528\u6587\u672C\u4E0E\u7ED8\u753B\u63A5\u53E3\u5236\u4F5C\u4E00\u5F20\u56FE\u3002\u4E0D\u4F1A\u81EA\u52A8\u51C6\u5907\u591A\u753B\u9762\u65B9\u6848\uFF1B\u7EED\u5199\u4E0E\u961F\u5217\u4E0D\u89E6\u53D1\u3002${consent ? " \u5DF2\u6388\u6743\u4F7F\u7528\u5C0F\u624B\u673A\u5F53\u524D\u914D\u7F6E\uFF0C\u53EF\u80FD\u6536\u8D39\uFF0C\u53D6\u6D88\u4E0D\u4FDD\u8BC1\u514D\u9664\u8D39\u7528\u3002" : ""}`;
+    const count4 = defaultImagingSettings(data).count;
+    const countHint = `\u8DDF\u968F\u5236\u4F5C\u9875\u6700\u8FD1\u4FDD\u5B58\u7684\u753B\u9762\u6570\u91CF\uFF1A${count4} \u4E2A\u4E0D\u540C\u753B\u9762\u3002`;
+    role("auto-hint").textContent = !enabled2 ? `${countHint}${consent ? " \u6B64\u540E\u7AEF\u7684\u751F\u56FE\u53EF\u80FD\u6536\u8D39\uFF0C\u542F\u7528\u65F6\u9700\u8981\u786E\u8BA4\u6388\u6743\u3002" : ""}` : !hasIllustrationAutoConsent(backendSelect.value, data[ILLUSTRATION_AUTO_KEY]) ? "\u6B64\u540E\u7AEF\u5C1A\u672A\u83B7\u5F97\u81EA\u52A8\u751F\u56FE\u6388\u6743\uFF1B\u8BF7\u91CD\u65B0\u52FE\u9009\u81EA\u52A8\u914D\u56FE\u5E76\u786E\u8BA4\u8D39\u7528\u63D0\u793A\u3002" : !backend.ready ? `\u81EA\u52A8\u914D\u56FE\u6682\u4E0D\u53EF\u7528\uFF1A${backend.reason}` : !validPreset ? "\u81EA\u52A8\u914D\u56FE\u7684 AI \u9009\u666F\u9884\u8BBE\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u68C0\u67E5\u5171\u7528\u9152\u9986\u9884\u8BBE\u548C AI \u9009\u666F\u6761\u76EE\u3002" : `${countHint} \u4E00\u6B21\u9009\u666F\u3001\u9010\u5E45\u751F\u56FE\uFF1B\u7EED\u5199\u4E0E\u961F\u5217\u4E0D\u89E6\u53D1\u3002${consent ? " \u4F7F\u7528\u5C0F\u624B\u673A\u5F53\u524D\u914D\u7F6E\uFF0C\u53EF\u80FD\u6536\u8D39\uFF0C\u4E0D\u4F1A\u9010\u5F20\u786E\u8BA4\uFF0C\u53D6\u6D88\u4E0D\u4FDD\u8BC1\u514D\u9664\u8D39\u7528\u3002" : ""}`;
     renderValidation();
     renderEntries();
   }
@@ -41565,6 +41284,7 @@ var init_illustrationSettingsWindow = __esm({
     init_promptManager();
     init_promptPlacement();
     init_illustrationAuto();
+    init_imagingData();
     init_floatingWindow();
     init_helpPopover();
     init_toolboxApiSelector();
@@ -43372,6 +43092,16 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
   function settingsEqual() {
     return JSON.stringify(session2.setup) === JSON.stringify(session2.workspace.settings);
   }
+  function setSetupCount(count4) {
+    if (!isValidImagingFrameCount(count4)) return false;
+    session2.setup.count = count4;
+    const settings = getExtData();
+    if (settings[IMAGING_LAST_FRAME_COUNT_KEY] !== count4) {
+      settings[IMAGING_LAST_FRAME_COUNT_KEY] = count4;
+      saveExtData();
+    }
+    return true;
+  }
   async function applySetup(confirmed = false) {
     if (!guardMutation()) return;
     try {
@@ -43974,7 +43704,7 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       const index2 = session2.workspace.frames.findIndex((frame) => frame.id === session2.savingFrameId) + 1;
       return `\u6B63\u5728\u4FDD\u5B58\u753B\u9762 ${index2} \u7684\u56FE\u7247\u2026`;
     }
-    if (session2.externalJob) return "\u8FD9\u4E00\u8F6E\u6B63\u5728\u81EA\u52A8\u914D\u56FE\uFF0C\u8BF7\u7B49\u5F85\u5F53\u524D\u4EFB\u52A1\u5B8C\u6210\u3002";
+    if (session2.externalJob) return session2.externalJob.status;
     if (session2.job && session2.job.kind !== "generate") return session2.job.status || "\u6B63\u5728\u51C6\u5907\u753B\u9762\u2026";
     const batch = state.stats.batch;
     if (batch) return [
@@ -44095,7 +43825,7 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       button7.disabled = !waiting;
     });
     setLabel("stop-queue", `\u505C\u6B62\u540E\u7EED ${waiting} \u5E45`);
-    const canCancel = Boolean(session2.job?.controller && (session2.job.kind !== "generate" || session2.job.stage === "generating") || session2.externalJob?.controller);
+    const canCancel = Boolean(session2.job?.controller && (session2.job.kind !== "generate" || session2.job.stage === "generating") || canCancelAutoJob(session2.externalJob));
     actions("cancel").forEach((button7) => {
       button7.hidden = !canCancel;
       button7.disabled = !canCancel;
@@ -44277,7 +44007,48 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
     setDisabled("secondary", step === 4 && (working || !adopted));
     const defaultNote = step === 1 ? "\u53EA\u786E\u5B9A\u5236\u4F5C\u8BBE\u7F6E\uFF0C\u4E0D\u9009\u666F\u3001\u4E0D\u751F\u56FE\u3002" : step === 2 ? missingSelections ? `\u5DF2\u9009 ${session2.workspace.frames.filter((item2) => item2.selection).length} / ${progress2.total} \u5E45\uFF0C\u8BF7\u5728\u539F\u6587\u4E2D\u7EE7\u7EED\u53D6\u666F\u3002` : `\u5DF2\u51C6\u5907 ${progress2.prepared} / ${progress2.total} \u4E2A\u753B\u9762\u3002` : "";
     role("notice").hidden = step === 4 ? !session2.resultNotice : step === 3 && (!session2.notice || working || Boolean(issue));
-    role("notice").textContent = step === 4 ? session2.resultNotice || "" : step === 3 ? session2.notice || "" : session2.externalJob ? "\u8FD9\u4E00\u8F6E\u6B63\u5728\u81EA\u52A8\u914D\u56FE\uFF0C\u8BF7\u7B49\u5B83\u5B8C\u6210\uFF0C\u907F\u514D\u91CD\u590D\u8BF7\u6C42\u3002" : session2.job?.status || session2.notice || defaultNote;
+    role("notice").textContent = step === 4 ? session2.resultNotice || "" : step === 3 ? session2.notice || "" : session2.externalJob?.status || session2.job?.status || session2.notice || defaultNote;
+  }
+  function applySavedWorkspace(current3, record, workspace) {
+    current3.token = illustrationRecordToken(current3.storeKey, record);
+    current3.record = record;
+    current3.workspace = workspace;
+    current3.setup = { ...workspace.settings };
+  }
+  function restoreAutoSave(current3, key) {
+    if (current3.dirty || current3.job || current3.writing || hasPending(current3)) return;
+    const deferred = takeAutoIllustrationPendingSave(key, current3.workspace);
+    if (!deferred) return;
+    const frame = current3.workspace.frames.find((item2) => item2.id === deferred.frameId);
+    current3.pending.set(frame.id, deferred.pending);
+    frame.error = deferred.error;
+    current3.workspace.activeId = frame.id;
+    current3.step = 3;
+  }
+  function attachAutoJob(current3, auto, key) {
+    current3.externalJob = auto;
+    if (!current3.dirty && !current3.job && !current3.writing && !hasPending(current3) && current3.step < 3) current3.step = 3;
+    const onUpdate = () => notify2(current3);
+    auto.listeners.add(onUpdate);
+    void auto.promise.finally(async () => {
+      try {
+        if (current3.externalJob !== auto) return;
+        if (!current3.dirty && !current3.job && !current3.writing && !hasPending(current3)) {
+          const record = await readSceneIllustrations(current3.storeKey);
+          const workspace = readImagingWorkspace(record, current3.source);
+          if (workspace) applySavedWorkspace(current3, record, workspace);
+          restoreAutoSave(current3, key);
+        }
+        if (auto.notice) current3.notice = auto.notice;
+      } catch (error4) {
+        current3.notice = formatIllustrationError(error4);
+      } finally {
+        auto.listeners.delete(onUpdate);
+        if (current3.externalJob === auto) current3.externalJob = null;
+        notify2(current3);
+      }
+    }).catch(() => {
+    });
   }
   async function initialize() {
     try {
@@ -44285,8 +44056,9 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       const rawSource = useBound ? await bound3?.getSource() : target?.content ? createIllustrationSelectionSource(target) : null;
       if (!rawSource) throw new Error("\u8BF7\u5148\u751F\u6210\u5C0F\u5267\u573A\uFF0C\u6216\u4ECE\u5386\u53F2\u8BB0\u5F55\u52A0\u8F7D\u5230\u5185\u5BB9\u533A\u3002");
       const source2 = createImagingSource(rawSource), key = imagingWorkspaceKey(source2);
+      const storeKey = source2.parts.length === 1 ? source2.parts[0].sceneId : key;
+      const autoAtOpen = getAutoIllustrationJob(storeKey, key);
       if (!sessions.has(key)) {
-        const storeKey = source2.parts.length === 1 ? source2.parts[0].sceneId : key;
         const record = await readSceneIllustrations(storeKey);
         let workspace = readImagingWorkspace(record, source2), warnings2 = [];
         const records3 = [];
@@ -44303,17 +44075,17 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
             warnings2.push("\u65E7\u6F14\u51FA\u5FEB\u7167\u5305\u542B\u5DF2\u79FB\u9664\u56FE\u7247\uFF0C\u5DF2\u6539\u7528\u5F53\u524D\u56FE\u5E93\u8BB0\u5F55\u3002");
           }
           const initialImages = [target?.illustration, ...bound3?.initialImages || []].filter((image) => image && !isRetiredIllustrationPath(image.filePath));
-          const migrated = migrateImagingWorkspace(source2, { record, records: records3, document: document2, settings: { count: 3, mode: "auto", aspectPolicy: "auto" }, images: initialImages, adoptedId: initialImages.find((image) => image.id === target?.illustration?.id)?.id });
+          const migrated = migrateImagingWorkspace(source2, {
+            record,
+            records: records3,
+            document: document2,
+            settings: defaultImagingSettings(getExtData()),
+            images: initialImages,
+            adoptedId: initialImages.find((image) => image.id === target?.illustration?.id)?.id
+          });
           workspace = migrated.workspace;
           warnings2.push(...migrated.warnings);
           record.images = [...new Map([...record.images, ...migrated.images].map((image) => [image.id, image])).values()];
-          const autoDraft = target?.sceneId ? getDeferredAutoIllustrationDraft(target.sceneId) : null;
-          if (autoDraft && !workspace.frames.some((frame) => frame.draft)) {
-            const frame = workspace.frames[0];
-            frame.draft = normalizeIllustrationDraft(autoDraft);
-            frame.legacy = !frame.draft.selection;
-            frame.preparedSignature = imagingFrameSignature(frame, workspace.settings);
-          }
         }
         workspace.activeId || (workspace.activeId = workspace.frames[0].id);
         const profiles = matchCharacterProfiles(readCharacterProfiles(getExtData()), { cardKey: source2.cardKey, text: source2.units.map((unit) => unit.text).join("\n\n") });
@@ -44340,18 +44112,22 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       if (disposed) return;
       session2 = sessions.get(key);
       resultView = session2.resultView || "images";
-      if (session2.needsLibraryReload) {
-        const record = await readSceneIllustrations(session2.storeKey);
-        const workspace = readImagingWorkspace(record, session2.source) || migrateImagingWorkspace(session2.source, { record, settings: session2.workspace.settings }).workspace;
+      const reloadLibrary = session2.needsLibraryReload;
+      if (reloadLibrary || !busy(session2) && !session2.dirty && !hasPending(session2) && session2.token !== illustrationRecordToken(storeKey)) {
+        const record = await readSceneIllustrations(storeKey);
+        const workspace = readImagingWorkspace(record, session2.source);
         if (disposed) return;
-        session2.record = record;
-        session2.token = illustrationRecordToken(session2.storeKey, record);
-        session2.workspace = workspace;
-        session2.setup = { ...workspace.settings };
-        session2.dirty = false;
-        session2.needsLibraryReload = false;
-        session2.resultNotice = "\u56FE\u5E93\u5DF2\u66F4\u65B0\uFF0C\u5DF2\u91CD\u65B0\u8BFB\u53D6\u56FE\u7247\u548C\u91C7\u7528\u5173\u7CFB\u3002";
+        if (workspace) applySavedWorkspace(session2, record, workspace);
+        else if (reloadLibrary) applySavedWorkspace(session2, record, migrateImagingWorkspace(session2.source, { record, settings: session2.workspace.settings }).workspace);
+        if (reloadLibrary) {
+          session2.dirty = false;
+          session2.needsLibraryReload = false;
+          session2.resultNotice = "\u56FE\u5E93\u5DF2\u66F4\u65B0\uFF0C\u5DF2\u91CD\u65B0\u8BFB\u53D6\u56FE\u7247\u548C\u91C7\u7528\u5173\u7CFB\u3002";
+        }
       }
+      const auto = autoAtOpen || getAutoIllustrationJob(storeKey, key);
+      if (auto && !session2.externalJob) attachAutoJob(session2, auto, key);
+      if (!session2.externalJob) restoreAutoSave(session2, key);
       if (!session2.participantsEdited && !busy(session2) && !hasPending(session2)) {
         const profiles = matchCharacterProfiles(readCharacterProfiles(getExtData()), { cardKey: source2.cardKey, text: source2.units.map((unit) => unit.text).join("\n\n") });
         const participants = profiles.map(composeProfileBlock).join("\n\n");
@@ -44364,32 +44140,6 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       }
       session2.listeners.add(refresh);
       callbacks.push(() => session2.listeners.delete(refresh));
-      const auto = target?.sceneId ? getAutoIllustrationJob(target.sceneId) : null;
-      if (auto && !session2.externalJob) {
-        const current3 = session2;
-        current3.externalJob = auto;
-        void auto.promise.finally(async () => {
-          if (current3.externalJob !== auto) return;
-          current3.externalJob = null;
-          try {
-            current3.record = await readSceneIllustrations(current3.storeKey);
-            current3.token = illustrationRecordToken(current3.storeKey, current3.record);
-            if (!current3.dirty && !current3.workspace.compiledOnce && !current3.workspace.frames.some((frame) => frame.selection || frame.candidateIds.length)) {
-              const migrated = migrateImagingWorkspace(current3.source, { record: current3.record, settings: current3.workspace.settings });
-              if (migrated.workspace.frames.some((frame) => frame.candidateIds.length)) {
-                current3.workspace = migrated.workspace;
-                current3.setup = { ...migrated.workspace.settings };
-                current3.notice = migrated.warnings.join(" ");
-                pickerId = "";
-              }
-            }
-          } catch (error4) {
-            current3.notice = formatIllustrationError(error4);
-          }
-          notify2(current3);
-        }).catch(() => {
-        });
-      }
       const missing = session2.workspace.frames.find((frame) => !frame.selection);
       readerOpen = session2.step === 2 && session2.workspace.settings.mode === "manual" && Boolean(missing);
       if (readerOpen && activeFrame(session2).selection) session2.workspace.activeId = missing.id;
@@ -44467,8 +44217,11 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       refresh();
     } else if (name === "minus" || name === "plus") {
       if (!guardMutation()) return;
-      session2.setup.count = Math.max(1, Math.min(IMAGING_MAX_FRAMES, session2.setup.count + (name === "plus" ? 1 : -1)));
-      refresh();
+      const count4 = session2.setup.count + (name === "plus" ? 1 : -1);
+      if (setSetupCount(count4)) {
+        field3("count").value = count4;
+        refresh();
+      }
     } else if (name === "confirm-setup") await applySetup(true);
     else if (name === "generate-current") await generate6([frame]);
     else if (name === "retry-failed") await generate6(session2.workspace.frames.filter((item2) => item2.status === "failed" && imagingFramePrepared(item2, session2.workspace.settings)));
@@ -44492,7 +44245,7 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       refresh();
     } else if (name === "cancel") {
       if (session2.job?.controller && (session2.job.kind !== "generate" || session2.job.stage === "generating")) session2.job.controller.abort();
-      else session2.externalJob?.controller?.abort();
+      else if (canCancelAutoJob(session2.externalJob)) session2.externalJob.controller.abort();
     } else if (name === "adjust" || name === "change-candidate") {
       closeSheet();
       goStep(name === "adjust" ? 2 : 3);
@@ -44774,11 +44527,7 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
     if (!session2 || busy(session2) || hasPending(session2)) return;
     const key = event.target.dataset.field, frame = activeFrame(session2);
     if (key === "count") {
-      const count4 = Number(event.target.value);
-      if (Number.isSafeInteger(count4) && count4 > 0 && count4 <= IMAGING_MAX_FRAMES) {
-        session2.setup.count = count4;
-        refresh();
-      }
+      if (setSetupCount(Number(event.target.value))) refresh();
       return;
     }
     if (key === "request" && session2.workspace.settings.mode === "manual") {
@@ -44875,7 +44624,7 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
   actions("settings")[0].focus({ preventScroll: true });
   return { close };
 }
-var sessions, TITLES, FRAME_SWIPE, icon, command, imageList, resultFrames, browsingFrames, activeFrame, notify2, busy, hasPending, safeName2;
+var sessions, TITLES, FRAME_SWIPE, icon, command, imageList, resultFrames, browsingFrames, activeFrame, notify2, busy, hasPending, canCancelAutoJob, safeName2;
 var init_unifiedImagingWindow = __esm({
   "src/ui/unifiedImagingWindow.js"() {
     init_imagingData();
@@ -44928,6 +44677,7 @@ var init_unifiedImagingWindow = __esm({
     };
     busy = (session2) => Boolean(session2?.job || session2?.writing || session2?.externalJob);
     hasPending = (session2) => Boolean(session2?.pending.size);
+    canCancelAutoJob = (job4) => Boolean(job4 && !job4.controller.signal.aborted && !["saving", "settled"].includes(job4.phase));
     safeName2 = (value) => String(value || "\u56DE\u58F0\u6620\u50CF").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").slice(0, 80);
   }
 });
@@ -45882,9 +45632,9 @@ var init_characterGalleryWindow = __esm({
 
 // src/core/continuationStore.js
 import {
-  chat_metadata as chat_metadata2,
+  chat_metadata,
   getCurrentChatId,
-  saveChatConditional as saveChatConditional2
+  saveChatConditional
 } from "../../../../script.js";
 function isConnectionUsable(db) {
   try {
@@ -46175,13 +45925,13 @@ function buildPointerMetadata(sessions3) {
 }
 function updateCurrentChatMetadata(sessions3) {
   const next = buildPointerMetadata(sessions3);
-  const current3 = chat_metadata2?.[CHAT_METADATA_KEY];
+  const current3 = chat_metadata?.[CHAT_METADATA_KEY];
   const sameShape = JSON.stringify(current3?.active || null) === JSON.stringify(next?.active || null) && Number(current3?.version || 0) === Number(next?.version || 0);
   if (sameShape) return false;
   if (next) {
-    chat_metadata2[CHAT_METADATA_KEY] = { ...next, updatedAt: Date.now() };
+    chat_metadata[CHAT_METADATA_KEY] = { ...next, updatedAt: Date.now() };
   } else {
-    delete chat_metadata2[CHAT_METADATA_KEY];
+    delete chat_metadata[CHAT_METADATA_KEY];
   }
   return true;
 }
@@ -46315,7 +46065,7 @@ async function reconcileRuntimeRecords(chatId, payload) {
 async function writeCurrentRuntime(chatId, payload) {
   await reconcileRuntimeRecords(chatId, payload);
   if (chatId !== getCurrentChatKey()) return;
-  if (updateCurrentChatMetadata(payload.sessions)) await saveChatConditional2();
+  if (updateCurrentChatMetadata(payload.sessions)) await saveChatConditional();
 }
 function queueRuntimeWrite(chatId, payload) {
   const previous = pendingWrites2.get(chatId) || Promise.resolve();
@@ -46400,7 +46150,7 @@ async function restoreContinuationForCurrentChat() {
     };
   }
   GlobalState.continuationRuntime = { chatId, byScript: nextByScript };
-  if (updateCurrentChatMetadata(sessions3)) void saveChatConditional2();
+  if (updateCurrentChatMetadata(sessions3)) void saveChatConditional();
   if (typeof window.updateSceneHistoryNav === "function") window.updateSceneHistoryNav();
   return sessions3.length > 0;
 }
@@ -53860,14 +53610,17 @@ format=${STORY_FACTS_FORMAT}\uFF1Btime_note\u4E3A\u4E00\u6761\u65F6\u95F4\u7B14\
 \u6BCF\u4E2A events[].points[] \u5BF9\u8C61\u90FD\u5FC5\u987B\u586B\u5199 kind\uFF0C\u4E14\u5176\u503C\u5FC5\u987B\u4E14\u53EA\u80FD\u662F\u4EE5\u4E0B\u516D\u4E2A\u5C0F\u5199 JSON \u5B57\u7B26\u4E32\u4E4B\u4E00\uFF1A${STORY_EVENT_POINT_KINDS.map((value) => JSON.stringify(value)).join("\u3001")}\u3002
 \u4FE1\u606F\u70B9\u7684 kind \u4E0D\u5F97\u7701\u7565\uFF0C\u4E5F\u4E0D\u5F97\u8F93\u51FA null\u3001\u7A7A\u5B57\u7B26\u4E32\u3001\u6570\u7EC4\u3001\u591A\u4E2A\u503C\u3001\u4E2D\u6587\u8BD1\u540D\u3001\u540C\u4E49\u8BCD\u6216\u81EA\u9020\u503C\u3002\u6CA1\u6709\u66F4\u8D34\u5207\u7684\u9009\u9879\u65F6\u7528 "detail"\u3002\u8F93\u51FA\u524D\u9010\u6761\u6838\u5BF9\u6240\u6709\u4FE1\u606F\u70B9\u7684 kind\uFF0C\u5148\u4FEE\u6B63\u6240\u6709\u4E0D\u5408\u89C4\u7684\u503C\uFF0C\u518D\u4EA4\u4ED8 JSON\u3002
 basis\uFF1A${STORY_FACT_BASES.join("/")}\uFF1Bcertainty\uFF1A${STORY_FACT_CERTAINTIES.join("/")}\uFF1B\u53C2\u4E0E\u89D2\u8272role\uFF1A${STORY_PARTICIPANT_ROLES.join("/")}\u3002
-\u66F4\u65B0action\uFF1A${STORY_FACT_ACTIONS.join("/")}\u3002\u5173\u7CFBkind\uFF1A${STORY_RELATION_KINDS.join("/")}\uFF1B\u5BA2\u89C2relation\uFF1A${STORY_OBJECTIVE_RELATIONS.join("/")}\u3002
+\u5173\u7CFBkind\uFF1A${STORY_RELATION_KINDS.join("/")}\uFF1B\u5BA2\u89C2relation\uFF1A${STORY_OBJECTIVE_RELATIONS.join("/")}\u3002
 time_text\u672A\u77E5\u6216\u4E0D\u9002\u7528\u65F6\u7528null\uFF0C\u7A7A\u6587\u672C\u4E5F\u8868\u793A\u672A\u77E5\uFF0C\u4E0D\u51D1\u65E5\u671F\u3002\u4FE1\u606F\u70B9\u6539\u53D8\u53D9\u4E8B\u8303\u56F4\u65F6\uFF0C\u4E0D\u6CBF\u7528\u4E8B\u4EF6\u7684\u5F53\u524D\u65F6\u95F4\u3002
-\u53EF\u9009event_ref\u3001target_ref\u3001viewpoint_ref\u548Csubject_ref\u65E0\u503C\u65F6\u7528null\u3002participants\u3001entity_refs\u3001points\u53EF\u4E3A\u7A7A\u6570\u7EC4\u3002\u522B\u79F0aliases\u65E0\u5185\u5BB9\u7528[]\uFF0C\u6CA1\u6709\u8EAB\u4EFD\u53D8\u5316\u5C31\u4E0D\u5199entity_updates\u3002
+\u53EF\u9009event_ref\u3001viewpoint_ref\u548Csubject_ref\u65E0\u503C\u65F6\u7528null\u3002participants\u3001entity_refs\u3001points\u53EF\u4E3A\u7A7A\u6570\u7EC4\u3002\u522B\u79F0aliases\u65E0\u5185\u5BB9\u7528[]\uFF0C\u6CA1\u6709\u8EAB\u4EFD\u53D8\u5316\u5C31\u4E0D\u5199entity_updates\u3002
+\u5BF9\u6BCF\u4E2A events[].points[]\uFF0Caction \u548C target_ref \u5FC5\u987B\u6210\u5BF9\uFF1A\u72EC\u7ACB\u65B0\u589E\u65F6\u4E24\u9879\u90FD\u7701\u7565\uFF1B\u786E\u5B9E\u66F4\u65B0\u4E00\u6761\u53EF\u5B9A\u4F4D\u7684\u4FE1\u606F\u70B9\u65F6\uFF0C\u4E24\u9879\u90FD\u586B\u5199\u3002\u5EF6\u7EED\u540C\u4E00\u4E2A\u4E8B\u4EF6\u53EA\u7528 event_ref \u5F52\u7EC4\uFF0C\u4E0D\u56E0\u6B64\u66F4\u65B0\u65E7\u4FE1\u606F\u70B9\u3002
+\u66F4\u65B0\u65F6 action \u5FC5\u987B\u662F\u4EE5\u4E0B\u5C0F\u5199\u5B57\u7B26\u4E32\u4E4B\u4E00\uFF1A${STORY_FACT_ACTIONS.join("/")}\u3002target_ref \u53EA\u80FD\u662F\u672C\u6B21\u8F93\u5165\u63D0\u4F9B\u7684 p \u7C7B\u77ED\u53F7\u6216\u540C\u697C\u5DF2\u58F0\u660E\u7684 np \u7C7B\u77ED\u53F7\uFF0C\u4E0D\u80FD\u7528 e/ne \u7C7B\u4E8B\u4EF6\u6216\u7247\u6BB5\u7F16\u53F7\u3002\u6BD4\u5982\u8F93\u5165\u7684 p3 \u786E\u4E3A\u8BE5\u8BA1\u5212\u4E14\u6B63\u6587\u53EA\u5199\u4E86\u90E8\u5206\u8FDB\u5C55\uFF0C\u53EF\u586B\u5199 "action":"progress","target_ref":"p3"\uFF1B\u4E0D\u5F97\u7167\u6284\u793A\u4F8B\u7F16\u53F7\u3002
+\u627E\u4E0D\u5230\u53EF\u9760\u76EE\u6807\u65F6\u4E0D\u731C\u53F7\uFF1B\u672C\u697C\u6709\u4F9D\u636E\u4E14\u80FD\u72EC\u7ACB\u7406\u89E3\u7684\u65B0\u589E\u4FE1\u606F\u53EF\u4EE5\u53E6\u8BB0\uFF0C\u4E24\u9879\u90FD\u7701\u7565\uFF0C\u5426\u5219\u7701\u7565\u8FD9\u9879\u66F4\u65B0\u3002\u8F93\u51FA\u524D\u9010\u6761\u786E\u8BA4\u6CA1\u6709\u53EA\u586B action \u6216\u53EA\u586B target_ref \u7684\u4FE1\u606F\u70B9\u3002
 subject_ref\u8868\u793A\u8FD9\u6761\u72B6\u6001\u3001\u884C\u52A8\u6216\u8BA1\u5212\u7684\u4E3B\u4F53\uFF0C\u80FD\u660E\u786E\u65F6\u4F7F\u7528\u5BF9\u8C61\u77ED\u53F7\uFF1B\u6539\u53D8\u65E7\u72B6\u6001\u3001\u7EA0\u6B63\u3001\u5C65\u884C\u3001\u53D6\u6D88\u6216\u63A8\u8FDB\u8BA1\u5212\u65F6\u5C24\u5176\u8981\u660E\u786E\u4E3B\u4F53\uFF0C\u907F\u514D\u5173\u8054\u5230\u53E6\u4E00\u4EBA\u7269\u3002
 \u4FE1\u606F\u70B9\u53EA\u5199\u672C\u697C\u6709\u4F9D\u636E\u7684\u72EC\u7ACB\u5185\u5BB9\uFF0C\u4E0D\u642C\u8FD0\u6574\u6BB5\u65E7\u8D44\u6599\u3002\u65B0\u7EC6\u8282\u901A\u5E38\u76F4\u63A5\u8FFD\u52A0\uFF1Brefine\u8865\u5145\u540C\u4E00\u4E8B\u9879\uFF0Ccorrect\u660E\u786E\u7EA0\u6B63\u65E7\u5185\u5BB9\uFF0Csupersede\u8BB0\u5F55\u73B0\u5B9E\u72B6\u6001\u6539\u53D8\u3002
 progress\u8868\u793A\u90E8\u5206\u8FDB\u5C55\uFF0C\u539F\u8BA1\u5212\u4FDD\u6301\u672A\u5B8C\u6210\uFF1Bfulfill\u53EA\u7528\u4E8E\u6B63\u6587\u660E\u786E\u5B8C\u6210\u5168\u90E8\u6761\u4EF6\uFF1Bcancel\u8868\u793A\u672C\u4EBA\u660E\u786E\u64A4\u9500\u3002\u660E\u786E\u7684\u5185\u5FC3\u8BA1\u5212\u53EF\u7528plan/inner_thought\u5E76\u6CE8\u660E\u6240\u5C5E\u4EBA\u7269\u3002
 corroborate\u5EFA\u7ACB\u652F\u6301\u5173\u8054\uFF1Bconflict\u4FDD\u7559\u5206\u6B67\uFF0C\u53EA\u6709\u4E3B\u4F53\u548C\u9002\u7528\u65F6\u95F4\u660E\u786E\u4E00\u81F4\u624D\u5224\u65AD\u73B0\u5B9E\u51B2\u7A81\uFF1Bresolve\u533A\u5206\u5DF2\u6709\u8BF4\u6CD5\u4E0E\u5BA2\u89C2\u786E\u8BA4\uFF1Bretract\u4EC5\u7528\u4E8E\u660E\u786E\u7684\u4F5C\u8005\u4FEE\u8BA2\u3002
-target_ref\u53EF\u7528\u672C\u6B21\u63D0\u4F9B\u7684p\u7C7B\u77ED\u53F7\u6216\u672C\u6B21\u58F0\u660E\u7684np\u7C7B\u77ED\u53F7\uFF1B\u6309\u53D1\u751F\u987A\u5E8F\u7EC4\u7EC7\u66F4\u65B0\uFF0C\u540C\u697C\u53EF\u6709\u591A\u6B21\u771F\u5B9E\u53D8\u5316\uFF0C\u4E0D\u80FD\u81EA\u5F15\u7528\u6216\u5F62\u6210\u5FAA\u73AF\u3002\u672A\u77E5\u76EE\u6807\u4E0D\u8981\u731C\u53F7\u3002
+\u6309\u53D1\u751F\u987A\u5E8F\u7EC4\u7EC7\u66F4\u65B0\uFF0C\u540C\u697C\u53EF\u6709\u591A\u6B21\u771F\u5B9E\u53D8\u5316\uFF0C\u4E0D\u80FD\u81EA\u5F15\u7528\u6216\u5F62\u6210\u5FAA\u73AF\u3002
 \u65B0\u65E7\u4E8B\u4EF6\u53EF\u4EE5\u4E0D\u540C\uFF0C\u66F4\u65B0\u4ECD\u987B\u5BF9\u5E94\u540C\u4E00\u5177\u4F53\u4E8B\u9879\u3002\u81EA\u5DF1\u7684\u53D6\u6D88\u58F0\u660E\u4E0E\u7B2C\u4E09\u4EBA\u8F6C\u8FF0\u5206\u5F00\uFF0C\u7B2C\u4E09\u4EBA\u7684\u8BF4\u6CD5\u4E0D\u80FD\u76F4\u63A5\u53D6\u6D88\u4ED6\u4EBA\u7684\u7EA6\u5B9A\u3002
 \u8F93\u5165contribution=true\u8868\u793A\u8865\u5145\u3001\u652F\u6301\u6216\u8FDB\u5C55\u6750\u6599\uFF0C\u4E0D\u662F\u539F\u72B6\u6001\u6216\u539F\u8BA1\u5212\u7684\u66FF\u6362\u7248\u672C\uFF1B\u66F4\u65B0\u539F\u72B6\u6001\u6216\u7ED3\u675F\u8BA1\u5212\u65F6\u4F18\u5148\u5F15\u7528\u5DF2\u63D0\u4F9B\u7684related_point_ref\u3002\u8BE5\u5B57\u6BB5\u4E3Anull\u65F6\u4E0D\u731C\u6D4B\u539F\u70B9\u7F16\u53F7\u3002
 \u4F18\u5148\u7B80\u77ED\u8868\u8FBE\uFF1A\u65F6\u95F4\u6982\u8FF0\u7EA680\u5B57\uFF0C\u4E8B\u4EF6\u7ECF\u8FC7\u7EA6150\u5B57\uFF0C\u6BCF\u4E2A\u4FE1\u606F\u70B9\u7EA6200\u5B57\uFF0C\u4EBA\u7269\u8EAB\u4EFD\u7EA6100\u5B57\uFF0C\u5173\u7CFB\u6216\u6001\u5EA6\u7EA6180\u5B57\uFF0C\u539F\u56E0\u7EA6100\u5B57\u3002\u76F8\u540C\u6027\u8D28\u6CBF\u7528\u4E8B\u4EF6\uFF0C\u4E0D\u5728\u6BCF\u4E2A\u4FE1\u606F\u70B9\u91CD\u590D\u5B57\u6BB5\uFF1B\u4E0D\u8981\u4E3A\u6BCF\u697C\u51D1\u8DB3\u6761\u76EE\u3002
@@ -54033,8 +53786,14 @@ function createStoryFactsReferences(context8 = {}) {
       if (created && new RegExp(`^${prefix.created}[1-9]\\d{0,3}$`).test(ref)) return ref;
       const id4 = maps[kind].byRef.get(ref);
       if (!id4) {
-        const shown = /^n?[oepr][1-9]\d{0,3}$/.test(ref) ? `\u201C${ref}\u201D` : "\u8BE5\u5F15\u7528";
-        throw referenceError(`${path}\uFF1A${shown}\u4E0D\u662F\u672C\u6B21\u63D0\u4F9B\u7684${labels[kind]}\u77ED\u7F16\u53F7\uFF1B\u8BF7\u4F7F\u7528\u8F93\u5165\u7ED9\u51FA\u7684${prefix.known}\u7C7B\u77ED\u7F16\u53F7\u3002`);
+        const expected = `\u8F93\u5165\u7ED9\u51FA\u7684${prefix.known}\u7C7B\u77ED\u7F16\u53F7${created ? `\u6216\u672C\u6B21\u58F0\u660E\u7684${prefix.created}\u7C7B\u77ED\u7F16\u53F7` : ""}`;
+        const match = /^n?([oepr])[1-9]\d{0,3}$/.exec(ref);
+        if (!match) throw referenceError(`\u77ED\u7F16\u53F7\u683C\u5F0F\u65E0\u6548\uFF1B\u8BF7\u4F7F\u7528${expected}\u3002`, path);
+        if (match[1] !== prefix.known) {
+          const actualKind = Object.keys(prefixes).find((key) => prefixes[key].known === match[1]);
+          throw referenceError(`\u201C${ref}\u201D\u662F${labels[actualKind]}\u77ED\u7F16\u53F7\uFF0C\u4E0D\u662F${labels[kind]}\u77ED\u7F16\u53F7\uFF1B\u8BF7\u4F7F\u7528${expected}\u3002`, path);
+        }
+        throw referenceError(`\u201C${ref}\u201D\u4E0D\u662F\u672C\u6B21\u63D0\u4F9B\u7684${labels[kind]}\u77ED\u7F16\u53F7\uFF1B\u8BF7\u4F7F\u7528${expected}\u3002`, path);
       }
       return id4;
     }
@@ -54118,13 +53877,15 @@ function decodeStoryFactsReferences(data, references, report3 = newStoryFactsRep
           analysis_path: pointPath
         };
         if (row.entity_refs !== void 0) result.entity_refs = refs(row.entity_refs, `${pointPath}.entity_refs`);
+        const targetPath = `${pointPath}.target_ref`;
         try {
-          result.target_id = references.resolve("point", row.target_ref, `${pointPath}.target_ref`, { nullable: true, created: true });
+          result.target_id = references.resolve("point", row.target_ref, targetPath, { nullable: true, created: true });
         } catch (cause) {
+          const message = cause.detail ?? cause.message;
           result.target_id = null;
           result.proposal = true;
-          result.update_issue = cause.message;
-          storyFactsIssue(report3, `${pointPath}.target_ref`, cause.message, row.target_ref);
+          result.update_issue = message;
+          storyFactsIssue(report3, targetPath, message, row.target_ref);
         }
         return result;
       });
@@ -54163,10 +53924,13 @@ var init_storyFactsReferences = __esm({
       relationship: Object.freeze({ known: "r", created: "nr" })
     });
     labels = { entity: "\u5BF9\u8C61", event: "\u4E8B\u4EF6", point: "\u4FE1\u606F\u70B9", relationship: "\u5173\u7CFB" };
-    referenceError = (message) => Object.assign(new Error(message), { code: "STORY_FACTS_FORMAT" });
+    referenceError = (message, path = "") => Object.assign(
+      new Error(path ? `${path}\uFF1A${message}` : message),
+      { code: "STORY_FACTS_FORMAT", detail: message }
+    );
     object3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
     normalize = (value, path) => {
-      if (typeof value !== "string") throw referenceError(`${path} \u987B\u4F7F\u7528\u5B57\u6BCD\u524D\u7F00\u4E0E\u6570\u5B57\u7EC4\u6210\u7684\u77ED\u7F16\u53F7\u3002`);
+      if (typeof value !== "string") throw referenceError("\u987B\u4F7F\u7528\u5B57\u6BCD\u524D\u7F00\u4E0E\u6570\u5B57\u7EC4\u6210\u7684\u77ED\u7F16\u53F7\u3002", path);
       return value.trim().toLowerCase();
     };
     fields = ["type", "kind", "content", "frame", "time_text", "basis", "certainty", "status", "manual"];
@@ -54215,6 +53979,23 @@ var init_storyFactsReferences = __esm({
 });
 
 // src/core/storyFactsAnalysis.js
+function readPointUpdate(row, path, report3) {
+  const actionPath = `${path}.action`, targetPath = `${path}.target_ref`;
+  const hasAction = !emptyStoryFactValue(row.action), hasTarget = !emptyStoryFactValue(row.target_ref);
+  const actionIssueIndex = report3.issues.length;
+  let action = null;
+  if (hasAction) {
+    if (typeof row.action === "string") action = storyFactsOption(row.action, STORY_FACT_ACTIONS, null, actionPath, report3);
+    else storyFactsIssue(report3, actionPath, `\u66F4\u65B0\u52A8\u4F5C\u987B\u4E3A\u5355\u4E2A\u5B57\u7B26\u4E32\uFF1B\u6536\u5230${storyFactOptionText(row.action)}\u3002`, row.action);
+  }
+  let updateIssue = row.update_issue || report3.issues[actionIssueIndex]?.message || "";
+  if (hasAction !== hasTarget) {
+    const message = hasAction ? `\u5DF2\u586B action=${storyFactOptionText(row.action)}\uFF0C\u4F46\u7F3A\u5C11 target_ref\uFF1B\u8BF7\u586B\u5199\u672C\u6B21\u63D0\u4F9B\u7684 p \u7C7B\u77ED\u53F7\u6216\u540C\u697C\u5DF2\u58F0\u660E\u7684 np \u7C7B\u77ED\u53F7\u3002` : `\u5DF2\u586B target_ref=${storyFactOptionText(row.target_ref)}\uFF0C\u4F46\u7F3A\u5C11 action\uFF1B\u66F4\u65B0\u65E7\u70B9\u987B\u586B\u5199\u5141\u8BB8\u7684\u52A8\u4F5C\uFF0C\u72EC\u7ACB\u65B0\u589E\u5219\u7701\u7565\u4E24\u9879\u3002`;
+    storyFactsIssue(report3, hasAction ? targetPath : actionPath, message, row);
+    updateIssue || (updateIssue = message);
+  }
+  return { action, target_id: stringRef(row.target_id, targetPath, true), update_issue: updateIssue };
+}
 function parseStoryFactsResponse(raw, { context: context8 = {}, allowTimeOnly = true, diagnostics = null } = {}) {
   context8 = storyFactObject(context8) ? context8 : {};
   if (typeof raw !== "string") throw storyFactsError("\u65F6\u95F4\u3001\u4E8B\u4EF6\u4E0E\u5173\u7CFB\u54CD\u5E94\u4E0D\u662F\u6587\u672C\u3002");
@@ -54412,16 +54193,10 @@ function parseStoryFactsResponse(raw, { context: context8 = {}, allowTimeOnly = 
         }
         if (emptyStoryFactValue(row.type)) storyFactsIssue(report3, `${pointPath}.type`, "\u4FE1\u606F\u7C7B\u578B\u672A\u63D0\u4F9B\uFF0C\u4FDD\u7559\u5F85\u6838\u5BF9\u3002");
         const type = storyFactsOption(rawType, STORY_FACT_TYPES, "clue", `${pointPath}.type`, report3);
-        const action = storyFactsOption(row.action, STORY_FACT_ACTIONS, null, `${pointPath}.action`, report3);
-        const target = stringRef(row.target_id, `${pointPath}.target_ref`, true);
+        const update = readPointUpdate(row, pointPath, report3);
         const subject2 = !emptyStoryFactValue(row.subject_ref) ? entityRef(row.subject_ref, `${pointPath}.subject_ref`) : ["claim", "mental", "plan", "commitment"].includes(type) ? properties.viewpoint_ref : entityRefs.length === 1 ? entityRefs[0] : null;
         if (subject2 && !entityRefs.includes(subject2)) entityRefs.push(subject2);
-        const proposal = row.proposal || report3.issues.length > issueStart || !!action !== !!target;
-        let updateIssue = row.update_issue || "";
-        if (!!action !== !!target) {
-          updateIssue = "\u66F4\u65B0\u52A8\u4F5C\u548C\u76EE\u6807\u672A\u540C\u65F6\u63D0\u4F9B\uFF0C\u672A\u4ECE\u6587\u5B57\u731C\u6D4B\u52A8\u4F5C\u3002";
-          storyFactsIssue(report3, `${pointPath}.target_ref`, updateIssue, row);
-        }
+        const proposal = row.proposal || report3.issues.length > issueStart || !!update.action !== !!update.target_id;
         return {
           ref: row.ref,
           event_ref: event.ref,
@@ -54431,10 +54206,8 @@ function parseStoryFactsResponse(raw, { context: context8 = {}, allowTimeOnly = 
           entity_refs: [...new Set(entityRefs)],
           ...properties,
           subject_ref: subject2,
-          action,
-          target_id: target,
+          ...update,
           proposal: !!proposal,
-          update_issue: updateIssue,
           order: i * 1e5 + n
         };
       });
@@ -54735,7 +54508,7 @@ frame\u4FDD\u7559main/past/future/dream/hypothetical/unknown\u3002\u4EBA\u7269\u
 type\u8868\u793A\u4FE1\u606F\u6027\u8D28\uFF0Cbasis\u8868\u793A\u6765\u6E90\u6027\u8D28\u3002\u5BF9\u767D\u5185\u5BB9\u4F7F\u7528type=claim\u3001basis=dialogue\u5E76\u6CE8\u660E\u8BF4\u8BDD\u4EBA\uFF1Bdialogue\u662F\u6765\u6E90\uFF0C\u4E0D\u662Ftype\u9009\u9879\u3002\u4E0D\u8981\u628Anarration\u3001dialogue\u6216inner_thought\u5199\u5165type\u3002
 \u4F8B\u5982\u4EBA\u7269\u8BB2\u8FF0\u65E7\u4E8B\u6216\u63D0\u51FA\u8B66\u544A\uFF0C\u4F5C\u4E3A\u4E00\u822C\u7EC6\u8282\u8BB0\u5F55\u65F6\uFF0C\u4FE1\u606F\u70B9\u53EF\u7528{"kind":"detail","type":"claim","basis":"dialogue","viewpoint_ref":"o1"}\uFF0Ccontent\u4FDD\u7559\u8BE5\u4EBA\u7269\u8BF4\u4E86\u4EC0\u4E48\uFF1B\u4E0D\u80FD\u56E0\u5176\u8BF4\u51FA\u53E3\u4FBF\u5F53\u4F5C\u5DF2\u786E\u8BA4\u7684\u5BA2\u89C2\u4E8B\u5B9E\u3002
 kind\u63CF\u8FF0\u4FE1\u606F\u70B9\u5728\u4E8B\u4EF6\u4E2D\u7684\u4F5C\u7528\u3002\u6BCF\u4E2A\u4FE1\u606F\u70B9\u90FD\u5FC5\u987B\u586B\u5199kind\uFF0C\u5141\u8BB8\u503C\u4EE5\u6587\u672B\u5B57\u6BB5\u89C4\u8303\u4E3A\u51C6\uFF1B\u540C\u4E00\u4E2A\u4E8B\u4EF6\u4E0D\u5FC5\u51D1\u9F50\u6240\u6709\u7C7B\u522B\u3002
-\u66F4\u65B0\u65E7\u4FE1\u606F\u70B9\u65F6\uFF0Ctarget_ref\u5F15\u7528\u63D0\u4F9B\u7684p\u7C7B\u77ED\u53F7\u6216\u672C\u6B21\u5DF2\u58F0\u660E\u7684np\u7C7B\u77ED\u53F7\uFF0C\u65B0\u4FE1\u606F\u70B9\u53EA\u4EA4\u4ED8\u672C\u697C\u6709\u4F9D\u636E\u7684\u72EC\u7ACB\u5185\u5BB9\u5E76\u7ED9\u4E00\u4E2Anp\u7C7Bref\uFF0C\u518D\u52A0action\uFF1A
+\u6BCF\u4E2A\u672C\u697C\u4FE1\u606F\u70B9\u90FD\u7ED9\u4E00\u4E2Anp\u7C7Bref\uFF0C\u53EA\u4EA4\u4ED8\u672C\u697C\u6709\u4F9D\u636E\u7684\u72EC\u7ACB\u5185\u5BB9\u3002\u53EA\u6709\u66F4\u65B0\u5177\u4F53\u4FE1\u606F\u70B9\u65F6\uFF0C\u624D\u6309\u6587\u672B\u89C4\u5219\u6210\u5BF9\u586B\u5199action\u548Ctarget_ref\uFF1B\u5EF6\u7EED\u4E8B\u4EF6\u7684event_ref\u53EA\u7528\u4E8E\u5F52\u7EC4\u3002\u66F4\u65B0\u52A8\u4F5C\u542B\u4E49\uFF1A
 refine\u8865\u5145\u540C\u4E00\u4EF6\u4E8B\uFF1Bcorrect\u660E\u786E\u7EA0\u6B63\uFF1Bsupersede\u660E\u786E\u73B0\u5B9E\u72B6\u6001\u53D8\u5316\uFF1Bprogress\u90E8\u5206\u8FDB\u5C55\uFF1Bfulfill\u5168\u90E8\u5B9E\u9645\u5C65\u884C\uFF1Bcancel\u660E\u786E\u53D6\u6D88\uFF1Bretract\u4F5C\u8005\u660E\u786E\u64A4\u56DE\uFF1Bconflict\u8BB0\u5F55\u5206\u6B67\uFF1Bresolve\u89E3\u91CA\u65E7\u7EBF\u7D22\uFF1Bcorroborate\u8865\u5145\u652F\u6301\u3002
 \u65B0\u589E\u7EC6\u8282\u72EC\u7ACB\u8FFD\u52A0\uFF0C\u65E7\u70B9\u4ECD\u6210\u7ACB\u7684\u6761\u4EF6\u4E0E\u5386\u53F2\u4FDD\u7559\uFF0C\u4E0D\u628A\u8865\u5145\u5F53\u4F5C\u6E05\u7A7A\u65E7\u8D44\u6599\u3002\u8BA1\u5212\u4E0D\u80FD\u5C65\u884C\u81EA\u8EAB\uFF0C\u68A6\u5883\u4E0D\u80FD\u66FF\u6362\u73B0\u5B9E\u72B6\u6001\uFF1B\u5BF9\u767D\u89E3\u91CA\u7EBF\u7D22\u53EA\u8868\u793A\u5DF2\u6709\u8BF4\u6CD5\uFF0C\u73B0\u5B9E\u4F9D\u636E\u786E\u8BA4\u540E\u624D\u89E3\u51B3\u3002
 \u540C\u697C\u53EF\u4EE5\u8BB0\u5F55\u591A\u6B21\u771F\u5B9E\u53D8\u5316\uFF0C\u6309\u53D1\u751F\u987A\u5E8F\u7528\u5DF2\u58F0\u660E\u7684np\u77ED\u53F7\u5EFA\u7ACB\u53D8\u5316\u94FE\uFF1B\u6CA1\u6709\u65B0\u4F9D\u636E\u5219\u7701\u7565\u3002\u66F4\u65B0\u76EE\u6807\u662F\u5177\u4F53\u4FE1\u606F\u70B9\uFF0C\u4E0D\u662F\u6574\u4E2A\u4E8B\u4EF6\u3002
@@ -54760,7 +54533,7 @@ operation=set\u5EFA\u7ACB\u6216\u6539\u53D8\u8FD9\u4E00\u4E2A\u5173\u7CFB/\u65B9
 new_entities\u9879\uFF1Aref\uFF08no\u7C7B\u77ED\u53F7\uFF09/name/category/aliases\uFF0C\u4EBA\u7269\u53EF\u9644identity\u3002category\u4E3Aperson/animal/place/item/organization/other\u3002
 entity_updates\u9879\uFF1Atarget_ref\uFF08\u5DF2\u6709\u5BF9\u8C61o\u7C7B\u77ED\u53F7\uFF09\uFF0C\u4EE5\u53CA\u65B0\u589Ealiases\u6216\u5B8C\u6574identity\u3002
 events\u9879\uFF1Aref\uFF08ne\u7C7B\u77ED\u53F7\uFF09/event_ref\uFF08\u5EF6\u7EED\u65F6\u4E3A\u5DF2\u6709e\u7C7B\u77ED\u53F7\uFF0C\u65B0\u5EFA\u4E3Anull\uFF09/title/summary/participants/entity_refs/frame/time_text/basis/viewpoint_ref/certainty/points\u3002
-participants\u9879\uFF1Aentity_ref\uFF08o\u6216no\u7C7B\u77ED\u53F7\uFF09/role\u3002points\u9879\uFF1Aref\uFF08np\u7C7B\u77ED\u53F7\uFF09/kind/type/content\uFF0C\u53EF\u9009subject_ref/entity_refs/frame/time_text/basis/viewpoint_ref/certainty/action/target_ref\uFF08\u5DF2\u6709p\u6216\u672C\u6B21np\u7C7B\u77ED\u53F7\uFF0C\u65E0\u66F4\u65B0\u4E3Anull\uFF09\u3002\u7701\u7565\u6027\u8D28\u65F6\u5728\u53D9\u4E8B\u8303\u56F4\u4E00\u81F4\u7684\u524D\u63D0\u4E0B\u6CBF\u7528\u672C\u6B21\u4E8B\u4EF6\uFF1Bcontent\u5199\u672C\u697C\u7684\u72EC\u7ACB\u4FE1\u606F\uFF0C\u4E0D\u642C\u8FD0\u65E7\u6B63\u6587\u3002
+participants\u9879\uFF1Aentity_ref\uFF08o\u6216no\u7C7B\u77ED\u53F7\uFF09/role\u3002points\u9879\uFF1Aref\uFF08np\u7C7B\u77ED\u53F7\uFF09/kind/type/content\uFF0C\u53EF\u9009subject_ref/entity_refs/frame/time_text/basis/viewpoint_ref/certainty\u3002\u72EC\u7ACB\u65B0\u589E\u7701\u7565action\u548Ctarget_ref\uFF1B\u66F4\u65B0\u5177\u4F53\u4FE1\u606F\u70B9\u65F6\uFF0C\u6309\u6587\u672B\u89C4\u5219\u6210\u5BF9\u586B\u5199\u8FD9\u4E24\u9879\u3002\u7701\u7565\u6027\u8D28\u65F6\u5728\u53D9\u4E8B\u8303\u56F4\u4E00\u81F4\u7684\u524D\u63D0\u4E0B\u6CBF\u7528\u672C\u6B21\u4E8B\u4EF6\uFF1Bcontent\u5199\u672C\u697C\u7684\u72EC\u7ACB\u4FE1\u606F\uFF0C\u4E0D\u642C\u8FD0\u65E7\u6B63\u6587\u3002
 relationship_changes\u9879\uFF1Aref\uFF08nr\u7C7B\u77ED\u53F7\uFF09/kind/subject_ref/object_ref/relation/operation/target_ref\uFF08\u5DF2\u6709r\u6216\u672C\u6B21nr\u7C7B\u77ED\u53F7\uFF0C\u65E0\u65E7\u5173\u7CFB\u4E3Anull\uFF09/content/reason/event_ref/point_ref\uFF0C\u53EF\u9009frame/basis/viewpoint_ref/certainty\uFF0C\u7701\u7565\u65F6\u6CBF\u7528\u5F15\u7528\u7684\u4FE1\u606F\u70B9\u6027\u8D28\u3002
 subject_ref\u3001object_ref\u3001viewpoint_ref\u53CAentity_refs\u4E2D\u7684\u503C\u53EA\u4F7F\u7528\u5DF2\u63D0\u4F9B\u7684o\u7C7B\u77ED\u53F7\u6216\u672C\u6B21\u58F0\u660E\u7684no\u7C7B\u77ED\u53F7\uFF1Bviewpoint_ref\u4E0D\u9002\u7528\u65F6\u4E3Anull\u3002
 basis\u4E3Anarration/dialogue/inner_thought/author_revision/inference\uFF0Ccertainty\u4E3Aexplicit/reported/uncertain\u3002inference\u53EA\u8868\u793A\u4E0D\u786E\u5B9A\u7EBF\u7D22\uFF0C\u4E0D\u80FD\u4EA7\u751F\u786E\u5B9A\u73B0\u5B9E\u72B6\u6001\u3002
@@ -57289,7 +57062,7 @@ var init_storyMemorySaveGuard = __esm({
 });
 
 // src/core/analysisSourceEdits.js
-import { eventSource as eventSource2, event_types as event_types2 } from "../../../../script.js";
+import { eventSource, event_types } from "../../../../script.js";
 function prepareAnalysisTextRevision(ctx2, message, after, operation = "edit") {
   const before = String(message.mes ?? "");
   const swipes = Array.isArray(message.swipes) ? [...message.swipes] : message.swipes;
@@ -57407,26 +57180,26 @@ function initAnalysisSourceEdits() {
   initialized2 = true;
   setArchiveSourcePreparer(prepareImageSlotSave);
   const bind = (event, callback) => {
-    if (event) (eventSource2.makeFirst || eventSource2.on).call(eventSource2, event, callback);
+    if (event) (eventSource.makeFirst || eventSource.on).call(eventSource, event, callback);
   };
-  for (const event of [event_types2.MESSAGE_EDITED, event_types2.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED]) bind(event, preserveEdits);
-  bind(event_types2.CHAT_CHANGED, () => {
+  for (const event of [event_types.MESSAGE_EDITED, event_types.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED]) bind(event, preserveEdits);
+  bind(event_types.CHAT_CHANGED, () => {
     generating = false;
     generationType = "";
     resumeAutomaticAnalysis(context2());
     seed();
   });
-  for (const event of [event_types2.CHAT_LOADED, event_types2.MORE_MESSAGES_LOADED]) bind(event, seed);
+  for (const event of [event_types.CHAT_LOADED, event_types.MORE_MESSAGES_LOADED]) bind(event, seed);
   for (const event of [
-    event_types2.MESSAGE_SENT,
-    event_types2.MESSAGE_RECEIVED,
-    event_types2.MESSAGE_SWIPED,
-    event_types2.MESSAGE_SWIPE_DELETED
+    event_types.MESSAGE_SENT,
+    event_types.MESSAGE_RECEIVED,
+    event_types.MESSAGE_SWIPED,
+    event_types.MESSAGE_SWIPE_DELETED
   ]) bind(event, () => {
     resumeAutomaticAnalysis(context2());
     seed();
   });
-  bind(event_types2.MESSAGE_DELETED, () => {
+  bind(event_types.MESSAGE_DELETED, () => {
     holdAutomaticAnalysis(context2());
     seed();
   });
@@ -57436,13 +57209,13 @@ function initAnalysisSourceEdits() {
     if (!(payload.automaticReplyProcessing === true && isReplyTextProcessingPending(ctx2, payload.messageIndex))) holdAutomaticAnalysis(ctx2);
     seed();
   });
-  bind(event_types2.GENERATION_STARTED, (type, _options, dryRun) => {
+  bind(event_types.GENERATION_STARTED, (type, _options, dryRun) => {
     if (!dryRun) {
       generating = true;
       generationType = type || "";
     }
   });
-  bind(event_types2.GENERATION_ENDED, () => {
+  bind(event_types.GENERATION_ENDED, () => {
     generating = false;
     if (!["quiet", "impersonate"].includes(generationType)) resumeAutomaticAnalysis(context2());
     seed();
@@ -57782,8 +57555,8 @@ function protectedArchive(ctx2, key, original, result, kind = "sources", detail 
   }
   return { ...result, memory: original, changed: false, pending: true };
 }
-function rememberPendingReason(state, code2, detail = {}) {
-  state.pendingReason = { ...detail, code: code2 };
+function rememberPendingReason(state, code, detail = {}) {
+  state.pendingReason = { ...detail, code };
 }
 function diagnosticValue(value, limit = 100) {
   const text10 = value === void 0 ? "\u672A\u8BBE\u7F6E\uFF08undefined\uFF09" : JSON.stringify(value) ?? "\u65E0\u6CD5\u5E8F\u5217\u5316\u7684\u503C";
@@ -57876,7 +57649,7 @@ function metadataMismatchDetail(current3, stored, keys = fields4) {
 function integrityMismatchDetail(current3, stored) {
   return { code: "integrity-mismatch", difference: `\u5B57\u6BB5 integrity\uFF1A${valueDifference(current3.integrity, stored.integrity)}` };
 }
-function mismatchSummary(code2, detail = {}) {
+function mismatchSummary(code, detail = {}) {
   const subject2 = (detail.fields || (detail.field ? [detail.field] : [])).map((field3) => archiveLabels[field3]).filter(Boolean).join("\u3001") || "\u76F8\u5173\u6863\u6848";
   const floorRange = (count4) => count4 > 0 ? `\uFF08\u6700\u65B0\u7B2C ${count4 - 1} \u697C\uFF0C\u697C\u5C42\u4ECE 0 \u5F00\u59CB\uFF09` : "\uFF08\u65E0\u697C\u5C42\uFF09";
   const counts = Number.isInteger(detail.currentFloors) ? `\u5F53\u524D ${detail.currentFloors} \u6761\u6D88\u606F${floorRange(detail.currentFloors)}` + (Number.isInteger(detail.savedFloors) ? `\uFF0C\u6587\u4EF6 ${detail.savedFloors} \u6761\u6D88\u606F${floorRange(detail.savedFloors)}` : "") : "";
@@ -57889,18 +57662,18 @@ function mismatchSummary(code2, detail = {}) {
     "archive-header-missing": `\u5F53\u524D\u52A0\u8F7D\u7684${subject2}\u7F3A\u5931\uFF0C\u4F46\u6587\u4EF6\u4E2D\u5DF2\u6709\u8BB0\u5F55`,
     "integrity-mismatch": "\u804A\u5929\u5B8C\u6574\u6027\u6807\u8BB0\u4E0D\u4E00\u81F4"
   };
-  return [titles[code2] || "\u804A\u5929\u6765\u6E90\u6838\u5BF9\u672A\u901A\u8FC7", counts, detail.difference].filter(Boolean).join("\uFF1B") + "\u3002";
+  return [titles[code] || "\u804A\u5929\u6765\u6E90\u6838\u5BF9\u672A\u901A\u8FC7", counts, detail.difference].filter(Boolean).join("\uFF1B") + "\u3002";
 }
 function archivePendingInfo(ctx2, key) {
   if (!ctx2) return { blocked: false, code: "", message: "", noticeKey: "" };
   const state = fieldState(ctx2, key);
   if (!state.loading && !state.pending) return { blocked: false, code: "", message: "", noticeKey: "" };
   const label3 = archiveLabels[key] || "\u6863\u6848", reason = state.pendingReason || {};
-  const code2 = state.loading ? "loading" : reason.code || (ctx2.chat.length < state.expectedFloors ? "incomplete-load" : state.kind === "settings" ? "settings-changed" : state.kind === "baseline" ? "baseline" : "source-change");
+  const code = state.loading ? "loading" : reason.code || (ctx2.chat.length < state.expectedFloors ? "incomplete-load" : state.kind === "settings" ? "settings-changed" : state.kind === "baseline" ? "baseline" : "source-change");
   const subject2 = (reason.fields || (reason.field ? [reason.field] : [])).map((field3) => archiveLabels[field3]).filter(Boolean).join("\u3001") || label3;
   const error4 = reason.error ? `\uFF08${reason.error}\uFF09` : "";
   let message;
-  switch (code2) {
+  switch (code) {
     case "loading": {
       const trigger = state.loading.trigger;
       const operation = trigger === host4.event_types?.MORE_MESSAGES_LOADED ? "\u52A0\u8F7D\u66F4\u591A\u6D88\u606F\u540E" : trigger === host4.event_types?.CHAT_CHANGED || trigger === host4.event_types?.CHAT_LOADED ? "\u5F53\u524D\u804A\u5929\u8F7D\u5165\u540E" : "\u521D\u59CB\u5316\u65F6";
@@ -57908,7 +57681,7 @@ function archivePendingInfo(ctx2, key) {
       break;
     }
     case "incomplete-load":
-      message = reason.difference ? `${mismatchSummary(code2, reason)}\u8BF7\u7B49\u5F85\u5B8C\u6574\u52A0\u8F7D\u540E\u91CD\u65B0\u6838\u5BF9\uFF0C\u65E7\u8BB0\u5F55\u672A\u6E05\u7A7A\u3002` : `\u804A\u5929\u5C1A\u672A\u52A0\u8F7D\u5B8C\u6574\uFF1A\u5F53\u524D\u6709 ${ctx2.chat.length} \u6761\u6D88\u606F\uFF0C\u5DF2\u6709\u6863\u6848\u6216\u5DF2\u4FDD\u5B58\u6587\u4EF6\u5BF9\u5E94\u81F3\u5C11 ${Math.max(state.expectedFloors, reason.savedFloors || 0)} \u6761\u3002\u8BF7\u7B49\u5F85\u52A0\u8F7D\u5B8C\u6210\uFF0C\u65E7\u8BB0\u5F55\u672A\u6E05\u7A7A\u3002`;
+      message = reason.difference ? `${mismatchSummary(code, reason)}\u8BF7\u7B49\u5F85\u5B8C\u6574\u52A0\u8F7D\u540E\u91CD\u65B0\u6838\u5BF9\uFF0C\u65E7\u8BB0\u5F55\u672A\u6E05\u7A7A\u3002` : `\u804A\u5929\u5C1A\u672A\u52A0\u8F7D\u5B8C\u6574\uFF1A\u5F53\u524D\u6709 ${ctx2.chat.length} \u6761\u6D88\u606F\uFF0C\u5DF2\u6709\u6863\u6848\u6216\u5DF2\u4FDD\u5B58\u6587\u4EF6\u5BF9\u5E94\u81F3\u5C11 ${Math.max(state.expectedFloors, reason.savedFloors || 0)} \u6761\u3002\u8BF7\u7B49\u5F85\u52A0\u8F7D\u5B8C\u6210\uFF0C\u65E7\u8BB0\u5F55\u672A\u6E05\u7A7A\u3002`;
       break;
     case "read-failed":
       message = `\u804A\u5929\u6587\u4EF6\u8BFB\u53D6\u5931\u8D25${error4}\uFF1A\u6682\u65F6\u65E0\u6CD5\u6838\u5BF9${label3}\uFF0C\u5DF2\u6709\u8BB0\u5F55\u4FDD\u7559\u3002\u5C06\u81EA\u52A8\u590D\u67E5\uFF0C\u4E5F\u53EF\u5728\u8FDE\u63A5\u6062\u590D\u540E\u91CD\u65B0\u8F7D\u5165\u5F53\u524D\u804A\u5929\u3002`;
@@ -57917,22 +57690,22 @@ function archivePendingInfo(ctx2, key) {
       message = `\u5171\u4EAB\u6863\u6848\u6062\u590D\u6838\u5BF9\u5931\u8D25${error4}\uFF1A${label3}\u6682\u7F13\u4F7F\u7528\uFF0C\u5DF2\u6709\u8BB0\u5F55\u4FDD\u7559\u3002\u8BF7\u91CD\u65B0\u8FDB\u5165\u5F53\u524D\u804A\u5929\u91CD\u8BD5\u6838\u5BF9\u3002`;
       break;
     case "file-invalid":
-      message = `${mismatchSummary(code2, reason)}\u65E0\u6CD5\u6838\u5BF9${label3}\uFF0C\u8BF7\u91CD\u65B0\u8F7D\u5165\u5F53\u524D\u804A\u5929\uFF0C\u672A\u8986\u76D6\u65E7\u8BB0\u5F55\u3002`;
+      message = `${mismatchSummary(code, reason)}\u65E0\u6CD5\u6838\u5BF9${label3}\uFF0C\u8BF7\u91CD\u65B0\u8F7D\u5165\u5F53\u524D\u804A\u5929\uFF0C\u672A\u8986\u76D6\u65E7\u8BB0\u5F55\u3002`;
       break;
     case "file-empty":
-      message = `${mismatchSummary(code2, reason)}\u672C\u5730\u4ECD\u4FDD\u7559\u5DF2\u6709${label3}\uFF0C\u8BF7\u786E\u8BA4\u5F53\u524D\u804A\u5929\u5E76\u91CD\u65B0\u8F7D\u5165\uFF0C\u4E0D\u80FD\u7528\u7A7A\u6587\u4EF6\u8986\u76D6\u3002`;
+      message = `${mismatchSummary(code, reason)}\u672C\u5730\u4ECD\u4FDD\u7559\u5DF2\u6709${label3}\uFF0C\u8BF7\u786E\u8BA4\u5F53\u524D\u804A\u5929\u5E76\u91CD\u65B0\u8F7D\u5165\uFF0C\u4E0D\u80FD\u7528\u7A7A\u6587\u4EF6\u8986\u76D6\u3002`;
       break;
     case "archive-version-mismatch":
-      message = `${mismatchSummary(code2, reason)}${label3}\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u91CD\u65B0\u8FDB\u5165\u5F53\u524D\u804A\u5929\u6838\u5BF9\uFF0C\u4E0D\u7528\u65E7\u7248\u672C\u8986\u76D6\u3002`;
+      message = `${mismatchSummary(code, reason)}${label3}\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u91CD\u65B0\u8FDB\u5165\u5F53\u524D\u804A\u5929\u6838\u5BF9\uFF0C\u4E0D\u7528\u65E7\u7248\u672C\u8986\u76D6\u3002`;
       break;
     case "archive-header-missing":
       message = `\u52A0\u8F7D\u7684\u6863\u6848\u7F3A\u5931\uFF1A\u5F53\u524D${subject2}\u4E3A\u7A7A\u6216\u672A\u52A0\u8F7D\uFF0C\u4F46\u804A\u5929\u6587\u4EF6\u4E2D\u5DF2\u6709\u8BB0\u5F55\u3002\u8BF7\u7B49\u5F85\u5B8C\u6574\u52A0\u8F7D\u6216\u91CD\u65B0\u8FDB\u5165\u804A\u5929\uFF0C\u4E0D\u80FD\u7528\u7A7A\u6863\u6848\u8986\u76D6\u3002`;
       break;
     case "integrity-mismatch":
-      message = `${mismatchSummary(code2, reason)}${label3}\u672A\u8986\u76D6\uFF0C\u8BF7\u91CD\u65B0\u8FDB\u5165\u5F53\u524D\u804A\u5929\u3002`;
+      message = `${mismatchSummary(code, reason)}${label3}\u672A\u8986\u76D6\uFF0C\u8BF7\u91CD\u65B0\u8FDB\u5165\u5F53\u524D\u804A\u5929\u3002`;
       break;
     case "source-mismatch":
-      message = `${mismatchSummary(code2, { currentFloors: ctx2.chat.length, ...reason })}\u6587\u4EF6\u540C\u6B65\u540E\u5C06\u81EA\u52A8\u590D\u67E5\uFF0C${label3}\u5DF2\u4FDD\u7559\u3002`;
+      message = `${mismatchSummary(code, { currentFloors: ctx2.chat.length, ...reason })}\u6587\u4EF6\u540C\u6B65\u540E\u5C06\u81EA\u52A8\u590D\u67E5\uFF0C${label3}\u5DF2\u4FDD\u7559\u3002`;
       break;
     case "settings-changed":
       message = `\u8BFB\u53D6\u89C4\u5219\u5DF2\u6539\u53D8\uFF1A${label3}\u7684\u6B63\u6587\u63D0\u53D6\u89C4\u5219\u6216\u5206\u6790\u8303\u56F4\u4E0E\u5DF2\u6709\u8BB0\u5F55\u4E0D\u5339\u914D\u3002\u8BF7\u6838\u5BF9\u8BBE\u7F6E\u540E\u91CD\u65B0\u6838\u5BF9\u6216\u8865\u5EFA\u76F8\u5173\u8BB0\u5F55\uFF0C\u65E7\u6863\u6848\u4FDD\u7559\u3002`;
@@ -57947,7 +57720,7 @@ function archivePendingInfo(ctx2, key) {
         message = `\u539F\u6587\u6765\u6E90\u53D8\u52A8\u672A\u786E\u8BA4\uFF1A${label3}\u7684${location2}\u4E0E\u5F53\u524D\u6B63\u6587\u6307\u7EB9\u3001\u91C7\u7528\u5019\u9009\u6216\u8303\u56F4\u4E0D\u5339\u914D\uFF0C\u9700\u8981\u590D\u6838\u3002\u6587\u4EF6\u540C\u6B65\u540E\u5C06\u81EA\u52A8\u590D\u67E5\uFF0C\u65E7\u6863\u6848\u4FDD\u7559\uFF1B\u786E\u8BA4\u540E\u53EF\u8865\u5EFA\u53D7\u5F71\u54CD\u7684\u8BB0\u5F55\u3002`;
       }
   }
-  return { blocked: true, code: code2, message, noticeKey: code2 === "loading" ? "archive-loading" : message };
+  return { blocked: true, code, message, noticeKey: code === "loading" ? "archive-loading" : message };
 }
 function archiveWarning(ctx2, key) {
   return archivePendingInfo(ctx2, key).message || archiveSaveInfo(ctx2, key).message;
@@ -57992,9 +57765,9 @@ async function readStableChatFile(ctx2, valid = () => true, deadline = Date.now(
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
 }
-function saveWait(ctx2, code2, detail = {}) {
+function saveWait(ctx2, code, detail = {}) {
   const observed2 = observers2.get(ctx2.chatMetadata);
-  observed2.saveWait = { ...detail, code: code2 };
+  observed2.saveWait = { ...detail, code };
   scheduleArchiveRetry(ctx2);
   notify4();
 }
@@ -58025,9 +57798,9 @@ function rememberChatFile(ctx2, saved) {
     if (records(state.snapshot)) state.expectedFloors = Math.max(state.expectedFloors, saved.length - 1);
   }
 }
-function sourcesUnconfirmed(ctx2, code2 = "source-mismatch", detail = {}) {
-  saveWait(ctx2, code2, detail);
-  return Object.assign(new Error(`\u6765\u6E90\u5F85\u6838\u5BF9\uFF1A${mismatchSummary(code2, detail)}\u5DF2\u6709\u6863\u6848\u4FDD\u7559\u3002`), { archiveCheckCode: code2 });
+function sourcesUnconfirmed(ctx2, code = "source-mismatch", detail = {}) {
+  saveWait(ctx2, code, detail);
+  return Object.assign(new Error(`\u6765\u6E90\u5F85\u6838\u5BF9\uFF1A${mismatchSummary(code, detail)}\u5DF2\u6709\u6863\u6848\u4FDD\u7559\u3002`), { archiveCheckCode: code });
 }
 function checkSaveSources(ctx2, saved, chat2, metadata, proposals) {
   const observed2 = observers2.get(ctx2.chatMetadata), previous = observed2?.file;
@@ -58818,7 +58591,7 @@ var init_storyMemoryArchive = __esm({
 });
 
 // src/core/storyTimetrace.js
-import { eventSource as eventSource4, event_types as event_types4, setExtensionPrompt, extension_prompt_types, extension_prompt_roles } from "../../../../script.js";
+import { eventSource as eventSource3, event_types as event_types3, setExtensionPrompt, extension_prompt_types, extension_prompt_roles } from "../../../../script.js";
 import * as host5 from "../../../../script.js";
 function rememberResponse(entry) {
   if (!entry) return;
@@ -60651,7 +60424,7 @@ function initStoryTimetrace() {
   initialized4 = true;
   initArchiveSafety();
   const bind = (name, callback) => {
-    if (name) eventSource4.on(name, async (...args) => {
+    if (name) eventSource3.on(name, async (...args) => {
       const owner = context3();
       try {
         return await callback(...args);
@@ -60663,7 +60436,7 @@ function initStoryTimetrace() {
       }
     });
   };
-  bind(event_types4.GENERATION_STARTED, async (type, _options, dryRun) => {
+  bind(event_types3.GENERATION_STARTED, async (type, _options, dryRun) => {
     if (dryRun) {
       refreshInjection();
       return;
@@ -60695,7 +60468,7 @@ function initStoryTimetrace() {
     refreshInjection();
     notify5();
   });
-  bind(event_types4.GENERATION_STOPPED, () => {
+  bind(event_types3.GENERATION_STOPPED, () => {
     stopped = true;
     generationSerial++;
     generating2 = false;
@@ -60746,11 +60519,11 @@ function initStoryTimetrace() {
     notify5();
     drainQueue();
   };
-  bind(event_types4.GENERATION_ENDED, () => finishGeneration2());
+  bind(event_types3.GENERATION_ENDED, () => finishGeneration2());
   subscribeReplyTextReady((task) => {
     if (replyTextReadyCurrent(task)) return finishGeneration2(task).catch(report);
   });
-  bind(event_types4.CHAT_CHANGED, async () => {
+  bind(event_types3.CHAT_CHANGED, async () => {
     epoch++;
     generationSerial++;
     job?.controller.abort();
@@ -60786,7 +60559,7 @@ function initStoryTimetrace() {
     const ctx3 = context3();
     if (!ctx3) return;
     const settings = trigger === TOOLBOX_EXTRACTION_CHANGED;
-    const nativeEdit = [event_types4.MESSAGE_EDITED, event_types4.MESSAGE_UPDATED].includes(trigger);
+    const nativeEdit = [event_types3.MESSAGE_EDITED, event_types3.MESSAGE_UPDATED].includes(trigger);
     if (nativeEdit && !textChanges.changed(ctx3)) return;
     if (!nativeEdit && !settings) textChanges.seed(ctx3);
     if (nativeEdit || trigger === TITANIA_TEXT_PATCHED || trigger === TITANIA_MESSAGE_COMMITTED) {
@@ -60799,9 +60572,9 @@ function initStoryTimetrace() {
       return;
     }
     const bodyEdit = settings || [
-      event_types4.MESSAGE_DELETED,
-      event_types4.MESSAGE_SWIPED,
-      event_types4.MESSAGE_SWIPE_DELETED
+      event_types3.MESSAGE_DELETED,
+      event_types3.MESSAGE_SWIPED,
+      event_types3.MESSAGE_SWIPE_DELETED
     ].includes(trigger);
     if (settings) noteArchiveChange(ctx3, trigger, "settings");
     if (settings) {
@@ -60811,7 +60584,7 @@ function initStoryTimetrace() {
     } else if (bodyEdit && job && !taskSourcesMatch(job)) job.controller.abort();
     failedScope = "";
     if (getTimetraceConfig().mode === "inline") {
-      if (trigger === event_types4.MESSAGE_RECEIVED) captureInlineFrame(ctx3, rowsFor(ctx3).filter((row) => !row.isUser && row.kind !== "summary").at(-1));
+      if (trigger === event_types3.MESSAGE_RECEIVED) captureInlineFrame(ctx3, rowsFor(ctx3).filter((row) => !row.isUser && row.kind !== "summary").at(-1));
       queueInline(ctx3);
       refreshInjection();
       notify5();
@@ -60848,19 +60621,19 @@ function initStoryTimetrace() {
     "MESSAGE_DELETED",
     "MESSAGE_SWIPED",
     "MESSAGE_SWIPE_DELETED"
-  ].map((key) => event_types4[key])]) bind(name, () => changed(name));
-  bind(event_types4.CHARACTER_MESSAGE_RENDERED, (index2) => {
+  ].map((key) => event_types3[key])]) bind(name, () => changed(name));
+  bind(event_types3.CHARACTER_MESSAGE_RENDERED, (index2) => {
     const ctx3 = context3();
     if (!ctx3 || getTimetraceConfig().mode !== "inline" || !memoryFor(ctx3).enabled) return;
     const row = rowsFor(ctx3).find((item2) => item2.index === Number(index2));
     captureInlineFrame(ctx3, row);
     queueInline(ctx3);
   });
-  for (const name of [event_types4.CHAT_LOADED, event_types4.MORE_MESSAGES_LOADED].filter(Boolean)) bind(name, () => queueInline());
-  for (const name of [event_types4.PERSONA_CHANGED, event_types4.PERSONA_UPDATED, event_types4.PERSONA_RENAMED].filter(Boolean)) {
+  for (const name of [event_types3.CHAT_LOADED, event_types3.MORE_MESSAGES_LOADED].filter(Boolean)) bind(name, () => queueInline());
+  for (const name of [event_types3.PERSONA_CHANGED, event_types3.PERSONA_UPDATED, event_types3.PERSONA_RENAMED].filter(Boolean)) {
     bind(name, () => notify5({ displayOnly: true }));
   }
-  bind(event_types4.WORLDINFO_UPDATED, (name) => {
+  bind(event_types3.WORLDINFO_UPDATED, (name) => {
     const ctx3 = context3();
     if (!ctx3 || !getTimetraceConfig().use_world_info) return;
     const selection = JSON.parse(getTimetraceBackgroundSignature(ctx3, true))[2];
@@ -60995,7 +60768,7 @@ var init_storyTimetrace = __esm({
     subscribeStoryMemoryTask(() => {
       if (canRunStoryMemoryTask("timetrace", taskOptions())) drainQueue();
       if (inlineRequested) queueInline();
-      notify5();
+      notify5({ displayOnly: true });
     });
   }
 });
@@ -61087,8 +60860,8 @@ import {
   setExtensionPrompt as setExtensionPrompt2,
   extension_prompt_types as extension_prompt_types2,
   extension_prompt_roles as extension_prompt_roles2,
-  eventSource as eventSource5,
-  event_types as event_types5
+  eventSource as eventSource4,
+  event_types as event_types4
 } from "../../../../script.js";
 function normalizeRole2(role) {
   const name = String(role || "system").toLowerCase();
@@ -61138,11 +60911,11 @@ function initPacingInjection() {
   if (listenersBound) return;
   listenersBound = true;
   clearPacingDirective();
-  eventSource5.on(event_types5.GENERATION_ENDED, () => {
+  eventSource4.on(event_types4.GENERATION_ENDED, () => {
     if (armed) clearPacingDirective();
   });
-  if (event_types5.CHAT_CHANGED) {
-    eventSource5.on(event_types5.CHAT_CHANGED, () => {
+  if (event_types4.CHAT_CHANGED) {
+    eventSource4.on(event_types4.CHAT_CHANGED, () => {
       if (armed) clearPacingDirective();
     });
   }
@@ -61713,7 +61486,7 @@ __export(sceneAdvanceBubble_exports, {
   refreshDirectorPanel: () => refreshDirectorPanel,
   refreshSceneAdvanceBubble: () => refreshSceneAdvanceBubble
 });
-import { eventSource as eventSource6, event_types as event_types6 } from "../../../../script.js";
+import { eventSource as eventSource5, event_types as event_types5 } from "../../../../script.js";
 function getPacingConfig() {
   const p = getExtData()?.pacing || {};
   const role = ["system", "user", "assistant"].includes(p.inject_role) ? p.inject_role : "system";
@@ -63199,19 +62972,19 @@ function initSceneAdvanceBubble() {
     }
   });
   const rerenderEvents = [
-    event_types6.CHARACTER_MESSAGE_RENDERED,
-    event_types6.USER_MESSAGE_RENDERED,
-    event_types6.MESSAGE_SWIPED,
-    event_types6.MESSAGE_DELETED,
-    event_types6.MESSAGE_EDITED,
-    event_types6.MORE_MESSAGES_LOADED
+    event_types5.CHARACTER_MESSAGE_RENDERED,
+    event_types5.USER_MESSAGE_RENDERED,
+    event_types5.MESSAGE_SWIPED,
+    event_types5.MESSAGE_DELETED,
+    event_types5.MESSAGE_EDITED,
+    event_types5.MORE_MESSAGES_LOADED
   ];
   for (const eventName of rerenderEvents) {
     if (!eventName) continue;
-    eventSource6.on(eventName, () => scheduleRefreshStrips(0));
+    eventSource5.on(eventName, () => scheduleRefreshStrips(0));
   }
-  if (event_types6.CHAT_CHANGED) {
-    eventSource6.on(event_types6.CHAT_CHANGED, () => {
+  if (event_types5.CHAT_CHANGED) {
+    eventSource5.on(event_types5.CHAT_CHANGED, () => {
       invalidatePacingUiRequests();
       destroyPanel();
       pacingResult = null;
@@ -63297,8 +63070,8 @@ import {
   setExtensionPrompt as setExtensionPrompt3,
   extension_prompt_types as extension_prompt_types3,
   extension_prompt_roles as extension_prompt_roles3,
-  eventSource as eventSource7,
-  event_types as event_types7
+  eventSource as eventSource6,
+  event_types as event_types6
 } from "../../../../script.js";
 function normalizeRole3(role) {
   const name = String(role || "system").toLowerCase();
@@ -63439,12 +63212,12 @@ function initDirectorInjection() {
   if (listenersBound3) return;
   listenersBound3 = true;
   clearDirectorDirective();
-  eventSource7.on(event_types7.GENERATION_ENDED, () => {
+  eventSource6.on(event_types6.GENERATION_ENDED, () => {
     void onGenerationEnded().catch((error4) => TitaniaLogger.warn("\u76F2\u76D2\u5BFC\u6F14\u7ED3\u675F\u4E8B\u4EF6\u5904\u7406\u5931\u8D25", error4));
   });
   for (const name of ["MESSAGE_SWIPED", "MESSAGE_EDITED", "MESSAGE_DELETED"]) {
-    if (!event_types7[name]) continue;
-    eventSource7.on(event_types7[name], async () => {
+    if (!event_types6[name]) continue;
+    eventSource6.on(event_types6[name], async () => {
       lastSig = "";
       if (armed2) clearDirectorDirective();
       const epoch4 = chatEpoch;
@@ -63455,8 +63228,8 @@ function initDirectorInjection() {
       if (epoch4 === chatEpoch) bubble.refreshDirectorPanel?.();
     });
   }
-  if (event_types7.CHAT_CHANGED) {
-    eventSource7.on(event_types7.CHAT_CHANGED, async () => {
+  if (event_types6.CHAT_CHANGED) {
+    eventSource6.on(event_types6.CHAT_CHANGED, async () => {
       chatEpoch++;
       pendingTurn = false;
       if (idleTimer) {
@@ -71504,7 +71277,7 @@ var init_paragraphMedia = __esm({
 });
 
 // src/ui/paragraphMessageView.js
-import { eventSource as eventSource8, event_types as event_types8, updateMessageBlock } from "../../../../script.js";
+import { eventSource as eventSource7, event_types as event_types7, updateMessageBlock } from "../../../../script.js";
 function mediaShelf(element3, message, index2) {
   const data = message.extra?.[PARAGRAPH_MEDIA_KEY];
   const signature3 = data;
@@ -71598,12 +71371,12 @@ function initParagraphMediaView() {
   if (!initialized5) {
     initialized5 = true;
     for (const event of new Set([
-      event_types8.CHAT_CHANGED,
-      event_types8.CHARACTER_MESSAGE_RENDERED,
-      event_types8.USER_MESSAGE_RENDERED,
-      event_types8.MORE_MESSAGES_LOADED,
-      event_types8.MESSAGE_SWIPED
-    ].filter(Boolean))) eventSource8.on(event, schedule5);
+      event_types7.CHAT_CHANGED,
+      event_types7.CHARACTER_MESSAGE_RENDERED,
+      event_types7.USER_MESSAGE_RENDERED,
+      event_types7.MORE_MESSAGES_LOADED,
+      event_types7.MESSAGE_SWIPED
+    ].filter(Boolean))) eventSource7.on(event, schedule5);
   }
   const chat2 = document.getElementById("chat");
   if (chat2 && observed?.chat !== chat2) {
@@ -71620,8 +71393,8 @@ async function refreshParagraphMessage(target) {
   const ctx2 = getContext2();
   if (ctx2?.chat !== target.chat || ctx2.chatMetadata !== target.metadata || ctx2.chat[target.index] !== target.message || Number(target.message.swipe_id ?? 0) !== target.swipe || target.latestReplyOnly && latestRewriteReplyIndex(ctx2.chat) !== target.index) return false;
   updateMessageBlock(target.index, target.message);
-  const event = target.message.is_user ? event_types8.USER_MESSAGE_RENDERED : event_types8.CHARACTER_MESSAGE_RENDERED;
-  if (event) await eventSource8.emit(event, target.index);
+  const event = target.message.is_user ? event_types7.USER_MESSAGE_RENDERED : event_types7.CHARACTER_MESSAGE_RENDERED;
+  if (event) await eventSource7.emit(event, target.index);
   const current3 = getContext2();
   if (current3?.chat === target.chat && current3.chat[target.index] === target.message && Number(target.message.swipe_id ?? 0) === target.swipe && (!target.latestReplyOnly || latestRewriteReplyIndex(current3.chat) === target.index)) {
     const element3 = document.querySelector(`#chat .mes[mesid="${target.index}"]`);
@@ -71647,8 +71420,8 @@ var init_paragraphMessageView = __esm({
 function decodeTtsText(value) {
   return value.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (whole, key) => {
     if (key[0] !== "#") return ENTITIES2[key.toLowerCase()];
-    const code2 = key[1].toLowerCase() === "x" ? parseInt(key.slice(2), 16) : Number(key.slice(1));
-    return code2 > 0 && code2 <= 1114111 && !(code2 >= 55296 && code2 <= 57343) ? String.fromCodePoint(code2) : whole;
+    const code = key[1].toLowerCase() === "x" ? parseInt(key.slice(2), 16) : Number(key.slice(1));
+    return code > 0 && code <= 1114111 && !(code >= 55296 && code <= 57343) ? String.fromCodePoint(code) : whole;
   });
 }
 function ttsAttributes(source2, allowed2) {
@@ -74261,14 +74034,14 @@ async function synthesizeLatent(config2, request, hash2, signal, force, readAudi
         return result.blob;
       }
       const { response, payload, collecting } = result;
-      const code2 = typeof payload?.error?.code === "string" ? payload.error.code : "";
-      if (task.jobId && (!collecting && response?.status === 504 || collecting && (response?.status === 202 && (!code2 || pendingCodes.has(code2)) || pendingCodes.has(code2) || response?.status === 504 && code2 === "timeout"))) {
+      const code = typeof payload?.error?.code === "string" ? payload.error.code : "";
+      if (task.jobId && (!collecting && response?.status === 504 || collecting && (response?.status === 202 && (!code || pendingCodes.has(code)) || pendingCodes.has(code) || response?.status === 504 && code === "timeout"))) {
         failures = 0;
         onProgress("Latent \u4EFB\u52A1\u5C1A\u672A\u5B8C\u6210\uFF0C\u7A0D\u540E\u7EE7\u7EED\u9886\u53D6\uFF1B\u4E0D\u4F1A\u65B0\u5EFA\u751F\u6210\u4EFB\u52A1\u3002");
         await wait(retryDelay(response, polls++), controller.signal);
         continue;
       }
-      const retryable = result.network || ["BUSY", "UPSTREAM_RATE_LIMIT", "UPSTREAM_TIMEOUT", "UPSTREAM_NETWORK", "concurrent_limit", "queue_full"].includes(code2) || [502, 503, 504].includes(response?.status) && !["cancelled", "result_missing", "INVALID_AUDIO", "UPSTREAM_TOO_LARGE", "UPSTREAM_AUTH"].includes(code2);
+      const retryable = result.network || ["BUSY", "UPSTREAM_RATE_LIMIT", "UPSTREAM_TIMEOUT", "UPSTREAM_NETWORK", "concurrent_limit", "queue_full"].includes(code) || [502, 503, 504].includes(response?.status) && !["cancelled", "result_missing", "INVALID_AUDIO", "UPSTREAM_TOO_LARGE", "UPSTREAM_AUTH"].includes(code);
       if (retryable && failures++ < 2) {
         onProgress(task.jobId ? "\u9886\u53D6\u6682\u672A\u6210\u529F\uFF0C\u6B63\u5728\u91CD\u8BD5\u539F\u4EFB\u52A1\u2026" : "\u8BF7\u6C42\u6682\u672A\u5B8C\u6210\uFF0C\u6B63\u5728\u4F7F\u7528\u540C\u4E00\u5E42\u7B49\u6807\u8BC6\u91CD\u8BD5\u2026");
         await wait(retryDelay(response, failures), controller.signal);
@@ -74289,11 +74062,11 @@ async function synthesizeLatent(config2, request, hash2, signal, force, readAudi
         "TARGET_ADDRESS_BLOCKED",
         "BUSY",
         "INVALID_REQUEST"
-      ].includes(code2) && tasks.get(hash2) === task) tasks.delete(hash2);
+      ].includes(code) && tasks.get(hash2) === task) tasks.delete(hash2);
       if (result.network) throw new Error(result.timedOut ? messages.UPSTREAM_TIMEOUT : config2.transport === "server" ? "\u65E0\u6CD5\u8FDE\u63A5\u914D\u97F3 Server\uFF1B\u672C\u9875\u4FDD\u7559\u4E86 Latent \u8BF7\u6C42\u6807\u8BC6\u3002" : "Latent \u76F4\u8FDE\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u4E0E CORS\uFF08\u542B Idempotency-Key \u8BF7\u6C42\u5934\uFF09\uFF1B\u53EF\u5207\u6362\u66F4\u65B0\u540E\u7684 Server \u7EC4\u4EF6\u3002");
-      if (config2.transport === "server" && response.status === 404 && !code2) throw new Error("\u672A\u5B89\u88C5\u6216\u672A\u66F4\u65B0\u914D\u97F3 Server \u7EC4\u4EF6\uFF0C\u8BF7\u66F4\u65B0 server/tts \u5E76\u91CD\u542F\u9152\u9986\uFF0C\u6216\u4F7F\u7528\u6D4F\u89C8\u5668\u76F4\u8FDE\u3002");
+      if (config2.transport === "server" && response.status === 404 && !code) throw new Error("\u672A\u5B89\u88C5\u6216\u672A\u66F4\u65B0\u914D\u97F3 Server \u7EC4\u4EF6\uFF0C\u8BF7\u66F4\u65B0 server/tts \u5E76\u91CD\u542F\u9152\u9986\uFF0C\u6216\u4F7F\u7528\u6D4F\u89C8\u5668\u76F4\u8FDE\u3002");
       const fallback = response.status === 401 ? messages.invalid_api_key : response.status === 404 && !collecting ? messages.voice_not_found : `Latent ${collecting ? "\u97F3\u9891\u9886\u53D6" : "\u8BED\u97F3\u8BF7\u6C42"}\u5931\u8D25\uFF08${response.status}\uFF09\u3002`;
-      throw new Error((messages[code2] || fallback) + (task.jobId ? " \u672C\u9875\u5DF2\u4FDD\u7559\u4EFB\u52A1\u7F16\u53F7\uFF1B\u518D\u6B21\u64AD\u653E\u4F1A\u9886\u53D6\u539F\u4EFB\u52A1\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u91CD\u65B0\u5408\u6210\u3002" : ""));
+      throw new Error((messages[code] || fallback) + (task.jobId ? " \u672C\u9875\u5DF2\u4FDD\u7559\u4EFB\u52A1\u7F16\u53F7\uFF1B\u518D\u6B21\u64AD\u653E\u4F1A\u9886\u53D6\u539F\u4EFB\u52A1\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u91CD\u65B0\u5408\u6210\u3002" : ""));
     }
   } finally {
     clearTimeout(timer4);
@@ -74399,7 +74172,7 @@ async function synthesize(config2, voice, text10, hash2, signal, force, onProgre
     });
     if (server && response.status === 404) throw new Error("\u672A\u5B89\u88C5\u914D\u97F3\u670D\u52A1\u7AEF\u9002\u914D\u3002\u8BF7\u6309 server/tts/README.md \u5B89\u88C5\u5E76\u91CD\u542F\u9152\u9986\uFF0C\u6216\u9009\u62E9\u652F\u6301CORS\u7684\u6D4F\u89C8\u5668\u76F4\u8FDE\u3002");
     if (server && !response.ok) {
-      const code2 = (await response.json().catch(() => null))?.error?.code;
+      const code = (await response.json().catch(() => null))?.error?.code;
       const messages2 = {
         TARGET_NOT_ALLOWED: "\u6B64TTS\u670D\u52A1\u4E0D\u5728\u7BA1\u7406\u5458\u767D\u540D\u5355\uFF0C\u8BF7\u6309\u670D\u52A1\u7AEF\u8BF4\u660E\u914D\u7F6E ECHO_TTS_ALLOWED_HOSTS \u5E76\u91CD\u542F\u3002",
         TARGET_ADDRESS_BLOCKED: "\u670D\u52A1\u7AEF\u53EA\u5141\u8BB8\u516C\u7F51\u76EE\u6807\uFF1B\u672C\u673A\u670D\u52A1\u53EF\u9009\u62E9\u6D4F\u89C8\u5668\u76F4\u8FDE\u3002",
@@ -74410,7 +74183,7 @@ async function synthesize(config2, voice, text10, hash2, signal, force, onProgre
         INVALID_AUDIO: "TTS\u670D\u52A1\u672A\u8FD4\u56DE\u53EF\u64AD\u653E\u7684MP3\u3002",
         INVALID_REQUEST: "TTS\u53C2\u6570\u65E0\u6548\uFF0C\u8BF7\u68C0\u67E5\u6A21\u578B\u548C\u97F3\u8272ID\u3002"
       };
-      throw new Error(messages2[code2] || `\u914D\u97F3\u670D\u52A1\u7AEF\u8BF7\u6C42\u5931\u8D25\uFF08${response.status}\uFF09\u3002`);
+      throw new Error(messages2[code] || `\u914D\u97F3\u670D\u52A1\u7AEF\u8BF7\u6C42\u5931\u8D25\uFF08${response.status}\uFF09\u3002`);
     }
     return await readAudio(response, signal);
   } catch (error4) {
@@ -77260,7 +77033,7 @@ var init_ttsSettingsWindow = __esm({
 });
 
 // src/core/tts.js
-import { eventSource as eventSource9, event_types as event_types9, setExtensionPrompt as setExtensionPrompt4, extension_prompt_types as extension_prompt_types4, extension_prompt_roles as extension_prompt_roles4, saveChatConditional as saveChatConditional3, getRequestHeaders as getRequestHeaders9 } from "../../../../script.js";
+import { eventSource as eventSource8, event_types as event_types8, setExtensionPrompt as setExtensionPrompt4, extension_prompt_types as extension_prompt_types4, extension_prompt_roles as extension_prompt_roles4, saveChatConditional as saveChatConditional2, getRequestHeaders as getRequestHeaders9 } from "../../../../script.js";
 function context4() {
   const ctx2 = globalThis.SillyTavern?.getContext?.();
   if (!ctx2?.chatId || !Array.isArray(ctx2.chat) || !ctx2.chatMetadata) return null;
@@ -77749,7 +77522,7 @@ async function persistRecordNow(record, valid = () => true) {
   message.extra[TTS_KEY] = next;
   savingRecords.add(record);
   try {
-    await saveChatConditional3();
+    await saveChatConditional2();
     if (!current(record.target) || !valid()) throw new Error("\u4FDD\u5B58\u671F\u95F4\u804A\u5929\u3001\u6B63\u6587\u6216\u914D\u97F3\u7247\u6BB5\u5DF2\u53D8\u5316\u3002");
     const disk = await readSavedChat(record.target.ctx);
     const offset = disk[0]?.chat_metadata ? 1 : 0;
@@ -78838,7 +78611,7 @@ async function saveTtsSettingsNow(draft2) {
   const settingsBefore = JSON.stringify([config(), voicesFor(ctx2)]);
   ctx2.chatMetadata.echo_tts_enabled = draft2.enabled === true;
   try {
-    await saveChatConditional3();
+    await saveChatConditional2();
     if (!sameContext(ctx2)) throw new Error("\u804A\u5929\u5DF2\u5207\u6362\uFF0C\u672A\u66F4\u65B0\u5168\u5C40\u914D\u97F3\u8BBE\u7F6E\u3002");
     const disk = await readSavedChat(ctx2);
     if (disk[0]?.chat_metadata?.echo_tts_enabled !== (draft2.enabled === true)) throw new Error("\u914D\u97F3\u5F00\u5173\u672A\u6210\u529F\u4FDD\u5B58\u3002");
@@ -78965,7 +78738,7 @@ function initTts() {
     }
   });
   const on = (name, callback) => {
-    if (event_types9[name]) eventSource9.on(event_types9[name], callback);
+    if (event_types8[name]) eventSource8.on(event_types8[name], callback);
   };
   on("CHAT_CHANGED", () => {
     generation2 = false;
@@ -79029,7 +78802,7 @@ function initTts() {
     scheduleRender();
   };
   document.addEventListener(TOOLBOX_EXTRACTION_CHANGED, changed);
-  eventSource9.on(TITANIA_TEXT_PATCHED, changed);
+  eventSource8.on(TITANIA_TEXT_PATCHED, changed);
   observer = new MutationObserver((mutations) => {
     if (mutations.some((m) => m.target.closest?.(".mes_text") || [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && (n.matches?.(".mes, .mes_text") || n.querySelector?.(".mes_text"))))) scheduleRender();
   });
@@ -79095,7 +78868,7 @@ var init_tts = __esm({
 });
 
 // src/core/paragraphEditing.js
-import { eventSource as eventSource10 } from "../../../../script.js";
+import { eventSource as eventSource9 } from "../../../../script.js";
 function ownerMatches2(target) {
   const ctx2 = getContext3();
   return archiveContextCurrent(target.ctx) && ctx2?.chat === target.chat && ctx2.chatMetadata === target.metadata && ctx2.chat[target.index] === target.message && currentSwipe(target.message) === target.swipe;
@@ -79378,7 +79151,7 @@ function commitParagraphEdit(target, replacement, { remove = false, sourcePatche
       }
       throw cause;
     }
-    void eventSource10.emit(TITANIA_MESSAGE_COMMITTED, {
+    void eventSource9.emit(TITANIA_MESSAGE_COMMITTED, {
       source: "paragraph-edit",
       chatKey: fresh.ctx.archiveKey,
       chatId: fresh.ctx.chatId,
@@ -79536,7 +79309,7 @@ __export(rewriteEntryButton_exports, {
   openRewritePanelFromMenu: () => openRewritePanelFromMenu,
   refreshRewriteEntryButton: () => refreshRewriteEntryButton
 });
-import { eventSource as eventSource11, event_types as event_types10 } from "../../../../script.js";
+import { eventSource as eventSource10, event_types as event_types9 } from "../../../../script.js";
 function isEnabled3() {
   const data = getExtData();
   return data?.rewrite_entry?.enabled === true;
@@ -80100,11 +79873,11 @@ function scheduleApplyAllRewriteMarks(delay = 80) {
 function bindRewriteDecorationEvents() {
   if (rewriteDecorBound) return;
   rewriteDecorBound = true;
-  eventSource11.on(event_types10.MESSAGE_RECEIVED, () => {
+  eventSource10.on(event_types9.MESSAGE_RECEIVED, () => {
     scheduleApplyAllRewriteMarks(120);
     setTimeout(refreshInlineRewriteEntry, 160);
   });
-  eventSource11.on(event_types10.GENERATION_ENDED, () => {
+  eventSource10.on(event_types9.GENERATION_ENDED, () => {
     scheduleApplyAllRewriteMarks(120);
     setTimeout(refreshInlineRewriteEntry, 160);
   });
@@ -80645,7 +80418,7 @@ function bindAutoTriggerEvents() {
       if (window.toastr) toastr.warning(message, "\u81EA\u52A8\u6B63\u6587\u5904\u7406", { escapeHtml: true });
     }
   });
-  initReplyTextProcessing({ eventSource: eventSource11, event_types: event_types10 });
+  initReplyTextProcessing({ eventSource: eventSource10, event_types: event_types9 });
 }
 function renderSchemeRules(scheme) {
   rewriteRulesEditor?.destroy();
@@ -81282,11 +81055,11 @@ function openPanel() {
 function bindGlobalEvents() {
   if (docEventBound) return;
   docEventBound = true;
-  if (event_types10.GENERATION_STARTED) eventSource11.on(event_types10.GENERATION_STARTED, (type, _options, dryRun) => {
+  if (event_types9.GENERATION_STARTED) eventSource10.on(event_types9.GENERATION_STARTED, (type, _options, dryRun) => {
     if (!dryRun && !["quiet", "impersonate"].includes(type)) cancelRewriteTask();
   });
-  for (const event of [event_types10.CHAT_CHANGED, event_types10.MESSAGE_SWIPED, event_types10.MESSAGE_DELETED].filter(Boolean)) {
-    eventSource11.on(event, () => {
+  for (const event of [event_types9.CHAT_CHANGED, event_types9.MESSAGE_SWIPED, event_types9.MESSAGE_DELETED].filter(Boolean)) {
+    eventSource10.on(event, () => {
       cancelRewriteTask();
       clearInlineSentenceSelection();
       lastMatchResult = null;
@@ -81299,8 +81072,8 @@ function bindGlobalEvents() {
       setRawMeta("\u4E0A\u4E0B\u6587\u5DF2\u53D8\u5316\uFF0C\u65E7\u4EFB\u52A1\u4E0D\u518D\u5199\u56DE\u3002");
     });
   }
-  for (const event of [event_types10.MESSAGE_EDITED, event_types10.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED, TITANIA_MESSAGE_COMMITTED].filter(Boolean)) {
-    eventSource11.on(event, () => {
+  for (const event of [event_types9.MESSAGE_EDITED, event_types9.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED, TITANIA_MESSAGE_COMMITTED].filter(Boolean)) {
+    eventSource10.on(event, () => {
       if (activeRewriteTask && !activeRewriteTask.writing && activeRewriteTask.latest.msg.mes !== activeRewriteTask.latest.raw) cancelRewriteTask();
     });
   }
@@ -82530,7 +82303,7 @@ var init_characterEvolutionData = __esm({
 });
 
 // src/core/characterEvolution.js
-import { eventSource as eventSource12, event_types as event_types11, setExtensionPrompt as setExtensionPrompt5, extension_prompt_types as extension_prompt_types5, extension_prompt_roles as extension_prompt_roles5 } from "../../../../script.js";
+import { eventSource as eventSource11, event_types as event_types10, setExtensionPrompt as setExtensionPrompt5, extension_prompt_types as extension_prompt_types5, extension_prompt_roles as extension_prompt_roles5 } from "../../../../script.js";
 function context5() {
   const ctx2 = globalThis.SillyTavern?.getContext?.();
   if (!ctx2 || !Array.isArray(ctx2.chat) || !ctx2.chatMetadata || !ctx2.chatId || ctx2.groupId != null && ctx2.groupId !== "") return null;
@@ -83408,7 +83181,7 @@ function initCharacterEvolution() {
   initialized7 = true;
   initArchiveSafety();
   const bind = (name, callback) => {
-    if (name) eventSource12.on(name, async (...args) => {
+    if (name) eventSource11.on(name, async (...args) => {
       const owner = context5();
       try {
         if (await callback(...args) === false) return;
@@ -83419,7 +83192,7 @@ function initCharacterEvolution() {
       notify6();
     });
   };
-  bind(event_types11.GENERATION_STARTED, async (type, _options, dryRun) => {
+  bind(event_types10.GENERATION_STARTED, async (type, _options, dryRun) => {
     if (dryRun) return;
     generating4 = true;
     generationType3 = type || "";
@@ -83437,7 +83210,7 @@ function initCharacterEvolution() {
     const ctx3 = context5();
     if (ctx3) await reconcile2(ctx3);
   });
-  bind(event_types11.GENERATION_STOPPED, () => {
+  bind(event_types10.GENERATION_STOPPED, () => {
     stopped2 = true;
   });
   const finishGeneration2 = () => {
@@ -83463,7 +83236,7 @@ function initCharacterEvolution() {
       schedule2();
     }
   };
-  bind(event_types11.GENERATION_ENDED, finishGeneration2);
+  bind(event_types10.GENERATION_ENDED, finishGeneration2);
   subscribeReplyTextReady((task) => {
     if (replyTextReadyCurrent(task)) {
       finishGeneration2();
@@ -83471,7 +83244,7 @@ function initCharacterEvolution() {
       notify6();
     }
   });
-  bind(event_types11.CHAT_CHANGED, async () => {
+  bind(event_types10.CHAT_CHANGED, async () => {
     pauseEvolution();
     evolutionProgress = null;
     generating4 = false;
@@ -83491,16 +83264,16 @@ function initCharacterEvolution() {
   });
   const changed = async (trigger) => {
     const ctx3 = context5();
-    const nativeEdit = [event_types11.MESSAGE_EDITED, event_types11.MESSAGE_UPDATED].includes(trigger);
+    const nativeEdit = [event_types10.MESSAGE_EDITED, event_types10.MESSAGE_UPDATED].includes(trigger);
     if (nativeEdit && !textChanges2.changed(ctx3)) return false;
-    if (!nativeEdit && trigger !== TOOLBOX_EXTRACTION_CHANGED && trigger !== event_types11.CHARACTER_EDITED) textChanges2.seed(ctx3);
+    if (!nativeEdit && trigger !== TOOLBOX_EXTRACTION_CHANGED && trigger !== event_types10.CHARACTER_EDITED) textChanges2.seed(ctx3);
     if (nativeEdit || trigger === TITANIA_TEXT_PATCHED) {
       clearTimer2();
       if (job2 && !sourceCurrent(job2)) pauseEvolution("\u6B63\u6587\u5DF2\u7F16\u8F91\uFF0C\u4FDD\u7559\u5DF2\u6709\u6F14\u53D8\uFF0C\u4E0D\u81EA\u52A8\u91CD\u65B0\u5206\u6790\u3002");
       return;
     }
     if (trigger === TOOLBOX_EXTRACTION_CHANGED) noteArchiveChange(ctx3, trigger, "settings");
-    if (trigger === event_types11.CHARACTER_EDITED) {
+    if (trigger === event_types10.CHARACTER_EDITED) {
       const owner = context5();
       if (owner && (!job2 || sameChat2(job2.ctx) && baselineSignature(owner) === job2.baseline)) {
         notify6();
@@ -83515,7 +83288,7 @@ function initCharacterEvolution() {
     if (ctx3) await reconcile2(ctx3);
     schedule2();
   };
-  for (const event of [TITANIA_TEXT_PATCHED, TOOLBOX_EXTRACTION_CHANGED, ...["MESSAGE_EDITED", "MESSAGE_UPDATED", "MESSAGE_DELETED", "MESSAGE_SWIPED", "MESSAGE_SWIPE_DELETED", "CHARACTER_EDITED"].map((name) => event_types11[name])]) bind(event, () => changed(event));
+  for (const event of [TITANIA_TEXT_PATCHED, TOOLBOX_EXTRACTION_CHANGED, ...["MESSAGE_EDITED", "MESSAGE_UPDATED", "MESSAGE_DELETED", "MESSAGE_SWIPED", "MESSAGE_SWIPE_DELETED", "CHARACTER_EDITED"].map((name) => event_types10[name])]) bind(event, () => changed(event));
   if (typeof document !== "undefined") {
     document.addEventListener(TOOLBOX_EXTRACTION_CHANGED, () => {
       const owner = context5();
@@ -83537,7 +83310,7 @@ function initCharacterEvolution() {
     });
   }
   for (const name of ["MESSAGE_SENT", "MESSAGE_RECEIVED"]) {
-    if (event_types11[name]) eventSource12.on(event_types11[name], () => textChanges2.seed(context5()));
+    if (event_types10[name]) eventSource11.on(event_types10[name], () => textChanges2.seed(context5()));
   }
   subscribeStoryMemoryTask(() => {
     if (canRunStoryMemoryTask("evolution", { parallelAnalysis: true })) schedule2();
@@ -83767,8 +83540,8 @@ var init_storyMemoryRollback = __esm({
 
 // src/core/storyMemory.js
 import {
-  eventSource as eventSource13,
-  event_types as event_types12,
+  eventSource as eventSource12,
+  event_types as event_types11,
   setExtensionPrompt as setExtensionPrompt6,
   extension_prompt_types as extension_prompt_types6,
   extension_prompt_roles as extension_prompt_roles6,
@@ -84635,7 +84408,7 @@ function prepareMemoryResult(raw, task, memory, diagnostics) {
   if (!result.analysis.complete) throw new Error("\u603B\u7ED3\u54CD\u5E94\u672A\u5B8C\u6574\u9A8C\u6536\uFF0C\u672C\u6279\u672A\u63D0\u4EA4\uFF0C\u5C06\u91CD\u65B0\u5B8C\u6574\u5206\u6790\u3002");
   return result;
 }
-function buildMessages2(ctx2, memory, batch) {
+function buildMessages(ctx2, memory, batch) {
   const timeState = summaryTimeState(ctx2);
   const plan = batch.stagePlan ? { ...batch.stagePlan, current: batch.stagePlan.current ? bindMemoryStageTime(batch.stagePlan.current, timeState.memory, timeState.timelineNodes) : null } : null;
   const history = memoryStages(memory).filter((stage) => stage.end < batch.start && stage.id !== plan?.current?.id && !stage.needsRebuild && !stage.incomplete).map(({ title, start, end, summary: summary2 }) => ({ title, start, end, summary: summary2 }));
@@ -84840,8 +84613,9 @@ async function runStoryMemorySummary(force, retrying, taskOwner) {
     notify7();
     const owner2 = memoryProgress?.kind === "summary" && ["running", "error"].includes(memoryProgress.state) && sameChat3(memoryProgress.ctx) ? memoryProgress : null;
     try {
-      await mergeSegmentsIfDue(ctx2, owner2, null, taskOwner);
+      const merged = await mergeSegmentsIfDue(ctx2, owner2, null, taskOwner);
       finishSummaryProgress(owner2);
+      if (merged && sameChat3(ctx2)) schedule3();
     } catch (cause) {
       reportError(cause);
     }
@@ -84891,7 +84665,7 @@ async function runStoryMemorySummary(force, retrying, taskOwner) {
       updateProgress3(owner, { state: "paused", phase: "paused", message: "\u6B63\u6587\u6216\u6545\u4E8B\u65F6\u949F\u5DF2\u53D8\u5316\uFF0C\u7B49\u5F85\u91CD\u65B0\u6574\u7406" });
       return false;
     }
-    const raw = await requestMemory(conn, buildMessages2(ctx2, memory, batch), {
+    const raw = await requestMemory(conn, buildMessages(ctx2, memory, batch), {
       stream: config2.stream,
       maxTokens: config2.max_output_tokens,
       temperature: 0.2,
@@ -85375,7 +85149,7 @@ function initStoryMemory() {
   if (initialized8) return;
   initialized8 = true;
   initArchiveSafety();
-  eventSource13.on(event_types12.GENERATION_STARTED, async (_type, _options, dryRun) => {
+  eventSource12.on(event_types11.GENERATION_STARTED, async (_type, _options, dryRun) => {
     if (!dryRun) memoryEpoch++;
     generationType4 = _type || "";
     stopped3 = false;
@@ -85401,7 +85175,7 @@ function initStoryMemory() {
     if (dryRun) generationActive = false;
     notify7();
   });
-  eventSource13.on(event_types12.GENERATION_STOPPED, () => {
+  eventSource12.on(event_types11.GENERATION_STOPPED, () => {
     stopped3 = true;
   });
   const finishGeneration2 = () => {
@@ -85423,11 +85197,11 @@ function initStoryMemory() {
     } else if (!stopped3 && !["quiet", "impersonate"].includes(generationType4) && last && !last.is_user && !last.is_system) schedule3();
     notify7();
   };
-  eventSource13.on(event_types12.GENERATION_ENDED, finishGeneration2);
+  eventSource12.on(event_types11.GENERATION_ENDED, finishGeneration2);
   subscribeReplyTextReady((task) => {
     if (replyTextReadyCurrent(task)) finishGeneration2();
   });
-  eventSource13.on(event_types12.CHAT_CHANGED, () => {
+  eventSource12.on(event_types11.CHAT_CHANGED, () => {
     textChanges3.seed(context6());
     cancelJob();
     memoryProgress = null;
@@ -85439,11 +85213,11 @@ function initStoryMemory() {
     schedule3();
     notify7();
   });
-  for (const event of [TITANIA_TEXT_PATCHED, ...["MESSAGE_EDITED", "MESSAGE_UPDATED", "MESSAGE_DELETED", "MESSAGE_SWIPED", "MESSAGE_SWIPE_DELETED"].map((name) => event_types12[name])]) {
-    if (event) eventSource13.on(event, () => {
+  for (const event of [TITANIA_TEXT_PATCHED, ...["MESSAGE_EDITED", "MESSAGE_UPDATED", "MESSAGE_DELETED", "MESSAGE_SWIPED", "MESSAGE_SWIPE_DELETED"].map((name) => event_types11[name])]) {
+    if (event) eventSource12.on(event, () => {
       const ctx2 = context6();
       if (!ctx2) return;
-      const nativeEdit = [event_types12.MESSAGE_EDITED, event_types12.MESSAGE_UPDATED].includes(event);
+      const nativeEdit = [event_types11.MESSAGE_EDITED, event_types11.MESSAGE_UPDATED].includes(event);
       if (nativeEdit && !textChanges3.changed(ctx2)) return;
       if (!nativeEdit) textChanges3.seed(ctx2);
       if (nativeEdit || event === TITANIA_TEXT_PATCHED) {
@@ -85461,7 +85235,7 @@ function initStoryMemory() {
     });
   }
   for (const name of ["MESSAGE_SENT", "MESSAGE_RECEIVED"]) {
-    if (event_types12[name]) eventSource13.on(event_types12[name], () => textChanges3.seed(context6()));
+    if (event_types11[name]) eventSource12.on(event_types11[name], () => textChanges3.seed(context6()));
   }
   const initial = context6();
   textChanges3.seed(initial);
@@ -85848,7 +85622,7 @@ function renderStoryFactsPanel(view2, {
                     ${event.fragments.map((fragment) => `<section><h4>\u7B2C ${fragment.floor} \u697C${fragment.time_text ? ` \xB7 ${escape5(fragment.time_text)}` : ""} \xB7 ${escape5(frames[fragment.frame])}</h4><p>${escape5(fragment.summary)}</p>
                         <button type="button" class="t-memory-action t-facts-source" data-action="event-source" data-event-id="${escape5(event.id)}" data-floor="${fragment.floor}"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>\u67E5\u770B\u8FD9\u697C\u539F\u6587</span></button></section>`).join("")}</details>
                 <div class="t-facts-event-points">${points.length ? points.map((record) => pointMarkup(record, view2, names, expanded, disabled)).join("") : '<p class="t-memory-hint">\u6709\u6548\u7248\u672C\u6682\u672A\u5305\u542B\u4FE1\u606F\u70B9\uFF0C\u53EF\u5207\u6362\u67E5\u770B\u5386\u53F2\u7248\u672C\u3002</p>'}</div></div></details>`;
-  }).join("") : '<p class="t-memory-hint">\u5C1A\u65E0\u5339\u914D\u4E8B\u4EF6\u3002\u65B0\u56DE\u590D\u4FDD\u5B58\u540E\u4F1A\u9010\u6B65\u5F62\u6210\u8BB0\u5F55\uFF0C\u4E5F\u53EF\u4EE5\u8865\u9F50\u5DF2\u6709\u5386\u53F2\u3002</p>'}</div>
+  }).join("") : `<p class="t-memory-hint">${focusEvent && !search ? "\u8FD9\u6761\u4E8B\u4EF6\u5DF2\u53D8\u5316\u6216\u6682\u4E0D\u53EF\u7528\u3002" : "\u5C1A\u65E0\u5339\u914D\u4E8B\u4EF6\u3002\u65B0\u56DE\u590D\u4FDD\u5B58\u540E\u4F1A\u9010\u6B65\u5F62\u6210\u8BB0\u5F55\uFF0C\u4E5F\u53EF\u4EE5\u8865\u9F50\u5DF2\u6709\u5386\u53F2\u3002"}</p>`}</div>
         <div data-role="fact-diagnostics">${view2.issues?.length ? `<details class="t-facts-issues" data-fact-detail="issues"${expanded.has("issues") ? " open" : ""}><summary>${view2.issues.length} \u6761\u6765\u6E90\u6216\u7ED3\u6784\u95EE\u9898</summary>${view2.issues.map((issue) => `<p>${escape5(issue)}</p>`).join("")}</details>` : ""}
         ${view2.warnings?.length ? `<details class="t-facts-issues" data-fact-detail="warnings"${expanded.has("warnings") ? " open" : ""}><summary>${view2.warnings.length} \u6761\u5206\u6790\u4E0E\u66F4\u65B0\u8BF4\u660E</summary><p>\u4EE5\u4E0B\u8BF4\u660E\u5305\u62EC\u683C\u5F0F\u5F52\u4E00\u5316\u53CA\u66F4\u65B0\u662F\u5426\u91C7\u7528\uFF0C\u4E0D\u4EE3\u8868\u5267\u60C5\u77DB\u76FE\uFF0C\u4E5F\u4E0D\u5355\u72EC\u89E6\u53D1\u91CD\u65B0\u5206\u6790\u3002\u6765\u6E90\u6709\u6548\u7684\u72EC\u7ACB\u8BB0\u5F55\u4ECD\u4FDD\u7559\u3002</p>${view2.warnings.map((warning2) => `<p>${escape5(warning2)}</p>`).join("")}</details>` : ""}</div>
     </section>`;
@@ -87016,7 +86790,7 @@ function renderEvolutionReading(value, empty = "\u5C1A\u65E0\u5185\u5BB9\u3002")
   const raw = typeof value === "string" ? value : value == null ? "" : String(value);
   if (!raw.trim()) return `<div class="t-evolution-reading-empty"><span aria-hidden="true">\u25C7</span><p>${escapeHtml(empty)}</p></div>`;
   const sections = [{ title: "", blocks: [] }];
-  let section2 = sections[0], paragraph = [], list = [], listType = "", code2 = null;
+  let section2 = sections[0], paragraph = [], list = [], listType = "", code = null;
   const flushParagraph = () => {
     if (paragraph.length) section2.blocks.push(`<p>${paragraph.map(inline).join("<br>")}</p>`);
     paragraph = [];
@@ -87027,20 +86801,20 @@ function renderEvolutionReading(value, empty = "\u5C1A\u65E0\u5185\u5BB9\u3002")
     listType = "";
   };
   const flushCode = () => {
-    if (code2 !== null) section2.blocks.push(`<pre class="t-evolution-reading-code"><code>${escapeHtml(code2.join("\n"))}</code></pre>`);
-    code2 = null;
+    if (code !== null) section2.blocks.push(`<pre class="t-evolution-reading-code"><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+    code = null;
   };
   for (const line of raw.replace(/\r\n?/g, "\n").split("\n")) {
     const trimmed4 = line.trim();
-    if (code2 !== null) {
+    if (code !== null) {
       if (/^```\s*$/.test(trimmed4)) flushCode();
-      else code2.push(line);
+      else code.push(line);
       continue;
     }
     if (/^```[\w-]*\s*$/.test(trimmed4)) {
       flushParagraph();
       flushList();
-      code2 = [];
+      code = [];
       continue;
     }
     if (!trimmed4) {
@@ -88261,11 +88035,13 @@ function openStoryMemoryWindow(options2 = {}) {
   let tab = TABS.some(([key]) => key === options2.tab) ? options2.tab : "current";
   let timeQuery = "", timeSearchOpen = false, timeFilter = "all", timeFocus = null;
   let factQuery = "", factFilter = "current", factEditing = null;
-  let focusEvent = null, factReturnToAtlas = false;
+  let focusEvent = tab === "facts" && typeof options2.eventId === "string" && options2.eventId ? options2.eventId : null;
+  let eventToReveal = focusEvent, factReturnToAtlas = false;
   let atlasPage = null, atlasUiState = createStoryAtlasUiState();
   const factExpanded = /* @__PURE__ */ new Set();
   let composingField = null, compositionRenderDeferred = false;
   const timeExpanded = /* @__PURE__ */ new Set();
+  let timeResponsesOpen = false;
   let editor = null;
   let source2 = null;
   let settingsClose = null, recoveryClose = null;
@@ -88524,6 +88300,8 @@ function openStoryMemoryWindow(options2 = {}) {
     if (closed || !root.isConnected) return;
     queuedRefresh = null;
     const identity4 = getStoryMemoryContextIdentity();
+    const body = root.querySelector('[data-role="body"]');
+    const responsesSelector = "details.t-timetrace-responses";
     if (renderedIdentity !== void 0 && !sameIdentity7(renderedIdentity, identity4)) {
       recoveryClose?.();
       timeQuery = "";
@@ -88531,6 +88309,7 @@ function openStoryMemoryWindow(options2 = {}) {
       timeFilter = "all";
       timeFocus = null;
       timeExpanded.clear();
+      timeResponsesOpen = false;
       editor = null;
       source2 = null;
       localError = "";
@@ -88538,6 +88317,7 @@ function openStoryMemoryWindow(options2 = {}) {
       factQuery = "";
       factFilter = "current";
       focusEvent = null;
+      eventToReveal = null;
       factReturnToAtlas = false;
       atlasPage?.dispose();
       atlasPage = null;
@@ -88557,6 +88337,8 @@ function openStoryMemoryWindow(options2 = {}) {
         evolutionPage = null;
       }
       renderSource();
+    } else {
+      timeResponsesOpen = body.querySelector(responsesSelector)?.open ?? timeResponsesOpen;
     }
     if (composingField?.isConnected && root.contains(composingField)) {
       compositionRenderDeferred = true;
@@ -88572,7 +88354,7 @@ function openStoryMemoryWindow(options2 = {}) {
       lastBodyHtml = "";
       atlasPage?.dispose();
       atlasPage = null;
-      root.querySelector('[data-role="body"]').textContent = cause.message;
+      body.textContent = cause.message;
       return;
     }
     if (!view2) return;
@@ -88605,7 +88387,6 @@ function openStoryMemoryWindow(options2 = {}) {
       element3.setAttribute("aria-current", active7 ? "page" : "false");
       if (newlyActive) element3.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     });
-    const body = root.querySelector('[data-role="body"]');
     body.classList.toggle("is-evolution", tab === "evolution");
     body.classList.toggle("is-atlas", tab === "atlas");
     root.querySelector(".t-memory-footer").hidden = ["evolution", "atlas"].includes(tab);
@@ -88640,7 +88421,13 @@ function openStoryMemoryWindow(options2 = {}) {
     const html = renderContent(view2);
     if (html !== lastBodyHtml) {
       const patched = lastBodyHtml && tab === "facts" && refreshFactsContent(body, html);
-      if (!patched) body.innerHTML = html;
+      if (!patched) {
+        body.innerHTML = html;
+        if (tab === "timetrace") {
+          const responses = body.querySelector(responsesSelector);
+          if (responses) responses.open = timeResponsesOpen;
+        }
+      }
       lastBodyHtml = html;
     }
     if (tab === "evolution" && !evolutionPage) evolutionPage = mountCharacterEvolutionView(body.querySelector('[data-role="evolution-mount"]'), {
@@ -88694,6 +88481,13 @@ function openStoryMemoryWindow(options2 = {}) {
       }
     });
     body.scrollTop = scroll;
+    if (tab === "facts" && eventToReveal && eventToReveal === focusEvent) {
+      const event = body.querySelector(".t-facts-event");
+      if (event) {
+        eventToReveal = null;
+        event.scrollIntoView?.({ block: "start" });
+      }
+    }
     const mutations = /* @__PURE__ */ new Set(["run", "save-edit", "undo", "undo-all", "stage-rebuild", "stage-merge", "stage-remove", "time-edit-base", "time-edit-node", "time-rebuild", "time-run", "time-refresh", "fact-edit", "fact-save", "fact-retract", "fact-reset"]);
     body.querySelectorAll("[data-action]").forEach((element3) => {
       if (!mutations.has(element3.dataset.action)) return;
@@ -89301,7 +89095,7 @@ ${stripTimetraceComments(message.mes)}`).join("\n\n");
   });
   unsubscribe = subscribeStoryMemory(invalidateView);
   render2();
-  root.querySelector('[data-action="close"]').focus();
+  root.querySelector('[data-action="close"]').focus({ preventScroll: true });
   return close;
 }
 var escape8, STATUS2, TABS, MEMORY_HELP, closeWindow;
@@ -89563,8 +89357,8 @@ var init_retrievalData = __esm({
 });
 
 // src/core/retrievalApiConfig.js
-function retrievalApiError(code2, message) {
-  return Object.assign(new Error(message), { code: code2 });
+function retrievalApiError(code, message) {
+  return Object.assign(new Error(message), { code });
 }
 function invalid(message) {
   throw retrievalApiError("CONFIG_INVALID", message);
@@ -90018,7 +89812,7 @@ var retrievalSourceHighlight_exports = {};
 __export(retrievalSourceHighlight_exports, {
   highlightRetrievalSource: () => highlightRetrievalSource
 });
-import { eventSource as eventSource14, event_types as event_types13 } from "../../../../script.js";
+import { eventSource as eventSource13, event_types as event_types12 } from "../../../../script.js";
 function clearHighlight() {
   if (!active4) return;
   const previous = active4;
@@ -90066,7 +89860,7 @@ function highlightRetrievalSource(element3, { message, result, rules, rulesSigna
   ensureFeatureCss("st-embedded.css");
   if (!bound) {
     bound = true;
-    if (event_types13.CHAT_CHANGED) eventSource14.on(event_types13.CHAT_CHANGED, clearHighlight);
+    if (event_types12.CHAT_CHANGED) eventSource13.on(event_types12.CHAT_CHANGED, clearHighlight);
     window.addEventListener("pagehide", clearHighlight);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) clearHighlight();
@@ -90313,10 +90107,10 @@ function differenceText(difference) {
   const types = difference.currentType ? `\uFF0C\u5F53\u524D\u7C7B\u578B ${difference.currentType}\uFF0C\u6587\u4EF6\u7C7B\u578B ${difference.savedType}` : "";
   return ` \u5DEE\u5F02\uFF1A${place}\u7684 ${field3}${position}${sizes}${types}\u3002`;
 }
-function sourceWaitError(message, difference, code2 = "RETRIEVAL_SOURCE_PENDING") {
+function sourceWaitError(message, difference, code = "RETRIEVAL_SOURCE_PENDING") {
   return Object.assign(
     new Error(`${message}${differenceText(difference)}\u672A\u8986\u76D6\u804A\u5929\u6587\u4EF6\uFF0C\u4E5F\u672A\u4F7F\u7528\u4E0D\u4E00\u81F4\u7684\u65E7\u6B63\u6587\u3002`),
-    { code: code2, sourceDifference: difference || null, retryableSourceCheck: true }
+    { code, sourceDifference: difference || null, retryableSourceCheck: true }
   );
 }
 function checkSourceRead(owner, signal, generationGuard) {
@@ -90753,6 +90547,10 @@ function mergeRetrievalEvidenceMetadata(record, other) {
       contexts.set(JSON.stringify(context8), context8);
     }
     merged.factContexts = [...contexts.values()];
+  }
+  if (record.factEvents?.length || other.factEvents?.length) {
+    const events = new Map([...record.factEvents || [], ...other.factEvents || []].map((event) => [event.id, event]));
+    merged.factEvents = [...events.values()];
   }
   return merged;
 }
@@ -91290,9 +91088,9 @@ function storageError(message, cause) {
   if (cause?.code) error4.code = cause.code;
   return error4;
 }
-function leaseError(message, code2 = "RETRIEVAL_LEASE_LOST") {
+function leaseError(message, code = "RETRIEVAL_LEASE_LOST") {
   const error4 = storageError(message);
-  error4.code = code2;
+  error4.code = code;
   return error4;
 }
 function requireString(value, label3) {
@@ -92061,8 +91859,8 @@ async function observeRetrievalFactBuild(scopeKey, buildId, { manifestHash, fact
     });
   });
 }
-function copyHybridFailureCode(code2) {
-  if (typeof code2 === "string" && code2.length <= 128 || Number.isSafeInteger(code2) && code2 >= 0) return code2;
+function copyHybridFailureCode(code) {
+  if (typeof code === "string" && code.length <= 128 || Number.isSafeInteger(code) && code >= 0) return code;
   throw hybridError("\u6682\u505C\u9519\u8BEF\u7801\u5FC5\u987B\u4E3A\u6709\u754C\u5B57\u7B26\u4E32\u6216\u975E\u8D1F\u6574\u6570");
 }
 function copyHybridUsage(usage) {
@@ -92117,9 +91915,9 @@ function copyHybridProgress(progress2) {
     }
   };
 }
-async function pauseRetrievalHybridBuild(scopeKey, buildId, message = "", lease, code2 = "PAUSED", progress2) {
+async function pauseRetrievalHybridBuild(scopeKey, buildId, message = "", lease, code = "PAUSED", progress2) {
   requireKeys(scopeKey, buildId);
-  const error4 = String(message ?? ""), errorCode = copyHybridFailureCode(code2), checkpoint2 = copyHybridProgress(progress2), ticket = copyLease(lease);
+  const error4 = String(message ?? ""), errorCode = copyHybridFailureCode(code), checkpoint2 = copyHybridProgress(progress2), ticket = copyLease(lease);
   return inTransaction([SCOPES, HYBRID_BUILDS], "readwrite", (transaction, read, result) => {
     readScopeHybridBuild(transaction, read, scopeKey, buildId, (scope3, build) => {
       requireLease(scope3, ticket, "hybrid");
@@ -92251,7 +92049,7 @@ var init_retrievalStore = __esm({
     CHANGES = "changes";
     DEFAULT_LEASE_MS = 45e3;
     dbPromise2 = null;
-    hybridError = (message, code2 = "STORAGE_INVALID") => Object.assign(storageError(message), { code: code2 });
+    hybridError = (message, code = "STORAGE_INVALID") => Object.assign(storageError(message), { code });
     hybridSpaceSignature = (signature3, dimension) => retrievalDigest([
       "retrieval-vector-space-v1",
       signature3,
@@ -93316,7 +93114,7 @@ function materializeRetrievalFacts(records3, source2, rules, { recentStart = 0, 
   const evidence2 = /* @__PURE__ */ new Map(), selected = [];
   for (const record of records3) {
     const additions = [];
-    const sourceFloors = /* @__PURE__ */ new Set();
+    const sourceFloors = /* @__PURE__ */ new Set(), event = { id: record.event_id, title: record.event_title };
     for (const { row, text: text10 } of sourcesFor(record)) {
       const units = makeRetrievalEvidence(source2.messages[row.floor], row, rules, null, { withTerms: false });
       if (!units.length) continue;
@@ -93352,10 +93150,12 @@ function materializeRetrievalFacts(records3, source2, rules, { recentStart = 0, 
           certainty: record.certainty,
           manual: record.manual === true
         };
-        if (!evidence2.has(key)) evidence2.set(key, { ...unit, from: ["facts"], factIds: [record.id], factContexts: [context8] });
-        else if (!evidence2.get(key).factIds.includes(record.id)) {
-          evidence2.get(key).factIds.push(record.id);
-          evidence2.get(key).factContexts.push(context8);
+        const existing = evidence2.get(key);
+        if (!existing) evidence2.set(key, { ...unit, from: ["facts"], factIds: [record.id], factContexts: [context8], factEvents: [event] });
+        else if (!existing.factIds.includes(record.id)) {
+          existing.factIds.push(record.id);
+          existing.factContexts.push(context8);
+          if (!existing.factEvents.some((item2) => item2.id === event.id)) existing.factEvents.push(event);
         }
       }
     }
@@ -93588,16 +93388,16 @@ var init_retrievalFactDocuments = __esm({
 });
 
 // src/core/retrievalVector.js
-function requireVector(vector, dimension, code2 = "STORAGE_INVALID") {
+function requireVector(vector, dimension, code = "STORAGE_INVALID") {
   if (!Array.isArray(vector) || !vector.length || vector.length > MAX_DIMENSION2 || dimension !== void 0 && vector.length !== dimension) {
-    throw retrievalApiError(code2, "\u5411\u91CF\u5FC5\u987B\u4E3A\u6709\u754C\u4E14\u7EF4\u5EA6\u4E00\u81F4\u7684\u6570\u7EC4\uFF1B\u672A\u622A\u65AD\u6216\u8865\u96F6\u3002");
+    throw retrievalApiError(code, "\u5411\u91CF\u5FC5\u987B\u4E3A\u6709\u754C\u4E14\u7EF4\u5EA6\u4E00\u81F4\u7684\u6570\u7EC4\uFF1B\u672A\u622A\u65AD\u6216\u8865\u96F6\u3002");
   }
   let nonzero = false;
   for (const value of vector) {
-    if (typeof value !== "number" || !Number.isFinite(value)) throw retrievalApiError(code2, "\u5411\u91CF\u5FC5\u987B\u5168\u4E3A\u6709\u9650\u6570\u503C\uFF0C\u4E0D\u80FD\u542B\u7A7A\u69FD\u3002");
+    if (typeof value !== "number" || !Number.isFinite(value)) throw retrievalApiError(code, "\u5411\u91CF\u5FC5\u987B\u5168\u4E3A\u6709\u9650\u6570\u503C\uFF0C\u4E0D\u80FD\u542B\u7A7A\u69FD\u3002");
     nonzero || (nonzero = value !== 0);
   }
-  if (!nonzero) throw retrievalApiError(code2, "\u4E0D\u80FD\u4F7F\u7528\u96F6\u8303\u6570\u5411\u91CF\u3002");
+  if (!nonzero) throw retrievalApiError(code, "\u4E0D\u80FD\u4F7F\u7528\u96F6\u8303\u6570\u5411\u91CF\u3002");
 }
 function chunkRecord(chunk, order, vector) {
   if (chunk.corpusKind === RETRIEVAL_FACT_CORPUS) return retrievalFactDocumentRecord(chunk, order, vector);
@@ -94158,13 +93958,13 @@ async function buildRetrievalVectorIndex(owner, {
           checkAbort4(held.signal);
           held.check();
           const unknown = inFlightBatch?.dispatched && !inFlightBatch.committed;
-          const code2 = unknown ? "UPSTREAM_SUBMISSION_UNKNOWN" : cause?.code || "INDEX_BUILD_FAILED";
+          const code = unknown ? "UPSTREAM_SUBMISSION_UNKNOWN" : cause?.code || "INDEX_BUILD_FAILED";
           await pauseRetrievalHybridBuild(
             owner.scopeKey,
             build.buildId,
             cause?.message || "\u5411\u91CF\u6784\u5EFA\u5931\u8D25\uFF0C\u68C0\u67E5\u70B9\u4FDD\u7559\u3002",
             held.lease,
-            code2,
+            code,
             batchProgress(unknown ? inFlightBatch.responseConfirmed ? "response" : "dispatched" : "not-dispatched", cause?.code || "INDEX_BUILD_FAILED")
           );
         } catch {
@@ -94623,7 +94423,7 @@ var init_retrievalHybrid = __esm({
     init_retrievalBm25();
     init_retrievalApiConfig();
     init_memoryIndex();
-    fail = (code2, message, details = {}) => Object.assign(new Error(message), { code: code2, ...details });
+    fail = (code, message, details = {}) => Object.assign(new Error(message), { code, ...details });
     check4 = (signal) => {
       if (signal?.aborted) throw fail("CANCELLED", "\u6DF7\u5408\u68C0\u7D22\u5DF2\u53D6\u6D88\u3002");
     };
@@ -95370,7 +95170,7 @@ var init_retrieval = __esm({
 });
 
 // src/core/retrievalMaintenance.js
-import { eventSource as eventSource16, event_types as event_types15 } from "../../../../script.js";
+import { eventSource as eventSource15, event_types as event_types14 } from "../../../../script.js";
 function view(state) {
   return state ? {
     scopeKey: state.owner.scopeKey,
@@ -95736,23 +95536,23 @@ function initRetrievalMaintenance() {
     state.message = "\u56DE\u58F0\u53EC\u56DE\u5165\u53E3\u5173\u95ED\uFF0C\u7D22\u5F15\u7EF4\u62A4\u5DF2\u505C\u7528\uFF1B\u5DF2\u6709\u8BB8\u53EF\u4E0E\u914D\u7F6E\u4FDD\u7559\u3002";
     publish(state);
   });
-  eventSource16.on(event_types15.CHAT_CHANGED, () => {
+  eventSource15.on(event_types14.CHAT_CHANGED, () => {
     void loadCurrent();
   });
-  const edits = new Set([event_types15.MESSAGE_EDITED, event_types15.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED].filter(Boolean));
+  const edits = new Set([event_types14.MESSAGE_EDITED, event_types14.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED].filter(Boolean));
   for (const name of [...new Set([
-    event_types15.MESSAGE_SENT,
-    event_types15.MESSAGE_RECEIVED,
-    event_types15.MESSAGE_EDITED,
-    event_types15.MESSAGE_UPDATED,
-    event_types15.MESSAGE_DELETED,
-    event_types15.MESSAGE_SWIPED,
-    event_types15.MESSAGE_SWIPE_DELETED,
-    event_types15.GENERATION_ENDED,
-    event_types15.TOOL_CALLS_PERFORMED,
+    event_types14.MESSAGE_SENT,
+    event_types14.MESSAGE_RECEIVED,
+    event_types14.MESSAGE_EDITED,
+    event_types14.MESSAGE_UPDATED,
+    event_types14.MESSAGE_DELETED,
+    event_types14.MESSAGE_SWIPED,
+    event_types14.MESSAGE_SWIPE_DELETED,
+    event_types14.GENERATION_ENDED,
+    event_types14.TOOL_CALLS_PERFORMED,
     TITANIA_TEXT_PATCHED,
     TITANIA_MESSAGE_COMMITTED
-  ].filter(Boolean))]) eventSource16.on(name, (payload) => {
+  ].filter(Boolean))]) eventSource15.on(name, (payload) => {
     const state = runtime;
     if (!state || !current2(state)) return;
     if (name === TITANIA_MESSAGE_COMMITTED && payload?.source === "paragraph-edit" && payload.chatId === state.owner.chatId && (state.owner.group ? String(payload.groupId) === String(state.owner.ctx.groupId) : payload.avatar === state.owner.target.avatar_url)) {
@@ -95766,7 +95566,7 @@ function initRetrievalMaintenance() {
         return;
       }
     } else sourceChanges.seed(state.owner.ctx);
-    if (name === event_types15.MESSAGE_RECEIVED || name === event_types15.MESSAGE_SWIPED || name === event_types15.MESSAGE_SWIPE_DELETED) state.editHold = false;
+    if (name === event_types14.MESSAGE_RECEIVED || name === event_types14.MESSAGE_SWIPED || name === event_types14.MESSAGE_SWIPE_DELETED) state.editHold = false;
     state.waits = 0;
     if (state.sourceWaiting) state.sourceWaits = 0;
     schedule4(state, { force: state.sourceWaiting });
@@ -95961,9 +95761,9 @@ async function prepareRetrievalRecall(owner, result, {
         neighbor ? { ...reference, from: [...reference.from || [], "source-neighbor"] } : reference
       );
     });
-    const reject = (code2, message, count4) => {
+    const reject = (code, message, count4) => {
       stats[count4]++;
-      if (required) throw retrievalApiError(code2, message);
+      if (required) throw retrievalApiError(code, message);
       return false;
     };
     if (records3.some((unit) => excluded.has(unit.id))) return reject("SOURCE_CHANGED", "\u5B8C\u6574\u5019\u9009\u542B\u672C\u8F6E\u751F\u6210\u76EE\u6807\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002", "skippedTarget");
@@ -96167,7 +95967,12 @@ function diagnostic(run2) {
   } : null;
 }
 function planFeedback(plan) {
+  const events = /* @__PURE__ */ new Map();
+  for (const unit of plan.messages) {
+    for (const event of unit.factEvents || []) if (event.id) events.set(event.id, event);
+  }
   return {
+    events: [...events.values()],
     selected: retrievalSourceCount(plan.messages),
     units: plan.messages.length,
     paragraphs: plan.messages.filter((unit) => unit.paragraphReference).length,
@@ -96319,11 +96124,20 @@ function waitForFailureChoice(run2, error4) {
       cancel2();
       return;
     }
+    const failureReason = error4.message || "\u6DF7\u5408\u53EC\u56DE\u5931\u8D25";
     publish2(
       run2.owner,
-      `\u6B63\u6587\u5C1A\u672A\u53D1\u9001\uFF1A${error4.message || "\u6DF7\u5408\u53EC\u56DE\u5931\u8D25"}\u3002\u8BF7\u9009\u62E9\u91CD\u8BD5\u3001\u672C\u6B21\u4E0D\u53EC\u56DE\u7EE7\u7EED\u6216\u53D6\u6D88\u3002\u91CD\u8BD5\u53EF\u80FD\u6536\u8D39\uFF0C\u7D2F\u8BA1\u8BF7\u6C42\u4E0D\u6E05\u96F6\u3002`,
+      `\u6B63\u6587\u5C1A\u672A\u53D1\u9001\uFF1A${failureReason}\u3002\u8BF7\u9009\u62E9\u91CD\u8BD5\u3001\u672C\u6B21\u4E0D\u53EC\u56DE\u7EE7\u7EED\u6216\u53D6\u6D88\u3002\u91CD\u8BD5\u53EF\u80FD\u6536\u8D39\uFF0C\u7D2F\u8BA1\u8BF7\u6C42\u4E0D\u6E05\u96F6\u3002`,
       null,
-      { phase: "waiting-user", turnId: run2.token, finished: false, waitingForDecision: true, errorCode: error4.code || "RETRIEVAL_FAILED", callLedger: clone12(run2.callBudget) }
+      {
+        phase: "waiting-user",
+        turnId: run2.token,
+        finished: false,
+        waitingForDecision: true,
+        failureReason,
+        errorCode: error4.code || "RETRIEVAL_FAILED",
+        callLedger: clone12(run2.callBudget)
+      }
     );
   });
 }
@@ -96421,17 +96235,17 @@ function removeOwnedBlock(slots, record) {
   }
   return removed;
 }
-function stopUnconfirmed(run2, message, code2 = "INJECTION_UNCONFIRMED") {
+function stopUnconfirmed(run2, message, code = "INJECTION_UNCONFIRMED") {
   if (generation3 !== run2 || !run2.requiresRecall || !retrievalContextCurrent(run2.owner)) return;
   note(run2, "request-blocked");
-  run2.errorCode = code2;
+  run2.errorCode = code;
   erasePrompt();
   run2.controller.abort();
   publish2(
     run2.owner,
     `${message} \u672C\u6B21\u6B63\u6587\u5DF2\u505C\u6B62\uFF0C\u8BF7\u91CD\u65B0\u53D1\u8D77\uFF1B\u672A\u9759\u9ED8\u8DF3\u8FC7\u3002`,
     null,
-    { phase: "failed", finished: true, waitingForDecision: false, requestReady: false, errorCode: code2 }
+    { phase: "failed", finished: true, waitingForDecision: false, requestReady: false, errorCode: code }
   );
   host8.stopGeneration?.();
 }
@@ -98093,7 +97907,7 @@ var init_retrievalHybridSettings = __esm({
 });
 
 // src/ui/storyMemoryNotifications.js
-import { eventSource as eventSource18, event_types as event_types17 } from "../../../../script.js";
+import { eventSource as eventSource17, event_types as event_types16 } from "../../../../script.js";
 function phaseFor(progress2) {
   if (progress2.state === "done") {
     if (inlineTime(progress2)) return {
@@ -98403,10 +98217,10 @@ ${shortNotice.message}` : ""));
     return visible;
   };
   const unsubscribe = subscribeStoryMemory(refresh);
-  eventSource18.on(event_types17.CHAT_CHANGED, onChatChanged);
+  eventSource17.on(event_types16.CHAT_CHANGED, onChatChanged);
   dispose = () => {
     unsubscribe();
-    eventSource18.removeListener(event_types17.CHAT_CHANGED, onChatChanged);
+    eventSource17.removeListener(event_types16.CHAT_CHANGED, onChatChanged);
     clearTimeout(chatTimer);
     reset();
     dispose = statusNoticeSink = statusNoticeRefresh = null;
@@ -98451,7 +98265,7 @@ var init_storyMemoryNotifications = __esm({
 });
 
 // src/ui/retrievalFeedback.js
-import { eventSource as eventSource19, event_types as event_types18 } from "../../../../script.js";
+import { eventSource as eventSource18, event_types as event_types17 } from "../../../../script.js";
 function refreshRetrievalFeedback() {
   refreshView();
 }
@@ -98542,175 +98356,41 @@ function retrievalUsageLines(snapshot) {
   lines.push("\u5B9E\u9645\u8D39\u7528\u672A\u786E\u8BA4\uFF1B\u4F7F\u7528\u91CF\u672A\u77E5\u4E0D\u6309 0 \u8BA1\uFF0C\u4E0D\u6839\u636E\u547D\u4E2D\u6570\u6216\u5B57\u7B26\u6570\u7F16\u9020\u8D26\u5355\u3002");
   return lines;
 }
-function retrievalSafeDiagnostic(snapshot) {
-  const source2 = snapshot.diagnostic || {}, result = {};
-  const version = source2.version;
-  if (typeof version === "number" && Number.isFinite(version)) result.version = version;
-  else if (typeof version === "string" && /^\d+(\.\d+){0,3}$/.test(version)) result.version = version;
-  result.phase = PHASES3.has(snapshot.phase) ? snapshot.phase : "idle";
-  if (MODES[snapshot.mode]) result.mode = snapshot.mode;
-  result.counts = {};
-  for (const key of countKeys) {
-    const value = integer4(snapshot.counts?.[key] ?? source2.counts?.[key]);
-    if (value !== null) result.counts[key] = value;
-  }
-  result.timings = {};
-  for (const key of Object.keys(timingLabels)) {
-    const value = snapshot.timings?.[key] ?? source2.timings?.[key];
-    if (typeof value === "number" && Number.isFinite(value) && value >= 0) result.timings[key] = value;
-  }
-  result.callLedger = {};
-  for (const key of ["calls", "embedding", "maintenanceEmbedding", "rerank", "analysisAttempts"]) {
-    const value = physicalCalls(snapshot.callLedger?.[key] ?? source2.callLedger?.[key] ?? (key === "calls" ? source2.calls : void 0));
-    if (value !== null) result.callLedger[key] = value;
-  }
-  if (snapshot.facts) {
-    result.facts = {};
-    for (const key of ["coveredFloors", "uncoveredFloors", "missing", "incomplete", "invalid", "indexed", "eligible", "indexLag"]) {
-      const value = integer4(snapshot.facts[key]);
-      if (value !== null) result.facts[key] = value;
-    }
-    if (Array.isArray(snapshot.facts.selected)) result.facts.selected = snapshot.facts.selected.length;
-    for (const key of ["partial", "analysisPartial", "indexLag"]) if (typeof snapshot.facts[key] === "boolean") result.facts[key] = snapshot.facts[key];
-    const maintenance = snapshot.facts.maintenance;
-    if (maintenanceStates.has(maintenance?.state)) {
-      result.facts.maintenance = { state: maintenance.state };
-      for (const key of ["pendingFloors", "intervalFloors", "retainedFloors"]) {
-        const value = integer4(maintenance[key]);
-        if (value !== null) result.facts.maintenance[key] = value;
-      }
-    }
-  }
-  const stats = snapshot.stats || snapshot.plan?.stats || source2.stats;
-  if (stats) {
-    result.stats = {};
-    for (const key of planStatKeys) {
-      const value = integer4(stats[key]);
-      if (value !== null) result.stats[key] = value;
-    }
-  }
-  const errorCode = code(snapshot.errorCode ?? source2.errorCode);
-  if (errorCode) result.errorCode = errorCode;
-  const flags = [
-    "gatePassed",
-    "included",
-    "requestReady",
-    "waitingForDecision",
-    "partial",
-    "factIndexReady",
-    "legacyIndex",
-    "thresholdNeedsConfirmation",
-    "sharedEntryReached",
-    "gateEntryReached",
-    "gateStarted",
-    "gateFinished",
-    "preparing",
-    "aborted",
-    "requestDataObserved",
-    "requestConfirmed",
-    "responseStarted"
-  ];
-  for (const key of flags) {
-    const value = snapshot[key] ?? source2[key];
-    if (typeof value === "boolean") result[key] = value;
-  }
-  for (const key of ["elapsedMs", "droppedEvents"]) {
-    const value = source2[key];
-    if (typeof value === "number" && Number.isFinite(value) && value >= 0) result[key] = value;
-  }
-  const stages = /* @__PURE__ */ new Set([
-    "shared-entry",
-    "cleaning-complete",
-    "cleaning-aborted",
-    "inline-time-start",
-    "inline-time-complete",
-    "inline-time-failed",
-    "recall-invalidated",
-    "failure-choice",
-    "waiting-for-choice",
-    "request-blocked",
-    "request-data",
-    "prompt-ready",
-    "request-confirmed",
-    "hybrid-start",
-    "retrieving",
-    "reranking",
-    "hybrid-complete",
-    "gate-attempt",
-    "recall-complete",
-    "recall-error",
-    "gate-entry",
-    "gate-entry-rejected",
-    "gate-owner-obsolete",
-    "gate-owner-unavailable",
-    "gate-bound",
-    "gate-shared-wait",
-    "gate-finished",
-    "gate-exception",
-    "gate-error",
-    "invalidated",
-    "choice-retry",
-    "choice-skip",
-    "choice-cancel",
-    "response-started",
-    "generation-superseded",
-    "generation-started",
-    "generation-stopped",
-    "generation-ended",
-    "waiting-facts",
-    "facts",
-    "waiting-index",
-    "facts-analysis-attempt",
-    "index-embedding-dispatch"
-  ]);
-  if (Array.isArray(source2.events)) result.events = source2.events.slice(-48).filter((event) => stages.has(event?.stage)).map((event) => {
-    const safe = { stage: event.stage };
-    if (typeof event.atMs === "number" && Number.isFinite(event.atMs) && event.atMs >= 0) safe.atMs = event.atMs;
-    for (const key of flags) if (typeof event[key] === "boolean") safe[key] = event[key];
-    if (integer4(event.calls) !== null) safe.calls = event.calls;
-    return safe;
-  });
-  return result;
-}
 function retrievalTokenMethodLabel(method) {
   return typeof method === "string" && method.trim() && method.length <= 128 ? method : "\u8BA1\u6570\u65B9\u5F0F\u672A\u63D0\u4F9B\uFF0C\u4E0D\u80FD\u89C6\u4E3A\u7CBE\u786E\u8D26\u5355";
 }
-function finalQuantity(snapshot) {
-  const messages2 = Array.isArray(snapshot.messages) ? snapshot.messages : [];
-  const units = integer4(snapshot.units) ?? messages2.length;
-  const paragraphs = integer4(snapshot.paragraphs) ?? messages2.filter((message) => message.paragraphReference || Number.isSafeInteger(message.paragraphOrdinal)).length;
-  const floors = integer4(snapshot.selected) ?? new Set(messages2.map((message) => message.id ?? message.messageId ?? message.floor)).size;
-  const tokens = integer4(snapshot.tokens ?? snapshot.estimatedTokens);
-  return `${units} \u6761\u5B8C\u6574\u539F\u6587\uFF08${paragraphs} \u6BB5 / ${floors} \u697C\uFF09${tokens !== null ? ` \xB7 ${snapshot.tokenCountMethod === "exact" ? "" : "\u2248"}${tokens} Token` : " \xB7 Token \u672A\u77E5"}`;
-}
 function summary(snapshot) {
-  const turn = snapshot.finished ? "\u4E0A\u8F6E" : "\u672C\u8F6E", calls = physicalCalls(snapshot.callLedger?.calls);
-  const suffix = calls === null ? "" : ` \xB7 \u53EC\u56DE API ${calls} \u6B21\u8BF7\u6C42`;
-  if (snapshot.decision === "user-skip") return `\u7528\u6237${turn}\u8DF3\u8FC7\u53EC\u56DE${suffix}`;
-  if (snapshot.phase === "included") return `${turn}\u8BF7\u6C42\u5DF2\u5305\u542B ${finalQuantity(snapshot)}${suffix}`;
-  if (snapshot.phase === "prepared") return `\u5DF2\u51C6\u5907 ${finalQuantity(snapshot)} \xB7 \u5C1A\u672A\u786E\u8BA4\u5305\u542B${suffix}`;
-  if (snapshot.phase === "armed") return `\u5F85\u7528 ${finalQuantity(snapshot)} \xB7 \u4E0B\u4E00\u6B21\u539F\u751F\u56DE\u590D${suffix}`;
+  if (hasResult(snapshot)) {
+    const events = snapshot.events?.length || 0;
+    const floors = snapshot.selected ?? new Set(snapshot.messages.map((message) => message.floor)).size;
+    const paragraphs = snapshot.paragraphs ?? snapshot.messages.filter((message) => paragraphOrdinal(message) !== null).length;
+    const counts = `${events} \u4E2A\u4E8B\u4EF6 / ${floors} \u697C${paragraphs ? ` ${paragraphs} \u6BB5` : ""}`;
+    if (snapshot.phase === "armed") return `\u4E0B\u8F6E\u5F85\u7528 \xB7 ${counts}`;
+    if (snapshot.phase === "prepared") return `\u5F85\u786E\u8BA4 \xB7 ${counts}`;
+    return counts;
+  }
+  if (snapshot.decision === "user-skip") return "\u672C\u8F6E\u5DF2\u8DF3\u8FC7\u53EC\u56DE";
   const labels2 = {
-    idle: "\u5C1A\u65E0\u672C\u8F6E\u7ED3\u679C",
-    waiting: "\u6B63\u6587\u7B49\u5F85 \xB7 \u6B63\u5728\u51C6\u5907\u53EC\u56DE",
-    "waiting-facts": "\u6B63\u6587\u7B49\u5F85 \xB7 \u6B63\u5728\u5B8C\u6210\u6B63\u5E38\u4E8B\u4EF6\u589E\u91CF",
-    facts: "\u6B63\u6587\u7B49\u5F85 \xB7 \u6B63\u5728\u51C6\u5907\u4E8B\u4EF6\u4FE1\u606F\u6587\u6863",
-    "waiting-index": "\u6B63\u6587\u7B49\u5F85 \xB7 \u7B49\u5F85\u5DF2\u6388\u6743\u4E8B\u4EF6\u7D22\u5F15\u7EF4\u62A4",
-    retrieving: "\u6B63\u6587\u7B49\u5F85 \xB7 \u6B63\u5728\u68C0\u7D22\u4E8B\u5B9E\u4E0E\u539F\u6587\u8865\u5145",
-    reranking: "\u6B63\u6587\u7B49\u5F85 \xB7 \u6B63\u5728\u8FDB\u884C\u4E00\u6B21\u7EDF\u4E00\u91CD\u6392",
-    empty: `${turn}\u672A\u9009\u5165\u539F\u6587\uFF0C\u4E0D\u4EE3\u8868\u5386\u53F2\u4E0D\u5B58\u5728`,
-    "waiting-user": "\u6B63\u6587\u5C1A\u672A\u53D1\u9001 \xB7 \u53EC\u56DE\u6682\u505C\uFF0C\u7B49\u5F85\u51B3\u5B9A",
-    cancelled: `${turn}\u53EC\u56DE\u6216\u751F\u6210\u5DF2\u53D6\u6D88`,
-    failed: `${turn}\u53EC\u56DE\u5931\u8D25 \xB7 \u672A\u786E\u8BA4\u5305\u542B`,
-    disabled: snapshot.decision === "automatic-disabled" ? `${turn}\u81EA\u52A8\u53EC\u56DE\u672A\u542F\u7528` : `${turn}\u539F\u6587\u6CE8\u5165\u672A\u542F\u7528`
+    idle: "\u6682\u65E0\u53EC\u56DE\u7ED3\u679C",
+    waiting: "\u6B63\u5728\u51C6\u5907\u53EC\u56DE\u2026",
+    "waiting-facts": "\u6B63\u5728\u786E\u8BA4\u4E8B\u4EF6\u2026",
+    facts: "\u6B63\u5728\u786E\u8BA4\u4E8B\u4EF6\u2026",
+    "waiting-index": "\u6B63\u5728\u7B49\u5F85\u4E8B\u4EF6\u7D22\u5F15\u2026",
+    retrieving: "\u6B63\u5728\u67E5\u627E\u539F\u6587\u2026",
+    reranking: "\u6B63\u5728\u7B5B\u9009\u539F\u6587\u2026",
+    empty: "\u672C\u8F6E\u672A\u9009\u5165\u539F\u6587",
+    "waiting-user": "\u6B63\u6587\u672A\u53D1\u9001\uFF0C\u7B49\u5F85\u5904\u7406",
+    cancelled: "\u672C\u8F6E\u5DF2\u53D6\u6D88",
+    failed: "\u53EC\u56DE\u5931\u8D25",
+    disabled: snapshot.decision === "automatic-disabled" ? "\u81EA\u52A8\u53EC\u56DE\u672A\u542F\u7528" : "\u539F\u6587\u6CE8\u5165\u672A\u542F\u7528"
   };
-  return `${labels2[snapshot.phase] || "\u53EC\u56DE\u72B6\u6001\u5DF2\u66F4\u65B0"}${suffix}`;
+  return labels2[snapshot.phase] || "\u6682\u65E0\u53EC\u56DE\u7ED3\u679C";
 }
 function initRetrievalFeedback() {
   if (initialized11) return;
   initialized11 = true;
   let owner = null, element3 = null, enabled2 = false, open = false, sequence2 = 0, locating = false, deciding = false, shownTurn = null;
-  let maintenanceAttempt = null;
+  let renderedResultKey, maintenanceAttempt = null;
   const seenMaintenanceAttempts = /* @__PURE__ */ new Set();
   const invalidateMaintenanceNotice = () => {
     maintenanceAttempt = null;
@@ -98759,6 +98439,7 @@ function initRetrievalFeedback() {
     });
     element3?.remove();
     element3 = null;
+    renderedResultKey = void 0;
   };
   const current3 = (captured) => captured && captured === owner && retrievalContextCurrent(captured);
   const waitingForDecision = (snapshot) => snapshot.phase === "waiting-user" && snapshot.waitingForDecision === true && snapshot.finished !== true && snapshot.turnId != null;
@@ -98776,41 +98457,19 @@ function initRetrievalFeedback() {
       element3.innerHTML = `<div class="t-retrieval-feedback-header"><button type="button" class="t-retrieval-feedback-toggle" aria-expanded="false" aria-controls="t-retrieval-feedback-details">
                 <strong>\u56DE\u58F0\u53EC\u56DE</strong><span data-summary role="status" aria-live="polite"></span><span data-expansion aria-hidden="true">\u5C55\u5F00</span></button>
                 <button type="button" class="t-retrieval-feedback-settings">\u8BBE\u7F6E</button></div>
-                <div class="t-retrieval-feedback-failure" data-failure-panel hidden aria-label="\u5904\u7406\u6682\u505C\u7684\u6B63\u6587\u8BF7\u6C42">
-                    <p data-failure-message></p><p>\u91CD\u8BD5\u4EC5\u5904\u7406\u4ECD\u6682\u505C\u7684\u540C\u4E00\u6B21\u6B63\u6587\u8BF7\u6C42\uFF0C\u660E\u786E\u5141\u8BB8\u5FC5\u8981\u7684\u65B0\u589E API \u8BF7\u6C42\uFF0C\u53EF\u80FD\u589E\u52A0\u8D39\u7528\uFF1B\u7D2F\u8BA1\u6B21\u6570\u4E0D\u6E05\u96F6\u3002\u8DF3\u8FC7\u4EC5\u5BF9\u6765\u6E90\u4ECD\u6709\u6548\u7684\u672C\u6B21\u8BF7\u6C42\u751F\u6548\uFF1B\u53D6\u6D88\u4F1A\u53D6\u6D88\u672C\u6B21\u751F\u6210\u3002\u4FEE\u6539\u8BBE\u7F6E\u5C06\u53D6\u6D88\u65E7\u8BF7\u6C42\uFF0C\u4FDD\u5B58\u540E\u987B\u91CD\u65B0\u53D1\u8D77\u3002</p>
+                <div class="t-retrieval-feedback-failure" data-failure-panel hidden aria-label="\u53EC\u56DE\u5931\u8D25">
+                    <p data-failure-message></p>
                     <div class="t-retrieval-feedback-actions" data-failure-actions></div><p data-decision-notice role="status" aria-live="polite"></p></div>
-                <div id="t-retrieval-feedback-details" class="t-retrieval-feedback-details" hidden><div data-description></div>
-                    <details data-query-panel hidden><summary>\u663E\u5F0F\u5C55\u5F00\u672C\u8F6E\u67E5\u8BE2\uFF08\u4EC5\u672C\u9875\u663E\u793A\uFF09</summary><pre data-query></pre></details>
-                    <div data-sources></div><details data-diagnostic-panel><summary>\u8131\u654F\u8BA1\u6570\u4E0E\u65F6\u5E8F\u8BCA\u65AD</summary>
-                        <p>\u4EC5\u542B\u9636\u6BB5\u3001\u8BA1\u6570\u3001\u8017\u65F6\u3001\u9519\u8BEF\u7801\u548C\u5173\u5361\u72B6\u6001\u3002\u4E0D\u542B\u67E5\u8BE2\u3001\u6B63\u6587\u3001\u4E8B\u5B9E ID\u3001\u804A\u5929\u8EAB\u4EFD\u3001scope\u3001\u7AEF\u70B9\u6216\u5BC6\u94A5\uFF0C\u4E0D\u5199\u5165\u804A\u5929\u6216\u65E5\u5FD7\u3002</p>
-                        <button type="button" class="t-retrieval-feedback-action" data-copy-diagnostic>\u590D\u5236\u8131\u654F\u8BCA\u65AD</button><pre data-feedback-diagnostic></pre>
-                    </details><p data-feedback-error role="status"></p></div>`;
+                <div id="t-retrieval-feedback-details" class="t-retrieval-feedback-details" hidden>
+                    <section class="t-retrieval-feedback-group" data-event-section hidden aria-labelledby="t-retrieval-feedback-events-title">
+                        <h3 id="t-retrieval-feedback-events-title">\u53EC\u56DE\u4E8B\u4EF6</h3><div data-events></div></section>
+                    <section class="t-retrieval-feedback-group" aria-labelledby="t-retrieval-feedback-sources-title">
+                        <h3 id="t-retrieval-feedback-sources-title">\u539F\u6587\u4F4D\u7F6E</h3><dl data-sources></dl></section>
+                </div><p data-feedback-error role="status"></p>`;
       element3.querySelector(".t-retrieval-feedback-toggle").addEventListener("click", () => {
         open = !open;
+        element3.querySelector("[data-feedback-error]").textContent = "";
         render2();
-      });
-      element3.querySelector("[data-query-panel]").addEventListener("toggle", () => {
-        if (!current3(owner) || !element3) return;
-        const panel = element3.querySelector("[data-query-panel]");
-        element3.querySelector("[data-query]").textContent = panel.open ? String(feedback2(owner).query || "") : "";
-      });
-      element3.querySelector("[data-copy-diagnostic]").addEventListener("click", async (event) => {
-        const captured = owner, button7 = event.currentTarget;
-        if (!current3(captured)) return;
-        const snapshot = feedback2(captured), turnId = snapshot.turnId;
-        const text10 = JSON.stringify(retrievalSafeDiagnostic(snapshot), null, 2);
-        button7.disabled = true;
-        let notice;
-        try {
-          if (!window.navigator.clipboard?.writeText) throw new Error();
-          await window.navigator.clipboard.writeText(text10);
-          notice = "\u8131\u654F\u8BCA\u65AD\u5DF2\u590D\u5236\uFF1B\u4E0D\u542B\u67E5\u8BE2\u3001\u6B63\u6587\u3001\u4E8B\u5B9E ID\u3001\u804A\u5929\u8EAB\u4EFD\u3001scope\u3001\u7AEF\u70B9\u6216\u5BC6\u94A5\u3002";
-        } catch {
-          notice = "\u526A\u8D34\u677F\u4E0D\u53EF\u7528\uFF0C\u8BF7\u624B\u52A8\u9009\u62E9\u4E0B\u65B9\u8131\u654F\u8BCA\u65AD\u590D\u5236\u3002";
-        } finally {
-          button7.disabled = false;
-          if (current3(captured) && element3 && feedback2(captured).turnId === turnId) element3.querySelector("[data-feedback-error]").textContent = notice;
-        }
       });
       element3.querySelector(".t-retrieval-feedback-settings").addEventListener("click", async (event) => {
         const captured = owner, button7 = event.currentTarget;
@@ -98839,13 +98498,16 @@ function initRetrievalFeedback() {
   }
   function renderFailure(node3, snapshot) {
     const panel = node3.querySelector("[data-failure-panel]"), actions = node3.querySelector("[data-failure-actions]");
+    const waiting = snapshot.phase === "waiting-user";
     for (const button7 of actions.querySelectorAll("button")) button7.disabled = true;
     actions.replaceChildren();
-    panel.hidden = snapshot.phase !== "waiting-user";
+    panel.hidden = !waiting && snapshot.phase !== "failed";
     const notice = node3.querySelector("[data-decision-notice]");
     notice.textContent = "";
     if (panel.hidden) return;
-    node3.querySelector("[data-failure-message]").textContent = `${code(snapshot.errorCode) || "\u53EC\u56DE\u6682\u505C"}\uFF1A${snapshot.message || "\u6B63\u6587\u5C1A\u672A\u53D1\u9001\uFF0C\u7B49\u5F85\u5904\u7406\u3002"}`;
+    const reason = waiting ? snapshot.failureReason || snapshot.message : snapshot.message;
+    node3.querySelector("[data-failure-message]").textContent = reason || "\u672A\u80FD\u5B8C\u6210\u53EC\u56DE\u3002";
+    if (!waiting) return;
     const captured = owner, turnId = snapshot.turnId;
     for (const [action, label3] of [["retry", "\u91CD\u8BD5\u53EC\u56DE\uFF08\u53EF\u80FD\u6536\u8D39\uFF09"], ["skip", "\u4EC5\u672C\u6B21\u4E0D\u53EC\u56DE\u7EE7\u7EED"], ["cancel", "\u53D6\u6D88\u672C\u6B21\u751F\u6210"]]) {
       const button7 = document.createElement("button");
@@ -98879,92 +98541,106 @@ function initRetrievalFeedback() {
     }
     if (!waitingForDecision(snapshot)) notice.textContent = "\u8FD9\u4E00\u6B21\u8BF7\u6C42\u5DF2\u4E0D\u518D\u7B49\u5F85\u51B3\u5B9A\uFF0C\u64CD\u4F5C\u4E0D\u53EF\u7528\u3002";
   }
+  function renderResult(node3, snapshot) {
+    const key = snapshot ? JSON.stringify([snapshot.turnId, snapshot.events, snapshot.messages]) : null;
+    if (key === renderedResultKey) return;
+    renderedResultKey = key;
+    const events = node3.querySelector("[data-events]"), sources = node3.querySelector("[data-sources]");
+    events.replaceChildren();
+    sources.replaceChildren();
+    node3.querySelector("[data-event-section]").hidden = !snapshot?.events?.length;
+    if (!snapshot) return;
+    const captured = owner, turnId = snapshot.turnId;
+    const currentResult = () => {
+      if (!current3(captured) || !isRetrievalFeatureEnabled()) return null;
+      const latest = feedback2(captured);
+      return latest.turnId === turnId && hasResult(latest) ? latest : null;
+    };
+    const notice = (value) => {
+      if (element3 && currentResult()) element3.querySelector("[data-feedback-error]").textContent = value;
+    };
+    for (const event of snapshot.events || []) {
+      const button7 = document.createElement("button");
+      button7.type = "button";
+      button7.className = "t-retrieval-feedback-event";
+      button7.setAttribute("aria-haspopup", "dialog");
+      const title = document.createElement("span");
+      title.textContent = event.title || "\u672A\u547D\u540D\u4E8B\u4EF6";
+      const icon3 = document.createElement("i");
+      icon3.className = "fa-solid fa-chevron-right";
+      icon3.setAttribute("aria-hidden", "true");
+      button7.append(title, icon3);
+      button7.addEventListener("click", async () => {
+        if (!button7.isConnected || !currentResult()) return;
+        try {
+          const { openStoryMemoryWindow: openStoryMemoryWindow2 } = await Promise.resolve().then(() => (init_storyMemoryWindow(), storyMemoryWindow_exports));
+          if (currentResult()?.events?.some((item2) => item2.id === event.id)) openStoryMemoryWindow2({ tab: "facts", eventId: event.id });
+        } catch (cause) {
+          notice(cause.message);
+        }
+      });
+      events.append(button7);
+    }
+    const floors = /* @__PURE__ */ new Map();
+    for (const message of snapshot.messages) {
+      if (!floors.has(message.floor)) floors.set(message.floor, []);
+      floors.get(message.floor).push(message);
+    }
+    for (const [floor2, messages2] of floors) {
+      const label3 = document.createElement("dt");
+      label3.textContent = `\u7B2C ${floor2} \u697C`;
+      const buttons = document.createElement("dd");
+      for (const message of messages2) {
+        const button7 = document.createElement("button");
+        button7.type = "button";
+        button7.className = "t-retrieval-feedback-source";
+        const ordinal2 = paragraphOrdinal(message);
+        button7.textContent = ordinal2 === null ? "\u6574\u697C" : `\u7B2C ${ordinal2 + 1} \u6BB5`;
+        button7.setAttribute("aria-label", `\u8DF3\u8F6C\u5230\u7B2C ${floor2} \u697C${ordinal2 === null ? "\u539F\u6587" : `\u7B2C ${ordinal2 + 1} \u6BB5\u539F\u6587`}`);
+        button7.title = "\u6838\u5BF9\u540E\u8DF3\u8F6C\u5E76\u77ED\u6682\u9AD8\u4EAE\u539F\u6587\uFF0C\u4E0D\u89E3\u9664\u5386\u53F2\u9690\u85CF";
+        button7.addEventListener("click", async () => {
+          if (locating || !button7.isConnected || !currentResult()) return;
+          locating = true;
+          render2();
+          try {
+            const locatedFloor = await locateRetrievalMessage(captured, message);
+            const source2 = captured.chat[locatedFloor];
+            notice(source2?.is_system && source2.extra?.titania_memory_hidden ? `\u7B2C ${locatedFloor} \u697C\u5DF2\u9690\u85CF\uFF0C\u53EF\u5728\u53EC\u56DE\u7A97\u53E3\u6838\u5BF9\u3002` : `\u5DF2\u5B9A\u4F4D\u7B2C ${locatedFloor} \u697C\u3002`);
+          } catch (cause) {
+            notice(cause.message);
+          } finally {
+            locating = false;
+            if (current3(owner)) render2();
+          }
+        });
+        buttons.append(button7);
+      }
+      sources.append(label3, buttons);
+    }
+  }
   function render2() {
-    if (!current3(owner)) {
+    if (!current3(owner) || !isRetrievalFeatureEnabled()) {
       remove();
       return;
     }
-    const snapshot = feedback2(owner);
-    const showStatus = isRetrievalFeatureEnabled();
-    if (!showStatus) {
-      remove();
-      return;
-    }
-    const node3 = ensureElement();
+    const snapshot = feedback2(owner), node3 = ensureElement();
     if (!node3) return;
     node3.dataset.phase = snapshot.phase;
-    node3.querySelector(".t-retrieval-feedback-header").hidden = !showStatus;
-    node3.querySelector(".t-retrieval-feedback-details").hidden = !showStatus || !open;
-    if (!showStatus) {
-      renderFailure(node3, snapshot);
-      return;
-    }
     if (shownTurn !== snapshot.turnId) {
       shownTurn = snapshot.turnId;
       node3.querySelector("[data-feedback-error]").textContent = "";
-      node3.querySelector("[data-query-panel]").open = false;
-      node3.querySelector("[data-query]").textContent = "";
     }
+    const hasEntries = hasResult(snapshot), expanded = hasEntries && open;
+    const toggle = node3.querySelector(".t-retrieval-feedback-toggle"), expansion = node3.querySelector("[data-expansion]");
     node3.querySelector("[data-summary]").textContent = summary(snapshot);
-    node3.querySelector("[aria-expanded]").setAttribute("aria-expanded", String(open));
-    node3.querySelector("[data-expansion]").textContent = open ? "\u6536\u8D77" : "\u5C55\u5F00";
-    node3.querySelector(".t-retrieval-feedback-details").hidden = !open;
+    toggle.disabled = !hasEntries;
+    toggle.setAttribute("aria-expanded", String(expanded));
+    expansion.hidden = !hasEntries;
+    expansion.textContent = expanded ? "\u6536\u8D77" : "\u5C55\u5F00";
+    node3.querySelector(".t-retrieval-feedback-details").hidden = !expanded;
     renderFailure(node3, snapshot);
-    node3.querySelector("[data-feedback-diagnostic]").textContent = JSON.stringify(retrievalSafeDiagnostic(snapshot), null, 2);
-    const queryPanel = node3.querySelector("[data-query-panel]");
-    queryPanel.hidden = typeof snapshot.query !== "string" || !snapshot.query;
-    node3.querySelector("[data-query]").textContent = open && queryPanel.open ? snapshot.query || "" : "";
-    const description = node3.querySelector("[data-description]");
-    description.replaceChildren();
-    const paragraph = (value) => {
-      const p = document.createElement("p");
-      p.textContent = value;
-      description.append(p);
-    };
-    paragraph(snapshot.message || "\u68C0\u7D22\u3001\u91CD\u6392\u3001\u539F\u6587\u51C6\u5907\u4E0E\u6700\u7EC8\u8BF7\u6C42\u5305\u542B\u662F\u4E0D\u540C\u9636\u6BB5\u3002");
-    if (MODES[snapshot.mode]) paragraph(`\u8DEF\u5F84\uFF1A${MODES[snapshot.mode]}\u3002`);
-    if (snapshot.phase !== "idle" && snapshot.phase !== "disabled") {
-      for (const line of retrievalMetricsLines(snapshot)) paragraph(line);
-      if (["prepared", "included", "armed", "empty"].includes(snapshot.phase)) {
-        paragraph(`\u6700\u7EC8\uFF1A${finalQuantity(snapshot)}\uFF1B\u9884\u7B97 ${quantity(snapshot.budget ?? snapshot.tokenBudget)} Token\uFF1B\u6DF1\u5EA6 ${quantity(snapshot.depth ?? snapshot.injectDepth)}\u3002`);
-        paragraph(`Token \u8BA1\u6570\u65B9\u5F0F\uFF1A${retrievalTokenMethodLabel(snapshot.tokenCountMethod)}\u3002`);
-      } else paragraph("\u6700\u7EC8\u5B8C\u6574\u539F\u6587\u5C1A\u672A\u51C6\u5907\u6216\u672A\u786E\u8BA4\u5305\u542B\uFF1B\u4E0D\u4EE5\u68C0\u7D22\u547D\u4E2D\u6570\u4EE3\u66FF\u6700\u7EC8\u6BB5\u843D / \u6765\u6E90\u697C\u6570\u3002");
-      paragraph(retrievalTimingLine(snapshot));
-      for (const line of retrievalUsageLines(snapshot)) paragraph(line);
-    }
-    if (snapshot.decision === "user-skip") paragraph("\u4EC5\u7531\u7528\u6237\u6388\u6743\u672C\u6B21\u8DF3\u8FC7\uFF1B\u4E0B\u4E00\u8F6E\u4ECD\u6309\u5F53\u524D\u8BBE\u7F6E\u5904\u7406\u3002");
-    else if (snapshot.phase === "empty" || snapshot.decision === "empty") paragraph("\u672C\u6B21\u672A\u9009\u5165\u5B8C\u6574\u539F\u6587\uFF0C\u4E0D\u662F\u5BF9\u5168\u90E8\u5386\u53F2\u7684\u5426\u5B9A\uFF1BAPI\u3001\u7D22\u5F15\u6216\u6765\u6E90\u9519\u8BEF\u4E0D\u4F1A\u5192\u5145\u6B63\u5E38\u7A7A\u7ED3\u679C\u3002");
-    else if (snapshot.phase === "disabled" || ["automatic-disabled", "disabled"].includes(snapshot.decision)) paragraph("\u672C\u8F6E\u6CA1\u6709\u542F\u7528\u76F8\u5E94\u53EC\u56DE\u6743\u9650\uFF0C\u672A\u8FD0\u884C\u81EA\u52A8\u6DF7\u5408\u68C0\u7D22\uFF1B\u5173\u95ED\u53EC\u56DE\u4E0D\u8981\u6C42 API \u6216\u5411\u91CF\u7D22\u5F15\u53EF\u7528\u3002");
-    if (snapshot.phase === "prepared") paragraph("\u4EC5\u5B8C\u6210\u539F\u6587\u51C6\u5907\uFF0C\u5C1A\u672A\u786E\u8BA4\u672C\u8F6E\u6700\u7EC8\u8BF7\u6C42\u5305\u542B\u3002");
-    if (snapshot.phase === "armed") paragraph("\u5DF2\u6B66\u88C5\u7684\u4E00\u6B21\u6027\u539F\u6587\u4E0D\u4F1A\u56E0\u5173\u95ED\u8BBE\u7F6E\u7A97\u53E3\u800C\u64A4\u9500\uFF1B\u751F\u6210\u524D\u4ECD\u6838\u5BF9\u5F53\u524D\u6765\u6E90\u4E0E\u9884\u7B97\u3002");
-    paragraph("\u201C\u5DF2\u5305\u542B\u201D\u4EC5\u786E\u8BA4\u9152\u9986\u6700\u7EC8\u6784\u9020\u7684\u8BF7\u6C42\u542B\u5B8C\u6574\u81EA\u6709\u5F15\u7528\u5757\uFF0C\u4E0D\u8BC1\u660E\u670D\u52A1\u7AEF\u6536\u5230\u6216\u6A21\u578B\u4F7F\u7528\u3002\u5DF2\u53D1\u9001\u8BF7\u6C42\u65E0\u6CD5\u7531\u6B64\u64A4\u56DE\uFF1B\u65E7\u53CD\u9988\u7684\u6765\u6E90\u53D8\u66F4\u540E\u53EF\u80FD\u65E0\u6CD5\u5B9A\u4F4D\u3002\u6765\u6E90\u697C\u53F7\u4E3A 0 \u57FA\u3002");
-    const sources = node3.querySelector("[data-sources]");
-    sources.replaceChildren();
-    for (const message of snapshot.messages || []) {
-      const button7 = document.createElement("button");
-      button7.type = "button";
-      button7.className = "t-retrieval-feedback-source";
-      const ordinal2 = message.paragraphReference?.ordinal ?? message.paragraphOrdinal;
-      button7.textContent = `\u7B2C ${message.floor} \u697C${Number.isSafeInteger(ordinal2) ? ` \xB7 \u539F\u59CB\u7B2C ${ordinal2 + 1} \u6BB5` : " \xB7 \u63D0\u53D6\u6574\u697C"} \xB7 ${message.name || (message.isUser ? "\u7528\u6237" : "\u89D2\u8272")} \xB7 ${retrievalOriginLabel(message.from, message.corpusKind)}`;
-      button7.disabled = locating || ["waiting", "waiting-facts", "facts", "waiting-index", "retrieving", "reranking"].includes(snapshot.phase);
-      button7.title = "\u6838\u5BF9\u540E\u8DF3\u8F6C\u5E76\u77ED\u6682\u9AD8\u4EAE\u539F\u6587\uFF0C\u4E0D\u89E3\u9664\u5386\u53F2\u9690\u85CF";
-      button7.addEventListener("click", async () => {
-        const captured = owner, turnId = snapshot.turnId;
-        if (!current3(captured) || feedback2(captured).turnId !== turnId) return;
-        locating = true;
-        render2();
-        try {
-          const floor2 = await locateRetrievalMessage(captured, message);
-          if (current3(captured) && element3 && feedback2(captured).turnId === turnId) element3.querySelector("[data-feedback-error]").textContent = `\u5DF2\u5B9A\u4F4D\u5F53\u524D\u7B2C ${floor2} \u697C\uFF1B\u9690\u85CF\u6765\u6E90\u53EF\u5728\u53EC\u56DE\u7A97\u53E3\u6838\u5BF9\u3002`;
-        } catch (cause) {
-          if (current3(captured) && element3 && feedback2(captured).turnId === turnId) element3.querySelector("[data-feedback-error]").textContent = cause.message;
-        } finally {
-          locating = false;
-          if (current3(captured)) render2();
-        }
-      });
-      sources.append(button7);
-    }
+    renderResult(node3, expanded ? snapshot : null);
+    for (const button7 of node3.querySelectorAll(".t-retrieval-feedback-source")) button7.disabled = locating;
   }
   async function refresh() {
     const version = ++sequence2;
@@ -99031,7 +98707,7 @@ function initRetrievalFeedback() {
     invalidateMaintenanceNotice();
     void refresh();
   });
-  eventSource19.on(event_types18.CHAT_CHANGED, () => {
+  eventSource18.on(event_types17.CHAT_CHANGED, () => {
     invalidateMaintenanceNotice();
     sequence2++;
     owner = null;
@@ -99041,7 +98717,7 @@ function initRetrievalFeedback() {
     remove();
     void refresh();
   });
-  if (event_types18.CHAT_LOADED) eventSource19.on(event_types18.CHAT_LOADED, () => {
+  if (event_types17.CHAT_LOADED) eventSource18.on(event_types17.CHAT_LOADED, () => {
     void refresh();
   });
   window.addEventListener("pageshow", () => {
@@ -99062,7 +98738,7 @@ function initRetrievalFeedback() {
   }
   void refresh();
 }
-var initialized11, refreshView, PHASES3, MODES, countKeys, planStatKeys, timingLabels, integer4, quantity, physicalCalls, code, maintenanceStates, maintenanceSuccessModes, validMaintenanceReceipt;
+var initialized11, refreshView, planStatKeys, timingLabels, integer4, quantity, physicalCalls, maintenanceStates, maintenanceSuccessModes, validMaintenanceReceipt, resultPhases, hasResult, paragraphOrdinal;
 var init_retrievalFeedback = __esm({
   "src/ui/retrievalFeedback.js"() {
     init_dom();
@@ -99076,29 +98752,6 @@ var init_retrievalFeedback = __esm({
     initialized11 = false;
     refreshView = () => {
     };
-    PHASES3 = /* @__PURE__ */ new Set(["idle", "waiting", "waiting-facts", "facts", "waiting-index", "retrieving", "reranking", "prepared", "included", "empty", "waiting-user", "cancelled", "failed", "armed", "disabled"]);
-    MODES = { hybrid: "\u4E8B\u4EF6\u4FE1\u606F\u5411\u91CF + \u4E8B\u4EF6\u4FE1\u606F BM25 \u2192 \u5408\u5E76\u53D7\u9650\u539F\u6587\u8865\u5145 \u2192 \u4E00\u6B21 Rerank \u2192 \u5B8C\u6574\u539F\u6587\u53D6\u8BC1", manual: "\u65E0\u6A21\u578B\u624B\u52A8\uFF1A\u4E8B\u4EF6\u4FE1\u606F BM25 + \u53D7\u9650\u539F\u6587 BM25 \u8865\u5145" };
-    countKeys = [
-      "vectorHits",
-      "bm25Hits",
-      "duplicateHits",
-      "merged",
-      "skippedEvidence",
-      "skippedBudget",
-      "rerankDocuments",
-      "rerankChars",
-      "skippedSource",
-      "factCandidates",
-      "sourceSupplementHits",
-      "sourceCandidates",
-      "unindexedFacts",
-      "skippedFactState",
-      "skippedFactRevision",
-      "skippedMacro",
-      "skippedSupplementBudget",
-      "rerankFacts",
-      "rerankSource"
-    ];
     planStatKeys = ["selectedFacts", "selectedSourceSupplement", "skippedSupplementBudget", "skippedSupplementLimit"];
     timingLabels = {
       source: "\u6765\u6E90\u6838\u9A8C",
@@ -99132,10 +98785,12 @@ var init_retrievalFeedback = __esm({
     integer4 = (value) => Number.isSafeInteger(value) && value >= 0 ? value : null;
     quantity = (value) => integer4(value) ?? "\u672A\u77E5";
     physicalCalls = (value) => Array.isArray(value) ? value.length : integer4(value);
-    code = (value) => typeof value === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(value) ? value : null;
     maintenanceStates = /* @__PURE__ */ new Set(["waiting-floors", "current", "index-lag", "boundary-changed"]);
     maintenanceSuccessModes = /* @__PURE__ */ new Set(["current", "built", "incremental", "resumed"]);
     validMaintenanceReceipt = (value) => !!value && /^m_[a-f0-9]{64}$/.test(value.attemptId || "") && typeof value.buildId === "string" && !!value.buildId && integer4(value.scopeEpoch) !== null && integer4(value.completedAt) !== null && value.completedAt > 0 && value.completedAt <= 864e13 && ["processedFloors", "retainedFloors", "intervalFloors", "keepFloors", "newCalls"].every((key) => integer4(value[key]) !== null) && value.intervalFloors >= 1 && value.intervalFloors <= 1e6 && value.keepFloors <= 1e6;
+    resultPhases = /* @__PURE__ */ new Set(["armed", "prepared", "included"]);
+    hasResult = (snapshot) => resultPhases.has(snapshot.phase) && Boolean(snapshot.messages?.length);
+    paragraphOrdinal = (message) => integer4(message.paragraphReference?.ordinal ?? message.paragraphOrdinal);
   }
 });
 
@@ -99208,7 +98863,7 @@ var retrievalWindow_exports = {};
 __export(retrievalWindow_exports, {
   openRetrievalWindow: () => openRetrievalWindow
 });
-import { eventSource as eventSource20, event_types as event_types19 } from "../../../../script.js";
+import { eventSource as eventSource19, event_types as event_types18 } from "../../../../script.js";
 function openRetrievalWindow() {
   closeActive?.();
   const owner = captureRetrievalContext();
@@ -99246,14 +98901,14 @@ function openRetrievalWindow() {
   }, unsubscribeInjection = () => {
   };
   const events = [...new Set([
-    event_types19.CHAT_CHANGED,
-    event_types19.MESSAGE_SENT,
-    event_types19.MESSAGE_RECEIVED,
-    event_types19.MESSAGE_EDITED,
-    event_types19.MESSAGE_UPDATED,
-    event_types19.MESSAGE_DELETED,
-    event_types19.MESSAGE_SWIPED,
-    event_types19.MESSAGE_SWIPE_DELETED,
+    event_types18.CHAT_CHANGED,
+    event_types18.MESSAGE_SENT,
+    event_types18.MESSAGE_RECEIVED,
+    event_types18.MESSAGE_EDITED,
+    event_types18.MESSAGE_UPDATED,
+    event_types18.MESSAGE_DELETED,
+    event_types18.MESSAGE_SWIPED,
+    event_types18.MESSAGE_SWIPE_DELETED,
     TITANIA_TEXT_PATCHED,
     TITANIA_MESSAGE_COMMITTED
   ].filter(Boolean))];
@@ -99488,7 +99143,7 @@ function openRetrievalWindow() {
     unsubscribeMaintenance();
     unsubscribeInjection();
     settingsUi.destroy();
-    for (const name of events) eventSource20.removeListener(name, sourceChanged);
+    for (const name of events) eventSource19.removeListener(name, sourceChanged);
     document.removeEventListener(TOOLBOX_EXTRACTION_CHANGED, sourceChanged);
     document.removeEventListener("keydown", keydown, true);
     latestResult = null;
@@ -99878,7 +99533,7 @@ Embedding\uFF1A${retrievalRecipientLabel(recipients.embedding)}
     renderTaskbar();
     void refreshState();
   });
-  for (const name of events) eventSource20.on(name, sourceChanged);
+  for (const name of events) eventSource19.on(name, sourceChanged);
   document.addEventListener(TOOLBOX_EXTRACTION_CHANGED, sourceChanged);
   document.addEventListener("keydown", keydown, true);
   setBusy(false);
@@ -99970,7 +99625,7 @@ __export(floorNav_exports, {
   jumpToTopFloor: () => jumpToTopFloor,
   refreshFloorNavButton: () => refreshFloorNavButton
 });
-import { eventSource as eventSource21, event_types as event_types20, showMoreMessages as showMoreMessages2 } from "../../../../script.js";
+import { eventSource as eventSource20, event_types as event_types19, showMoreMessages as showMoreMessages2 } from "../../../../script.js";
 import { hideChatMessageRange } from "../../../chats.js";
 function isEnabled4() {
   return getExtData()?.floor_nav?.enabled !== false;
@@ -100105,16 +99760,16 @@ function initFloorNav() {
     void onFloorHideClick(mesid);
   });
   const rerenderEvents = [
-    event_types20.CHAT_CHANGED,
-    event_types20.CHARACTER_MESSAGE_RENDERED,
-    event_types20.USER_MESSAGE_RENDERED,
-    event_types20.MESSAGE_SWIPED,
-    event_types20.MESSAGE_DELETED,
-    event_types20.MORE_MESSAGES_LOADED
+    event_types19.CHAT_CHANGED,
+    event_types19.CHARACTER_MESSAGE_RENDERED,
+    event_types19.USER_MESSAGE_RENDERED,
+    event_types19.MESSAGE_SWIPED,
+    event_types19.MESSAGE_DELETED,
+    event_types19.MORE_MESSAGES_LOADED
   ];
   for (const eventName of rerenderEvents) {
     if (!eventName) continue;
-    eventSource21.on(eventName, () => scheduleRefreshButtons(0));
+    eventSource20.on(eventName, () => scheduleRefreshButtons(0));
   }
   scheduleRefreshButtons(300);
   TitaniaLogger.info("\u697C\u5C42\u5FEB\u6377\u64CD\u4F5C\u5DF2\u521D\u59CB\u5316");
@@ -110198,7 +109853,7 @@ init_storage();
 init_paragraphEditing();
 init_storyMemoryTasks();
 init_paragraphMessageView();
-import { eventSource as eventSource22, event_types as event_types21 } from "../../../../script.js";
+import { eventSource as eventSource21, event_types as event_types20 } from "../../../../script.js";
 var initialized12 = false;
 var enabled = false;
 var active6 = null;
@@ -110402,19 +110057,19 @@ function openEditor2(target) {
     if (session2.saving) return;
     observer3.disconnect();
     disposeTask();
-    for (const [event, listener] of listeners10) eventSource22.removeListener(event, listener);
+    for (const [event, listener] of listeners10) eventSource21.removeListener(event, listener);
     unmount();
     if (active6 === session2) active6 = null;
     if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
   };
   const listeners10 = [];
-  for (const event of [event_types21.CHAT_CHANGED, event_types21.MESSAGE_SWIPED, event_types21.MESSAGE_DELETED, event_types21.MESSAGE_SWIPE_DELETED, event_types21.GENERATION_STARTED]) {
+  for (const event of [event_types20.CHAT_CHANGED, event_types20.MESSAGE_SWIPED, event_types20.MESSAGE_DELETED, event_types20.MESSAGE_SWIPE_DELETED, event_types20.GENERATION_STARTED]) {
     if (!event) continue;
     const listener = (...args) => {
-      if (event === event_types21.GENERATION_STARTED && args[2]) return;
+      if (event === event_types20.GENERATION_STARTED && args[2]) return;
       refresh();
     };
-    eventSource22.on(event, listener);
+    eventSource21.on(event, listener);
     listeners10.push([event, listener]);
   }
   const setDeleting = (value) => {
@@ -110604,14 +110259,14 @@ function initParagraphEditor() {
   window.addEventListener("blur", resetTaps);
   document.addEventListener("visibilitychange", resetTaps);
   for (const event of new Set([
-    event_types21.CHAT_CHANGED,
-    event_types21.MESSAGE_SWIPED,
-    event_types21.MESSAGE_DELETED,
-    event_types21.MESSAGE_UPDATED,
-    event_types21.MESSAGE_EDITED,
-    event_types21.MESSAGE_SWIPE_DELETED
+    event_types20.CHAT_CHANGED,
+    event_types20.MESSAGE_SWIPED,
+    event_types20.MESSAGE_DELETED,
+    event_types20.MESSAGE_UPDATED,
+    event_types20.MESSAGE_EDITED,
+    event_types20.MESSAGE_SWIPE_DELETED
   ].filter(Boolean))) {
-    eventSource22.on(event, () => {
+    eventSource21.on(event, () => {
       resetTaps();
       claimed = null;
     });
@@ -110620,10 +110275,195 @@ function initParagraphEditor() {
 
 // src/ui/chatInjectButton.js
 init_state();
-init_chatInjector();
+import { eventSource as eventSource23, event_types as event_types22 } from "../../../../script.js";
+
+// src/core/chatInjector.js
+import {
+  chat,
+  chat_metadata as chat_metadata2,
+  addOneMessage,
+  saveChatConditional as saveChatConditional3,
+  reloadCurrentChat,
+  eventSource as eventSource22,
+  event_types as event_types21,
+  system_avatar
+} from "../../../../script.js";
+import { system_message_types } from "../../../system-messages.js";
+import { getMessageTimeStamp } from "../../../RossAscends-mods.js";
+
+// src/utils/chatTagWhitelist.js
+function extractTextByWhitelist(rawHtml, whitelist = []) {
+  const src = String(rawHtml || "");
+  if (!src.trim()) return "";
+  if (Array.isArray(whitelist) && whitelist.length > 0) {
+    const extracted = [];
+    for (const tag of whitelist) {
+      const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi");
+      let match;
+      while ((match = regex.exec(src)) !== null) {
+        const inner = String(match[1] || "").trim();
+        if (inner) extracted.push(inner);
+      }
+    }
+    if (extracted.length > 0) {
+      return extracted.join("\n").replace(/<[^>]*>?/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+    }
+  }
+  return src.replace(/<[^>]*>?/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+// src/core/chatInjector.js
+init_storage();
+init_logger();
+var INJECT_MARKER_KEY = "titania_theater";
+function getChatInjectConfig() {
+  const data = getExtData();
+  const cfg = data?.chat_inject && typeof data.chat_inject === "object" ? data.chat_inject : {};
+  return {
+    enabled: cfg.enabled !== false,
+    visibleToAI: cfg.visible_to_ai !== false,
+    speakerName: String(cfg.speaker_name || "").trim() || "\u56DE\u58F0\u5C0F\u5267\u573A"
+  };
+}
+function isInjectedTheaterMessage(message) {
+  return Boolean(message?.extra?.[INJECT_MARKER_KEY]);
+}
+function normalizeTheaterHtmlForChat(html) {
+  let out = String(html || "");
+  if (!out.trim()) return "";
+  out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  out = out.replace(/<script\b[^>]*\/?>/gi, "");
+  out = out.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "");
+  out = out.replace(/<\/?(?:html|head|body)\b[^>]*>/gi, "");
+  out = out.replace(/<(?:link|meta|base|title)\b[^>]*>/gi, "");
+  out = out.replace(/<\/title\s*>/gi, "");
+  out = out.replace(/<style\b[^>]*>/gi, "<style>");
+  const openCount = (out.match(/<style>/gi) || []).length;
+  const closeCount = (out.match(/<\/style>/gi) || []).length;
+  if (openCount > closeCount) {
+    out += "</style>".repeat(openCount - closeCount);
+  }
+  return out.trim();
+}
+var HTML_ENTITIES = {
+  "&nbsp;": " ",
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&apos;": "'",
+  "&hellip;": "\u2026",
+  "&mdash;": "\u2014",
+  "&ndash;": "\u2013",
+  "&ldquo;": "\u201C",
+  "&rdquo;": "\u201D",
+  "&lsquo;": "\u2018",
+  "&rsquo;": "\u2019"
+};
+function decodeHtmlEntities(text10) {
+  let out = String(text10 || "");
+  for (const [entity, char] of Object.entries(HTML_ENTITIES)) {
+    out = out.replace(new RegExp(entity, "gi"), char);
+  }
+  out = out.replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)));
+  out = out.replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)));
+  return out;
+}
+function buildPromptTextFromTheater(html) {
+  let text10 = String(html || "");
+  if (!text10.trim()) return "";
+  text10 = text10.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "\n");
+  text10 = text10.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "\n");
+  text10 = text10.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "\n");
+  text10 = text10.replace(/<br\s*\/?>/gi, "\n");
+  text10 = text10.replace(/<\/(?:p|div|section|article|header|footer|blockquote|li|tr|h[1-6]|figcaption|pre)\s*>/gi, "\n");
+  text10 = text10.replace(/<hr\s*\/?>/gi, "\n");
+  text10 = text10.replace(/<\/(?:td|th)\s*>/gi, " ");
+  text10 = extractTextByWhitelist(text10, []);
+  text10 = decodeHtmlEntities(text10);
+  return text10.split("\n").map((line) => line.replace(/[ \t ]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+async function injectTheaterToChat(options2 = {}) {
+  const cfg = getChatInjectConfig();
+  const rawContent = String(options2.content || "");
+  const displayHtml = normalizeTheaterHtmlForChat(rawContent);
+  const promptText = buildPromptTextFromTheater(rawContent);
+  if (!displayHtml && !promptText) {
+    if (window.toastr) toastr.warning("\u5C0F\u5267\u573A\u5185\u5BB9\u4E3A\u7A7A\uFF0C\u65E0\u6CD5\u6CE8\u5165", "Titania Echo");
+    return null;
+  }
+  if (!Array.isArray(chat)) {
+    TitaniaLogger.error("\u6CE8\u5165\u5931\u8D25\uFF1AST \u804A\u5929\u6570\u7EC4\u4E0D\u53EF\u7528");
+    if (window.toastr) toastr.error("\u5F53\u524D\u6CA1\u6709\u6253\u5F00\u7684\u804A\u5929\uFF0C\u65E0\u6CD5\u6CE8\u5165", "Titania Echo");
+    return null;
+  }
+  const visibleToAI = options2.visibleToAI === void 0 ? cfg.visibleToAI : options2.visibleToAI === true;
+  const scriptName = String(options2.scriptName || "").trim() || "\u573A\u666F";
+  const message = {
+    name: cfg.speakerName,
+    is_user: false,
+    // is_system 为 true 时不进提示词。ST 气泡上的眼睛图标（chats.js:2115）之后可随时翻转。
+    is_system: !visibleToAI,
+    send_date: getMessageTimeStamp(),
+    // mes 是发给模型的内容，display_text 才是界面显示的内容（script.js:2377）
+    mes: promptText,
+    force_avatar: system_avatar,
+    extra: {
+      // narrator 类型：对 Chat Completion 映射成 role:'system'（openai.js:528），
+      // 文本补全时不加名字前缀（script.js:5444）
+      type: system_message_types.NARRATOR,
+      display_text: displayHtml,
+      api: "manual",
+      model: "titania-theater",
+      [INJECT_MARKER_KEY]: {
+        generationId: String(options2.generationId || ""),
+        scriptId: String(options2.scriptId || ""),
+        scriptName,
+        injectedAt: Date.now()
+      }
+    }
+  };
+  const baseIndex = Number(options2.insertAfterIndex);
+  const insertAt = Number.isFinite(baseIndex) ? baseIndex + 1 : chat.length;
+  const clamped = Math.max(0, Math.min(insertAt, chat.length));
+  const appended = clamped >= chat.length;
+  chat_metadata2["tainted"] = true;
+  try {
+    if (appended) {
+      chat.push(message);
+      const messageId = chat.length - 1;
+      await eventSource22.emit(event_types21.MESSAGE_SENT, messageId);
+      addOneMessage(message);
+      await eventSource22.emit(event_types21.USER_MESSAGE_RENDERED, messageId);
+      await saveChatConditional3();
+      TitaniaLogger.info("\u5C0F\u5267\u573A\u5DF2\u8FFD\u52A0\u5230\u804A\u5929\u672B\u5C3E", { messageId, scriptName, visibleToAI });
+      return { messageId, appended: true };
+    }
+    chat.splice(clamped, 0, message);
+    await saveChatConditional3();
+    await eventSource22.emit(event_types21.MESSAGE_SENT, clamped);
+    await reloadCurrentChat();
+    await eventSource22.emit(event_types21.USER_MESSAGE_RENDERED, clamped);
+    scrollToMessage(clamped);
+    TitaniaLogger.info("\u5C0F\u5267\u573A\u5DF2\u63D2\u5165\u804A\u5929", { messageId: clamped, scriptName, visibleToAI });
+    return { messageId: clamped, appended: false };
+  } catch (e) {
+    TitaniaLogger.error("\u5C0F\u5267\u573A\u6CE8\u5165\u804A\u5929\u5931\u8D25", e, { insertAt: clamped, scriptName });
+    if (window.toastr) toastr.error("\u6CE8\u5165\u5931\u8D25\uFF1A" + (e?.message || String(e)), "Titania Echo");
+    return null;
+  }
+}
+function scrollToMessage(messageId) {
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`#chat .mes[mesid="${messageId}"]`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+}
+
+// src/ui/chatInjectButton.js
 init_logger();
 init_studioTheme();
-import { eventSource as eventSource23, event_types as event_types22 } from "../../../../script.js";
 var BTN_CLASS2 = "titania-inject-btn";
 var OVERLAY_ID2 = "t-chat-inject-overlay";
 var listenersBound5 = false;
@@ -110829,9 +110669,8 @@ function initChatInjectButton() {
 
 // src/ui/readerEntryButton.js
 init_storage();
-init_chatInjector();
-init_logger();
 import { eventSource as eventSource24, event_types as event_types23 } from "../../../../script.js";
+init_logger();
 var BTN_CLASS3 = "titania-reader-btn";
 var listenersBound6 = false;
 var refreshQueued4 = false;
@@ -111120,7 +110959,6 @@ init_tts();
 init_storyMemoryNotifications();
 init_retrievalFeedback();
 init_floorNav();
-init_chatInjector();
 init_illustrationPortability();
 init_illustrationData();
 init_illustrationStore();
