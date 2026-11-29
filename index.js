@@ -1771,22 +1771,6 @@ function availableIllustrationOrientation(composition, value) {
   const orientation = readIllustrationOrientation(value);
   return composition?.available && composition.schemes.some((scheme) => scheme.orientation === orientation) ? orientation : void 0;
 }
-function appendIllustrationCompositionMessages(messages2, composition, size) {
-  if (!composition?.available) return messages2;
-  const orientation = availableIllustrationOrientation(composition, size);
-  const schemes = composition.schemes.map((scheme) => `${scheme.orientation}\uFF08${scheme.label}\uFF0C${scheme.width}\xD7${scheme.height}\uFF09`).join("\u3001");
-  return [...messages2, {
-    role: "system",
-    content: `<illustration_auto_composition>
-${composition.instruction}
-
-\u672C\u6B21\u53EF\u7528\u6784\u56FE\u65B9\u6848\uFF1A${schemes}\u3002\u53EA\u80FD\u4ECE\u8FD9\u4E9B\u65B9\u5411\u4E2D\u9009\u62E9\uFF0C\u4E0D\u8F93\u51FA\u5C3A\u5BF8\u5B57\u6BB5\u3002
-${orientation ? `\u7528\u6237\u5DF2\u901A\u8FC7\u753B\u5E45\u63A7\u4EF6\u6307\u5B9A ${orientation}\uFF0C\u672C\u6B21\u5FC5\u987B\u91C7\u7528\u8BE5\u65B9\u5411\uFF0C\u63D0\u793A\u8BCD\u4E2D\u7684\u955C\u5934\u3001\u4EBA\u7269\u59FF\u6001\u548C\u7A7A\u95F4\u5B89\u6392\u4E5F\u5E94\u4E0E\u5B83\u4E00\u81F4\u3002` : "\u7ED3\u5408\u672C\u6B21\u6B63\u6587\u3001\u4EBA\u7269\u5173\u7CFB\u548C\u989D\u5916\u8981\u6C42\u9009\u62E9\u5408\u9002\u65B9\u5411\uFF0C\u4E0D\u56FA\u5B9A\u504F\u5411\u6A2A\u56FE\u6216\u7AD6\u56FE\u3002"}
-
-\u672C\u6B21\u5355\u56FE\u8F93\u51FA\u5951\u7EA6\u8865\u5145\uFF1A\u4FDD\u7559\u65E2\u6709 JSON \u8F93\u51FA\u5B57\u6BB5\uFF0C\u5728\u540C\u4E00\u5BF9\u8C61\u7684\u9876\u5C42\u589E\u52A0 orientation\uFF1B\u503C\u53EA\u80FD\u4E3A\u53EF\u7528\u65B9\u6848\u4E2D\u7684 portrait\u3001landscape \u6216 square\u3002\u6B64\u524D\u201C\u53EA\u8F93\u51FA\u4E09\u4E2A\u5B57\u6BB5\u201D\u7684\u7EA6\u675F\u5728\u672C\u6B21\u5141\u8BB8\u589E\u52A0\u8FD9\u4E00\u4E2A\u5B57\u6BB5\uFF0C\u4E0D\u589E\u52A0\u5176\u4ED6\u5B57\u6BB5\u6216\u89E3\u91CA\u6587\u5B57\u3002\u6B64\u8865\u5145\u4EC5\u7528\u4E8E\u5F53\u524D\u8BF7\u6C42\uFF0C\u4E0D\u6539\u53D8 Tag \u2192 \u6362\u884C \u2192 NL \u7ED3\u6784\u3002\u6CA1\u6709\u5408\u9002\u753B\u9762\u65F6\u4ECD\u6309\u539F\u7EA6\u5B9A\u8FD4\u56DE NO_SCENE\uFF0C\u4E0D\u5F3A\u884C\u51D1\u56FE\u3002
-</illustration_auto_composition>`
-  }];
-}
 function illustrationCompositionFallback(composition, size, previousOrientation) {
   const manual = readIllustrationOrientation(size);
   const previous = readIllustrationOrientation(previousOrientation);
@@ -3007,6 +2991,10 @@ function normalizeImagingSettings(value = {}) {
   if (!["portrait", "landscape", "square"].includes(orientation)) throw new Error("\u753B\u5E45\u65B9\u5411\u65E0\u6548\u3002");
   return { count: count4, mode, aspectPolicy, orientation };
 }
+function defaultImagingSettings(data) {
+  const count4 = data?.[IMAGING_LAST_FRAME_COUNT_KEY];
+  return normalizeImagingSettings({ count: isValidImagingFrameCount(count4) ? count4 : void 0, aspectPolicy: "auto" });
+}
 function createImagingSource(value) {
   const source2 = createStoryboardSource(value);
   const parts = source2.parts.map((part, index2) => {
@@ -3283,7 +3271,7 @@ function imageAnchor(frame, image, source2) {
   const position = frame?.legacyAnchors?.[image?.id];
   return Number.isSafeInteger(position) && position >= 0 && position < source2.units.length ? position : -1;
 }
-var IMAGING_WORKSPACE_VERSION, IMAGING_MAX_FRAMES, MAX_ARCHIVES, text, validId3, number;
+var IMAGING_WORKSPACE_VERSION, IMAGING_MAX_FRAMES, IMAGING_LAST_FRAME_COUNT_KEY, MAX_ARCHIVES, text, validId3, number;
 var init_imagingData = __esm({
   "src/core/imagingData.js"() {
     init_storyboardSource();
@@ -3293,6 +3281,7 @@ var init_imagingData = __esm({
     init_storyboardData();
     IMAGING_WORKSPACE_VERSION = 1;
     IMAGING_MAX_FRAMES = ILLUSTRATION_MAX_MANUAL_SELECTIONS;
+    IMAGING_LAST_FRAME_COUNT_KEY = "imaging_last_frame_count";
     MAX_ARCHIVES = 24;
     text = (value, max = 2e3) => typeof value === "string" ? value.trim().slice(0, max) : "";
     validId3 = (value) => typeof value === "string" && /^[a-zA-Z0-9-]{1,120}$/.test(value);
@@ -3511,6 +3500,7 @@ async function saveGeneratedImagingFrame(sceneId, value, frameId, pending5, expe
   if (proposal.frames.some((item2) => item2.id === value.activeId)) proposal.activeId = value.activeId;
   frame.candidateIds = [.../* @__PURE__ */ new Set([...frame.candidateIds || [], ...saved.map((image) => image.id)])];
   frame.focusedId = saved[0].id;
+  if (pending5.autoAdopt === true && !frame.adoptedId) frame.adoptedId = saved[0].id;
   frame.attemptIds = [.../* @__PURE__ */ new Set([...frame.attemptIds || [], pending5.attemptId])];
   frame.attemptedAt = pending5.createdAt;
   frame.status = "generated";
@@ -3518,6 +3508,7 @@ async function saveGeneratedImagingFrame(sceneId, value, frameId, pending5, expe
   let workspace;
   const record = await mutateScene(sceneId, (current3) => {
     workspace = writeImagingWorkspace(current3, proposal, expectedToken, sceneId, saved);
+    if (pending5.autoAdopt === true && !current3.selectedId) current3.selectedId = frame.adoptedId;
   }, "\u56FE\u7247\u5DF2\u751F\u6210\uFF0C\u4F46\u751F\u56FE\u65B9\u6848\u4FDD\u5B58\u5931\u8D25\u3002\u56FE\u7247\u4ECD\u4FDD\u7559\uFF0C\u8BF7\u70B9\u51FB\u91CD\u8BD5\u4FDD\u5B58\uFF0C\u4E0D\u8981\u91CD\u65B0\u751F\u56FE\u3002");
   return { record, workspace: structuredClone(workspace), token: illustrationRecordToken(sceneId, record) };
 }
@@ -3568,13 +3559,6 @@ async function uploadGeneratedImages(pending5) {
     }));
   }
   return saved;
-}
-async function saveGeneratedIllustrations(sceneId, pending5, options2 = {}) {
-  const saved = await uploadGeneratedImages(pending5);
-  return mutateScene(sceneId, (record) => {
-    appendSavedImages(record, saved);
-    if (options2.select !== false) record.selectedId = saved[0].id;
-  });
 }
 function selectSceneIllustration(sceneId, imageId, savedImage = null) {
   if (savedImage && isRetiredIllustrationPath(savedImage.filePath)) return Promise.reject(illustrationError("\u8FD9\u5F20\u56FE\u7247\u5DF2\u4ECE\u56FE\u5E93\u79FB\u9664\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u6536\u85CF\u6216\u4F5C\u54C1\u3002", "VERSION_CONFLICT"));
@@ -4772,18 +4756,6 @@ var init_presetScriptExtraction = __esm({
 
 // src/core/stVariables.js
 import { getVariableMacros } from "../../../variables.js";
-function applyVariableMacros(text10) {
-  const source2 = String(text10 ?? "");
-  if (!source2.includes("{{")) return source2;
-  try {
-    let out = source2;
-    for (const macro of getVariableMacros()) out = out.replace(macro.regex, macro.replace);
-    return out;
-  } catch (e) {
-    console.warn("Titania: \u53D8\u91CF\u5B8F\u6C42\u503C\u5931\u8D25\uFF0C\u4FDD\u7559\u539F\u6587", e);
-    return source2;
-  }
-}
 function withIsolatedVariableMacros(build) {
   let restore = null;
   try {
@@ -6662,31 +6634,6 @@ function resolveActivePreset(data, mode = "illustration", selectionMode = "auto"
     entries: [...entries, ...getVisualAppendEntries(data, mode, selectionMode)]
   };
 }
-function formatPreviousScenes(previousScenes) {
-  const list = Array.isArray(previousScenes) ? previousScenes : [];
-  const lines = list.map((item2) => {
-    if (typeof item2 === "string") return item2.trim();
-    return String(item2?.summary || item2?.sourceExcerpt || item2?.positivePrompt || "").trim();
-  }).filter(Boolean);
-  return lines.map((line, index2) => `${index2 + 1}. ${line}`).join("\n");
-}
-function blockValue(heading, value) {
-  const text10 = String(value ?? "").trim();
-  return text10 ? `\u3010${heading}\u3011
-${text10}` : "";
-}
-function placeholderValues(request) {
-  const manual = request?.selectionMode === "manual";
-  return {
-    theater_text: manual ? blockValue("\u7528\u6237\u9501\u5B9A\u539F\u6587\uFF08\u53EA\u80FD\u753B\u6B64\u8303\u56F4\uFF09", request?.theaterText) : String(request?.theaterText ?? "").trim(),
-    participants: blockValue("\u4EBA\u7269\u8D44\u6599", request?.participants),
-    special_request: [
-      blockValue(manual ? "\u7528\u6237\u6307\u5B9A\u7684\u753B\u9762\u8981\u6C42" : "\u672C\u6B21\u989D\u5916\u8981\u6C42", request?.specialRequest),
-      manual ? blockValue("\u7406\u89E3\u4E0A\u4E0B\u6587\uFF08\u4E0D\u662F\u5019\u9009\u753B\u9762\uFF09", request?.selectionContext) : ""
-    ].filter(Boolean).join("\n\n"),
-    previous_scenes: manual ? "" : blockValue("\u5DF2\u7ECF\u9009\u8FC7\u7684\u753B\u9762\uFF0C\u8BF7\u6362\u4E00\u4E2A\u4E0D\u540C\u7684\u77AC\u95F4", formatPreviousScenes(request?.previousScenes))
-  };
-}
 function renderEntryContent(template, values, runMacros) {
   const authored = String(template ?? "");
   const source2 = typeof runMacros === "function" ? String(runMacros(authored) ?? "") : authored;
@@ -6719,20 +6666,6 @@ function validatePresetForSelection(preset) {
     };
   }
   return { ok: true };
-}
-function buildIllustrationMessages(request, data, runMacros) {
-  const preset = resolveActivePreset(data, "illustration", request?.selectionMode === "manual" ? "manual" : "auto");
-  if (!preset) {
-    throw Object.assign(
-      new Error("\u6CA1\u6709\u53EF\u7528\u7684\u9152\u9986\u9884\u8BBE\u3002\u8BF7\u5728\u573A\u666F\u914D\u56FE\u8BBE\u7F6E\u9009\u62E9\u6216\u5BFC\u5165\u5C0F\u5267\u573A\u5171\u7528\u7684\u9152\u9986\u9884\u8BBE\u3002"),
-      { code: "NO_PRESET" }
-    );
-  }
-  const check5 = validatePresetForSelection(preset);
-  if (!check5.ok) {
-    throw Object.assign(new Error(check5.reason), { code: check5.code });
-  }
-  return buildVisualPresetMessages(preset, placeholderValues(request), runMacros);
 }
 function buildVisualPresetMessages(preset, values, runMacros) {
   const entries = preset.entries.filter((entry) => entry.enabled !== false).map((entry) => ({
@@ -7908,7 +7841,7 @@ var init_yuzuki = __esm({
       readyEvents: ["yuzuki-phone:image-api-ready"],
       autoConsent: {
         key: "yuzuki_authorized",
-        message: `\u5141\u8BB8\u4F7F\u7528\u67DA\u6708\u5C0F\u624B\u673A\u81EA\u52A8\u914D\u56FE\u5417\uFF1F\u6BCF\u6B21\u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u5B8C\u6210\u540E\uFF0C\u4F1A\u4F7F\u7528\u5C0F\u624B\u673A\u5F53\u524D\u914D\u7F6E\u7684\u670D\u52A1\u751F\u6210\u56FE\u7247\uFF0C\u53EF\u80FD\u4EA7\u751F\u8D39\u7528\uFF0C\u4E14\u4E0D\u4F1A\u9010\u5F20\u5F39\u51FA\u8D39\u7528\u786E\u8BA4\u3002${COST_NOTICE}`
+        message: `\u5141\u8BB8\u4F7F\u7528\u67DA\u6708\u5C0F\u624B\u673A\u81EA\u52A8\u914D\u56FE\u5417\uFF1F\u6BCF\u6B21\u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u5B8C\u6210\u540E\uFF0C\u4F1A\u6309\u56DE\u58F0\u6620\u50CF\u8BBE\u7F6E\u7684\u753B\u9762\u6570\u91CF\u9010\u5E45\u751F\u56FE\u3002\u4F7F\u7528\u5C0F\u624B\u673A\u5F53\u524D\u914D\u7F6E\u7684\u670D\u52A1\uFF0C\u53EF\u80FD\u4EA7\u751F\u8D39\u7528\uFF0C\u4E14\u4E0D\u4F1A\u9010\u5F20\u5F39\u51FA\u8D39\u7528\u786E\u8BA4\u3002${COST_NOTICE}`
       },
       probe: probe5,
       watchTask,
@@ -28797,185 +28730,185 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 /* === 04-features/story-character-atlas.css === */
-/* \u4EBA\u7269\u56FE\u9274\uFF1A\u590D\u7528\u6545\u4E8B\u8BB0\u5FC6\u8272\u677F\uFF0C\u5361\u7247\u4E0E\u679D\u5E72\u4ECE\u4E3B\u89D2\u5411\u5916\u751F\u957F\u3002 */
-.t-atlas-view { min-width: 0; color: var(--t-memory-text); padding-bottom: 16px; }
-.t-atlas-view svg { width: 18px; height: 18px; flex: 0 0 auto; display: block; }
-.t-atlas-view h2, .t-atlas-view h3, .t-atlas-view h4 { margin: 0; color: var(--t-memory-text); }
-.t-atlas-view h2 { font: 500 1.7em/1.4 var(--t-memory-serif); overflow-wrap: anywhere; }
-.t-atlas-view h3 { font: 500 1.2em/1.5 var(--t-memory-serif); }
-.t-atlas-view h4 { font: 500 .87em/1.6 var(--t-font-global); }
-.t-atlas-view p { line-height: 1.8; overflow-wrap: anywhere; }
-.t-atlas-view .t-memory-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; white-space: normal; }
-.t-atlas-view :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--t-memory-gold); outline-offset: 3px; }
-.t-atlas-heading, .t-atlas-relations-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-.t-atlas-heading p, .t-atlas-relations-heading p { margin: 6px 0 0; color: var(--t-memory-muted); font-size: .82em; }
-.t-atlas-tree { border: 1px solid var(--t-memory-border); border-radius: 15px; overflow: hidden; background: var(--t-memory-surface); }
-.t-atlas-path { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 12px 18px 0; color: var(--t-memory-muted); font-size: .8em; }
-.t-atlas-path .t-memory-action { border: 0; padding-inline: 8px; background: transparent; color: var(--t-memory-gold); }
-.t-atlas-path > svg { width: 12px; height: 12px; }
-.t-atlas-person-card { width: 100%; min-width: 0; border: 1px solid var(--t-memory-border); border-radius: 7px 7px 11px 11px; overflow: hidden; background: var(--t-memory-raised); }
-.t-atlas-person-card.is-root { border-color: var(--t-memory-gold); box-shadow: 0 0 0 4px var(--t-memory-gold-soft); }
-.t-atlas-card-link { display: block; width: 100%; min-width: 0; padding: 0; background: transparent; border: 0; font: inherit; color: inherit; cursor: pointer; }
-.t-atlas-card-link:hover { background: var(--t-memory-gold-soft); }
-.t-atlas-card-portrait { position: relative; height: 100px; background: var(--t-memory-shell); overflow: hidden; }
-.t-atlas-card-portrait img, .t-atlas-mini-portrait img, .t-atlas-dossier-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
-.t-atlas-rank { position: absolute; top: 7px; left: 7px; border: 1px solid var(--t-memory-border); border-radius: 3px; background: var(--t-memory-shell); color: var(--t-memory-gold); font-size: 10px; padding: 2px 5px; }
-.t-atlas-placeholder { display: grid; place-items: center; position: relative; isolation: isolate; width: 100%; height: 100%; color: var(--t-memory-gold); background: var(--t-memory-gold-soft); }
-.t-atlas-placeholder::before { content: ""; width: 62px; height: 62px; border: 1px solid var(--t-memory-border); border-radius: 50%; position: absolute; z-index: -1; }
-.t-atlas-placeholder::after { content: ""; width: 44px; height: 44px; border: 1px solid var(--t-memory-border); transform: rotate(45deg); position: absolute; z-index: -1; }
-.t-atlas-placeholder > span { font: 400 32px/1 var(--t-memory-serif); }
-.t-atlas-card-copy { text-align: center; padding: 10px 8px 12px; }
-.t-atlas-card-copy h3 { font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
-.t-atlas-card-copy p { margin: 5px 0 0; font-size: 11px; line-height: 1.6; color: var(--t-memory-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.t-atlas-branch { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 44px; padding: 8px 6px; border: 0; border-top: 1px solid var(--t-memory-line); background: var(--t-memory-gold-soft); color: var(--t-memory-gold); font: inherit; font-size: 12px; cursor: pointer; }
-.t-atlas-branch > span { color: var(--t-memory-muted); font-size: 10px; }
-.t-atlas-branch > svg { width: 12px; height: 12px; }
-.t-atlas-branch.is-empty { color: var(--t-memory-faint); background: transparent; cursor: default; font-size: 11px; }
-.t-atlas-mobile { display: none; width: min(100%, 580px); padding: 22px 18px 0; margin-inline: auto; }
-.t-atlas-root { display: flex; align-items: center; flex-direction: column; position: relative; }
-.t-atlas-root > .t-atlas-person-card { width: min(160px, 100%); }
-.t-atlas-root-cards { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(350px, 100%); }
-.t-atlas-root-cards > .t-atlas-person-card, .t-atlas-radial-roots > .t-atlas-person-card { position: relative; display: flex; flex-direction: column; align-self: stretch; z-index: 1; }
-.t-atlas-root-cards .t-atlas-card-link, .t-atlas-radial-roots .t-atlas-card-link { flex: 1; }
-.t-atlas-root.has-root-relation .t-atlas-root-cards::before { content: ""; position: absolute; top: 58px; left: 25%; right: 25%; height: 1px; background: var(--t-memory-gold); opacity: .55; }
-.t-atlas-root .t-atlas-card-portrait { height: 115px; }
-.t-atlas-root > p { color: var(--t-memory-faint); margin: 11px 0 0; font-size: 11px; background: var(--t-memory-surface); position: relative; z-index: 1; }
-.t-atlas-root > .t-atlas-root-relation { color: var(--t-memory-gold); text-align: center; margin-top: 10px; }
-.t-atlas-root::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 30px; background: var(--t-memory-gold); opacity: .5; }
-.t-atlas-root.has-no-children::after { display: none; }
-.t-atlas-tree-rows { display: grid; gap: 30px; max-width: 440px; margin: 30px auto 0; }
-.t-atlas-tree-row { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.t-atlas-tree-row:not(:last-child)::after { content: ""; position: absolute; left: 50%; top: 0; bottom: -30px; width: 1px; background: var(--t-memory-border); }
-.t-atlas-node { position: relative; min-width: 0; }
-.t-atlas-node::before { content: ""; position: absolute; left: 50%; right: -9px; top: 0; height: 29px; border-top: 1px solid var(--t-memory-gold); border-left: 1px solid var(--t-memory-gold); border-top-left-radius: 8px; opacity: .5; }
-.t-atlas-node:nth-child(even)::before { left: -9px; right: 50%; border-left: 0; border-right: 1px solid var(--t-memory-gold); border-top-left-radius: 0; border-top-right-radius: 8px; }
-.t-atlas-tree-row.is-single { grid-template-columns: minmax(0, 170px); justify-content: center; }
-.t-atlas-tree-row.is-single .t-atlas-node::before { left: 50%; right: auto; border-top: 0; border-radius: 0; }
-.t-atlas-edge { position: relative; z-index: 1; display: flex; justify-content: center; min-height: 29px; color: var(--t-memory-muted); font-size: 11px; }
-.t-atlas-edge > span { align-self: start; background: var(--t-memory-surface); padding: 0 6px 4px; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
-.t-atlas-tree.is-focused .t-atlas-mobile { display: block; }
-.t-atlas-tree.is-focused .t-atlas-desktop { display: none; }
-.t-atlas-desktop { overflow-x: auto; scrollbar-width: thin; }
-.t-atlas-canvas { position: relative; width: max(100%, 960px); height: 640px; }
-.t-atlas-canvas.is-dual { height: 800px; }
-.t-atlas-canvas.is-dual.is-compact { height: 320px; }
-.t-atlas-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.t-atlas-view .t-atlas-lines { width: 100%; height: 100%; }
-.t-atlas-lines path { fill: none; stroke: var(--t-memory-gold); stroke-width: 1px; opacity: .55; }
-.t-atlas-radial-card { position: absolute; width: 132px; transform: translate(-50%, -50%); }
-.t-atlas-radial-card.is-center { width: 156px; }
-.t-atlas-radial-card.is-center .t-atlas-card-portrait { height: 122px; }
-/* \u53CC\u6839\u7684\u5217\u4E2D\u5FC3\u5BF9\u5E94 SVG \u7684 x=393 / 567\uFF0C\u5BBD\u5EA6\u548C\u95F4\u8DDD\u4E00\u8D77\u6309\u753B\u5E03\u7F29\u653E\u3002 */
-.t-atlas-radial-roots { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 34.375%; gap: 5.454545%; }
-.t-atlas-radial-roots .t-atlas-card-portrait { height: 122px; }
-.t-atlas-radial-label { display: block; text-align: center; font-size: 11px; line-height: 1.6; color: var(--t-memory-gold); margin-bottom: 5px; overflow-wrap: anywhere; }
-.t-atlas-desktop > .t-atlas-root-relation { margin: 12px 20px; text-align: center; color: var(--t-memory-gold); font-size: 11px; }
-.t-atlas-pages { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 10px; color: var(--t-memory-muted); font-size: .8em; }
-.t-atlas-tree-note { text-align: center; margin: 0; padding: 20px 18px; color: var(--t-memory-faint); font-size: .77em; }
-.t-atlas-dossier-top { position: sticky; top: -30px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -5px 0 15px; padding: 10px 0; background: var(--t-memory-shell); border-bottom: 1px solid var(--t-memory-line); }
-.t-atlas-identity { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 22px; padding: 20px 0 24px; align-items: center; }
-.t-atlas-dossier-portrait { height: 170px; border: 1px solid var(--t-memory-border); border-radius: 7px; overflow: hidden; }
-.t-atlas-identity-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.t-atlas-identity-rank { padding: 3px 7px; border: 1px solid var(--t-memory-border); color: var(--t-memory-gold); font-size: 11px; border-radius: 3px; }
-.t-atlas-center-label { color: var(--t-memory-faint); font-size: 11px; }
-.t-atlas-identity dl { display: grid; gap: 7px; margin: 14px 0 0; font-size: .82em; line-height: 1.65; }
-.t-atlas-identity dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 8px; }
-.t-atlas-identity dt { color: var(--t-memory-faint); }
-.t-atlas-identity dd { margin: 0; overflow-wrap: anywhere; }
-.t-atlas-identity p { margin: 12px 0 0; font-size: .74em; color: var(--t-memory-muted); }
-.t-atlas-management { border-block: 1px solid var(--t-memory-line); margin-bottom: 26px; padding: 8px 0; }
-.t-atlas-management > summary { min-height: 44px; display: flex; align-items: center; color: var(--t-memory-gold); font-size: .85em; cursor: pointer; }
-.t-atlas-management > p { margin-block: 8px; font-size: .8em; color: var(--t-memory-muted); }
-.t-atlas-management .t-memory-field { max-width: 320px; margin-block: 12px; }
-.t-atlas-fixed-rank { justify-self: start; padding: 3px 9px; border: 1px solid var(--t-memory-border); border-radius: 999px; background: var(--t-memory-gold-soft); color: var(--t-memory-gold); }
-.t-atlas-lightweight-note { margin: 0 0 6px; font-size: .85em; }
-.t-atlas-relationship { border: 1px solid var(--t-memory-border); border-radius: 12px; overflow: hidden; background: var(--t-memory-surface); margin: 0 0 18px; }
-.t-atlas-relationship > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px; border-bottom: 1px solid var(--t-memory-line); }
-.t-atlas-other { display: inline-flex; align-items: center; gap: 12px; text-align: left; border: 0; background: transparent; color: var(--t-memory-text); padding: 0; cursor: pointer; font: inherit; }
-.t-atlas-other strong { display: block; font: 500 1.2em/1.5 var(--t-memory-serif); }
-.t-atlas-other small { display: block; font-size: .7em; color: var(--t-memory-faint); margin-top: 3px; }
-.t-atlas-mini-portrait { display: block; width: 44px; height: 54px; overflow: hidden; border: 1px solid var(--t-memory-border); border-radius: 4px; }
-.t-atlas-mini-portrait .t-atlas-placeholder > span { font-size: 21px; }
-.t-atlas-objective { max-width: 70ch; }
-.t-atlas-objective > small { color: var(--t-memory-faint); font-size: .7em; }
-.t-atlas-objective > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-.t-atlas-objective strong { color: var(--t-memory-gold); font-weight: 500; font-size: .83em; line-height: 1.7; overflow-wrap: anywhere; }
-.t-atlas-objective p { font-size: .8em; color: var(--t-memory-faint); margin-block: 5px 0; }
-.t-atlas-objective .t-memory-action { font-size: 11px; min-height: 44px; padding-inline: 8px; }
-.t-atlas-attitudes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.t-atlas-attitude { padding: 20px; }
-.t-atlas-attitude + .t-atlas-attitude { border-left: 1px solid var(--t-memory-line); }
-.t-atlas-attitude h4 { color: var(--t-memory-gold); }
-.t-atlas-attitude p { font-size: .93em; margin: 10px 0; white-space: pre-wrap; }
-.t-atlas-attitude p.is-unknown { color: var(--t-memory-faint); }
-.t-atlas-attitude .t-memory-action { font-size: .72em; }
-.t-atlas-change { border-block: 1px solid var(--t-memory-line); padding: 18px 20px; }
-.t-atlas-change h4 { color: var(--t-memory-muted); }
-.t-atlas-change > p { margin: 8px 0 12px; font-size: .87em; }
-.t-atlas-change > small { color: var(--t-memory-faint); font-size: .72em; }
-.t-atlas-event-reference { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .8em; color: var(--t-memory-gold); }
-.t-atlas-event-reference > span { flex: 1 1 180px; overflow-wrap: anywhere; }
-.t-atlas-event-reference .t-memory-action { font-size: 12px; }
-.t-atlas-history > summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; cursor: pointer; color: var(--t-memory-muted); font-size: .83em; }
-.t-atlas-history > summary > span:last-child { display: flex; align-items: center; gap: 8px; color: var(--t-memory-faint); font-size: 12px; }
-.t-atlas-history > summary svg { width: 12px; height: 12px; transform: rotate(90deg); }
-.t-atlas-history[open] > summary svg { transform: rotate(-90deg); }
-.t-atlas-history ol { list-style: none; padding: 0 20px 18px; margin: 0; }
-.t-atlas-history li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 13px; border-top: 1px solid var(--t-memory-line); padding: 16px 0; }
-.t-atlas-history-floor { color: var(--t-memory-faint); font-size: 11px; padding-top: 3px; }
-.t-atlas-history li p { margin: 6px 0; font-size: .83em; white-space: pre-wrap; }
-.t-atlas-history-before, .t-atlas-history-reason { color: var(--t-memory-muted); }
-.t-atlas-history .t-memory-card-actions { margin-top: 12px; }
-.t-atlas-history .t-memory-action { font-size: 11px; }
-.t-atlas-editor { border: 1px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); border-radius: 11px; padding: 20px; margin-bottom: 24px; }
-.t-atlas-editor .t-memory-field { margin-block: 14px; }
-.t-atlas-editor textarea { min-height: 110px; width: 100%; resize: vertical; font-size: 15px; line-height: 1.8; }
-.t-atlas-editor-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
-.t-atlas-warning { border-left: 2px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); padding: 10px 12px; color: var(--t-memory-gold); font-size: .85em; }
-.t-atlas-index-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }
-.t-atlas-index-filters [aria-pressed="true"] { border-color: var(--t-memory-gold); color: var(--t-memory-gold); }
-.t-atlas-index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 20px; margin-bottom: 20px; }
-.t-atlas-search { max-width: 600px; }
-.t-atlas-search .t-input { min-height: 44px; }
-.t-atlas-empty { padding: 36px 0; display: grid; justify-items: start; gap: 20px; }
-.t-atlas-empty > p, .t-atlas-empty-inline { color: var(--t-memory-muted); font-size: .85em; }
-
-@media (max-width: 900px) {
-    .t-atlas-mobile { display: block; }
-    .t-atlas-desktop { display: none; }
-    .t-atlas-attitudes { grid-template-columns: minmax(0, 1fr); }
-    .t-atlas-attitude + .t-atlas-attitude { border-left: 0; border-top: 1px solid var(--t-memory-line); }
-}
-@media (max-width: 600px) {
-    .t-memory-body.is-atlas { padding: 16px 12px 28px; }
-    .t-atlas-heading { align-items: flex-start; margin-bottom: 16px; }
-    .t-atlas-view h2 { font-size: 1.45em; }
-    .t-atlas-mobile { padding: 20px 12px 0; }
-    .t-atlas-card-portrait { height: 96px; }
-    .t-atlas-card-copy { padding: 9px 6px 10px; }
-    .t-atlas-card-copy h3 { font-size: 18px; }
-    .t-atlas-rank { font-size: 9px; top: 5px; left: 5px; }
-    .t-atlas-dossier-top { top: -16px; gap: 6px; padding-block: 10px; }
-    .t-atlas-dossier-top .t-memory-action { font-size: 12px; }
-    .t-atlas-identity { grid-template-columns: 82px minmax(0, 1fr); gap: 14px; padding: 10px 0 20px; }
-    .t-atlas-dossier-portrait { height: 132px; }
-    .t-atlas-identity dl { font-size: 12px; gap: 6px; margin-top: 10px; }
-    .t-atlas-identity dl > div { grid-template-columns: 4em minmax(0, 1fr); gap: 6px; }
-    .t-atlas-identity p { font-size: 11px; }
-    .t-atlas-identity-rank { font-size: 10px; }
-    .t-atlas-relationship > header { align-items: flex-start; padding: 15px; gap: 12px; }
-    .t-atlas-objective { flex: 1 1 100%; }
-    .t-atlas-attitude { padding: 17px 15px; }
-    .t-atlas-attitude p { font-size: 15px; }
-    .t-atlas-change { padding: 16px 15px; }
-    .t-atlas-history > summary { padding-inline: 15px; }
-    .t-atlas-history ol { padding-inline: 15px; }
-    .t-atlas-history li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-    .t-atlas-history-floor { padding: 0; }
-    .t-atlas-editor { padding: 15px; }
-    .t-atlas-editor-options { grid-template-columns: minmax(0, 1fr); }
-    .t-atlas-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-}
+/* \u4EBA\u7269\u56FE\u9274\uFF1A\u590D\u7528\u6545\u4E8B\u8BB0\u5FC6\u8272\u677F\uFF0C\u5361\u7247\u4E0E\u679D\u5E72\u4ECE\u4E3B\u89D2\u5411\u5916\u751F\u957F\u3002 */\r
+.t-atlas-view { min-width: 0; color: var(--t-memory-text); padding-bottom: 16px; }\r
+.t-atlas-view svg { width: 18px; height: 18px; flex: 0 0 auto; display: block; }\r
+.t-atlas-view h2, .t-atlas-view h3, .t-atlas-view h4 { margin: 0; color: var(--t-memory-text); }\r
+.t-atlas-view h2 { font: 500 1.7em/1.4 var(--t-memory-serif); overflow-wrap: anywhere; }\r
+.t-atlas-view h3 { font: 500 1.2em/1.5 var(--t-memory-serif); }\r
+.t-atlas-view h4 { font: 500 .87em/1.6 var(--t-font-global); }\r
+.t-atlas-view p { line-height: 1.8; overflow-wrap: anywhere; }\r
+.t-atlas-view .t-memory-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; white-space: normal; }\r
+.t-atlas-view :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--t-memory-gold); outline-offset: 3px; }\r
+.t-atlas-heading, .t-atlas-relations-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }\r
+.t-atlas-heading p, .t-atlas-relations-heading p { margin: 6px 0 0; color: var(--t-memory-muted); font-size: .82em; }\r
+.t-atlas-tree { border: 1px solid var(--t-memory-border); border-radius: 15px; overflow: hidden; background: var(--t-memory-surface); }\r
+.t-atlas-path { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 12px 18px 0; color: var(--t-memory-muted); font-size: .8em; }\r
+.t-atlas-path .t-memory-action { border: 0; padding-inline: 8px; background: transparent; color: var(--t-memory-gold); }\r
+.t-atlas-path > svg { width: 12px; height: 12px; }\r
+.t-atlas-person-card { width: 100%; min-width: 0; border: 1px solid var(--t-memory-border); border-radius: 7px 7px 11px 11px; overflow: hidden; background: var(--t-memory-raised); }\r
+.t-atlas-person-card.is-root { border-color: var(--t-memory-gold); box-shadow: 0 0 0 4px var(--t-memory-gold-soft); }\r
+.t-atlas-card-link { display: block; width: 100%; min-width: 0; padding: 0; background: transparent; border: 0; font: inherit; color: inherit; cursor: pointer; }\r
+.t-atlas-card-link:hover { background: var(--t-memory-gold-soft); }\r
+.t-atlas-card-portrait { position: relative; height: 100px; background: var(--t-memory-shell); overflow: hidden; }\r
+.t-atlas-card-portrait img, .t-atlas-mini-portrait img, .t-atlas-dossier-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }\r
+.t-atlas-rank { position: absolute; top: 7px; left: 7px; border: 1px solid var(--t-memory-border); border-radius: 3px; background: var(--t-memory-shell); color: var(--t-memory-gold); font-size: 10px; padding: 2px 5px; }\r
+.t-atlas-placeholder { display: grid; place-items: center; position: relative; isolation: isolate; width: 100%; height: 100%; color: var(--t-memory-gold); background: var(--t-memory-gold-soft); }\r
+.t-atlas-placeholder::before { content: ""; width: 62px; height: 62px; border: 1px solid var(--t-memory-border); border-radius: 50%; position: absolute; z-index: -1; }\r
+.t-atlas-placeholder::after { content: ""; width: 44px; height: 44px; border: 1px solid var(--t-memory-border); transform: rotate(45deg); position: absolute; z-index: -1; }\r
+.t-atlas-placeholder > span { font: 400 32px/1 var(--t-memory-serif); }\r
+.t-atlas-card-copy { text-align: center; padding: 10px 8px 12px; }\r
+.t-atlas-card-copy h3 { font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }\r
+.t-atlas-card-copy p { margin: 5px 0 0; font-size: 11px; line-height: 1.6; color: var(--t-memory-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\r
+.t-atlas-branch { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 44px; padding: 8px 6px; border: 0; border-top: 1px solid var(--t-memory-line); background: var(--t-memory-gold-soft); color: var(--t-memory-gold); font: inherit; font-size: 12px; cursor: pointer; }\r
+.t-atlas-branch > span { color: var(--t-memory-muted); font-size: 10px; }\r
+.t-atlas-branch > svg { width: 12px; height: 12px; }\r
+.t-atlas-branch.is-empty { color: var(--t-memory-faint); background: transparent; cursor: default; font-size: 11px; }\r
+.t-atlas-mobile { display: none; width: min(100%, 580px); padding: 22px 18px 0; margin-inline: auto; }\r
+.t-atlas-root { display: flex; align-items: center; flex-direction: column; position: relative; }\r
+.t-atlas-root > .t-atlas-person-card { width: min(160px, 100%); }\r
+.t-atlas-root-cards { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(350px, 100%); }\r
+.t-atlas-root-cards > .t-atlas-person-card, .t-atlas-radial-roots > .t-atlas-person-card { position: relative; display: flex; flex-direction: column; align-self: stretch; z-index: 1; }\r
+.t-atlas-root-cards .t-atlas-card-link, .t-atlas-radial-roots .t-atlas-card-link { flex: 1; }\r
+.t-atlas-root.has-root-relation .t-atlas-root-cards::before { content: ""; position: absolute; top: 58px; left: 25%; right: 25%; height: 1px; background: var(--t-memory-gold); opacity: .55; }\r
+.t-atlas-root .t-atlas-card-portrait { height: 115px; }\r
+.t-atlas-root > p { color: var(--t-memory-faint); margin: 11px 0 0; font-size: 11px; background: var(--t-memory-surface); position: relative; z-index: 1; }\r
+.t-atlas-root > .t-atlas-root-relation { color: var(--t-memory-gold); text-align: center; margin-top: 10px; }\r
+.t-atlas-root::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 30px; background: var(--t-memory-gold); opacity: .5; }\r
+.t-atlas-root.has-no-children::after { display: none; }\r
+.t-atlas-tree-rows { display: grid; gap: 30px; max-width: 440px; margin: 30px auto 0; }\r
+.t-atlas-tree-row { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }\r
+.t-atlas-tree-row:not(:last-child)::after { content: ""; position: absolute; left: 50%; top: 0; bottom: -30px; width: 1px; background: var(--t-memory-border); }\r
+.t-atlas-node { position: relative; min-width: 0; }\r
+.t-atlas-node::before { content: ""; position: absolute; left: 50%; right: -9px; top: 0; height: 29px; border-top: 1px solid var(--t-memory-gold); border-left: 1px solid var(--t-memory-gold); border-top-left-radius: 8px; opacity: .5; }\r
+.t-atlas-node:nth-child(even)::before { left: -9px; right: 50%; border-left: 0; border-right: 1px solid var(--t-memory-gold); border-top-left-radius: 0; border-top-right-radius: 8px; }\r
+.t-atlas-tree-row.is-single { grid-template-columns: minmax(0, 170px); justify-content: center; }\r
+.t-atlas-tree-row.is-single .t-atlas-node::before { left: 50%; right: auto; border-top: 0; border-radius: 0; }\r
+.t-atlas-edge { position: relative; z-index: 1; display: flex; justify-content: center; min-height: 29px; color: var(--t-memory-muted); font-size: 11px; }\r
+.t-atlas-edge > span { align-self: start; background: var(--t-memory-surface); padding: 0 6px 4px; text-align: center; max-width: 100%; overflow-wrap: anywhere; }\r
+.t-atlas-tree.is-focused .t-atlas-mobile { display: block; }\r
+.t-atlas-tree.is-focused .t-atlas-desktop { display: none; }\r
+.t-atlas-desktop { overflow-x: auto; scrollbar-width: thin; }\r
+.t-atlas-canvas { position: relative; width: max(100%, 960px); height: 640px; }\r
+.t-atlas-canvas.is-dual { height: 800px; }\r
+.t-atlas-canvas.is-dual.is-compact { height: 320px; }\r
+.t-atlas-lines { position: absolute; inset: 0; width: 100%; height: 100%; }\r
+.t-atlas-view .t-atlas-lines { width: 100%; height: 100%; }\r
+.t-atlas-lines path { fill: none; stroke: var(--t-memory-gold); stroke-width: 1px; opacity: .55; }\r
+.t-atlas-radial-card { position: absolute; width: 132px; transform: translate(-50%, -50%); }\r
+.t-atlas-radial-card.is-center { width: 156px; }\r
+.t-atlas-radial-card.is-center .t-atlas-card-portrait { height: 122px; }\r
+/* \u53CC\u6839\u7684\u5217\u4E2D\u5FC3\u5BF9\u5E94 SVG \u7684 x=393 / 567\uFF0C\u5BBD\u5EA6\u548C\u95F4\u8DDD\u4E00\u8D77\u6309\u753B\u5E03\u7F29\u653E\u3002 */\r
+.t-atlas-radial-roots { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 34.375%; gap: 5.454545%; }\r
+.t-atlas-radial-roots .t-atlas-card-portrait { height: 122px; }\r
+.t-atlas-radial-label { display: block; text-align: center; font-size: 11px; line-height: 1.6; color: var(--t-memory-gold); margin-bottom: 5px; overflow-wrap: anywhere; }\r
+.t-atlas-desktop > .t-atlas-root-relation { margin: 12px 20px; text-align: center; color: var(--t-memory-gold); font-size: 11px; }\r
+.t-atlas-pages { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 10px; color: var(--t-memory-muted); font-size: .8em; }\r
+.t-atlas-tree-note { text-align: center; margin: 0; padding: 20px 18px; color: var(--t-memory-faint); font-size: .77em; }\r
+.t-atlas-dossier-top { position: sticky; top: -30px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -5px 0 15px; padding: 10px 0; background: var(--t-memory-shell); border-bottom: 1px solid var(--t-memory-line); }\r
+.t-atlas-identity { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 22px; padding: 20px 0 24px; align-items: center; }\r
+.t-atlas-dossier-portrait { height: 170px; border: 1px solid var(--t-memory-border); border-radius: 7px; overflow: hidden; }\r
+.t-atlas-identity-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }\r
+.t-atlas-identity-rank { padding: 3px 7px; border: 1px solid var(--t-memory-border); color: var(--t-memory-gold); font-size: 11px; border-radius: 3px; }\r
+.t-atlas-center-label { color: var(--t-memory-faint); font-size: 11px; }\r
+.t-atlas-identity dl { display: grid; gap: 7px; margin: 14px 0 0; font-size: .82em; line-height: 1.65; }\r
+.t-atlas-identity dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 8px; }\r
+.t-atlas-identity dt { color: var(--t-memory-faint); }\r
+.t-atlas-identity dd { margin: 0; overflow-wrap: anywhere; }\r
+.t-atlas-identity p { margin: 12px 0 0; font-size: .74em; color: var(--t-memory-muted); }\r
+.t-atlas-management { border-block: 1px solid var(--t-memory-line); margin-bottom: 26px; padding: 8px 0; }\r
+.t-atlas-management > summary { min-height: 44px; display: flex; align-items: center; color: var(--t-memory-gold); font-size: .85em; cursor: pointer; }\r
+.t-atlas-management > p { margin-block: 8px; font-size: .8em; color: var(--t-memory-muted); }\r
+.t-atlas-management .t-memory-field { max-width: 320px; margin-block: 12px; }\r
+.t-atlas-fixed-rank { justify-self: start; padding: 3px 9px; border: 1px solid var(--t-memory-border); border-radius: 999px; background: var(--t-memory-gold-soft); color: var(--t-memory-gold); }\r
+.t-atlas-lightweight-note { margin: 0 0 6px; font-size: .85em; }\r
+.t-atlas-relationship { border: 1px solid var(--t-memory-border); border-radius: 12px; overflow: hidden; background: var(--t-memory-surface); margin: 0 0 18px; }\r
+.t-atlas-relationship > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px; border-bottom: 1px solid var(--t-memory-line); }\r
+.t-atlas-other { display: inline-flex; align-items: center; gap: 12px; text-align: left; border: 0; background: transparent; color: var(--t-memory-text); padding: 0; cursor: pointer; font: inherit; }\r
+.t-atlas-other strong { display: block; font: 500 1.2em/1.5 var(--t-memory-serif); }\r
+.t-atlas-other small { display: block; font-size: .7em; color: var(--t-memory-faint); margin-top: 3px; }\r
+.t-atlas-mini-portrait { display: block; width: 44px; height: 54px; overflow: hidden; border: 1px solid var(--t-memory-border); border-radius: 4px; }\r
+.t-atlas-mini-portrait .t-atlas-placeholder > span { font-size: 21px; }\r
+.t-atlas-objective { max-width: 70ch; }\r
+.t-atlas-objective > small { color: var(--t-memory-faint); font-size: .7em; }\r
+.t-atlas-objective > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 4px; }\r
+.t-atlas-objective strong { color: var(--t-memory-gold); font-weight: 500; font-size: .83em; line-height: 1.7; overflow-wrap: anywhere; }\r
+.t-atlas-objective p { font-size: .8em; color: var(--t-memory-faint); margin-block: 5px 0; }\r
+.t-atlas-objective .t-memory-action { font-size: 11px; min-height: 44px; padding-inline: 8px; }\r
+.t-atlas-attitudes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r
+.t-atlas-attitude { padding: 20px; }\r
+.t-atlas-attitude + .t-atlas-attitude { border-left: 1px solid var(--t-memory-line); }\r
+.t-atlas-attitude h4 { color: var(--t-memory-gold); }\r
+.t-atlas-attitude p { font-size: .93em; margin: 10px 0; white-space: pre-wrap; }\r
+.t-atlas-attitude p.is-unknown { color: var(--t-memory-faint); }\r
+.t-atlas-attitude .t-memory-action { font-size: .72em; }\r
+.t-atlas-change { border-block: 1px solid var(--t-memory-line); padding: 18px 20px; }\r
+.t-atlas-change h4 { color: var(--t-memory-muted); }\r
+.t-atlas-change > p { margin: 8px 0 12px; font-size: .87em; }\r
+.t-atlas-change > small { color: var(--t-memory-faint); font-size: .72em; }\r
+.t-atlas-event-reference { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .8em; color: var(--t-memory-gold); }\r
+.t-atlas-event-reference > span { flex: 1 1 180px; overflow-wrap: anywhere; }\r
+.t-atlas-event-reference .t-memory-action { font-size: 12px; }\r
+.t-atlas-history > summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; cursor: pointer; color: var(--t-memory-muted); font-size: .83em; }\r
+.t-atlas-history > summary > span:last-child { display: flex; align-items: center; gap: 8px; color: var(--t-memory-faint); font-size: 12px; }\r
+.t-atlas-history > summary svg { width: 12px; height: 12px; transform: rotate(90deg); }\r
+.t-atlas-history[open] > summary svg { transform: rotate(-90deg); }\r
+.t-atlas-history ol { list-style: none; padding: 0 20px 18px; margin: 0; }\r
+.t-atlas-history li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 13px; border-top: 1px solid var(--t-memory-line); padding: 16px 0; }\r
+.t-atlas-history-floor { color: var(--t-memory-faint); font-size: 11px; padding-top: 3px; }\r
+.t-atlas-history li p { margin: 6px 0; font-size: .83em; white-space: pre-wrap; }\r
+.t-atlas-history-before, .t-atlas-history-reason { color: var(--t-memory-muted); }\r
+.t-atlas-history .t-memory-card-actions { margin-top: 12px; }\r
+.t-atlas-history .t-memory-action { font-size: 11px; }\r
+.t-atlas-editor { border: 1px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); border-radius: 11px; padding: 20px; margin-bottom: 24px; }\r
+.t-atlas-editor .t-memory-field { margin-block: 14px; }\r
+.t-atlas-editor textarea { min-height: 110px; width: 100%; resize: vertical; font-size: 15px; line-height: 1.8; }\r
+.t-atlas-editor-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }\r
+.t-atlas-warning { border-left: 2px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); padding: 10px 12px; color: var(--t-memory-gold); font-size: .85em; }\r
+.t-atlas-index-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }\r
+.t-atlas-index-filters [aria-pressed="true"] { border-color: var(--t-memory-gold); color: var(--t-memory-gold); }\r
+.t-atlas-index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 20px; margin-bottom: 20px; }\r
+.t-atlas-search { max-width: 600px; }\r
+.t-atlas-search .t-input { min-height: 44px; }\r
+.t-atlas-empty { padding: 36px 0; display: grid; justify-items: start; gap: 20px; }\r
+.t-atlas-empty > p, .t-atlas-empty-inline { color: var(--t-memory-muted); font-size: .85em; }\r
+\r
+@media (max-width: 900px) {\r
+    .t-atlas-mobile { display: block; }\r
+    .t-atlas-desktop { display: none; }\r
+    .t-atlas-attitudes { grid-template-columns: minmax(0, 1fr); }\r
+    .t-atlas-attitude + .t-atlas-attitude { border-left: 0; border-top: 1px solid var(--t-memory-line); }\r
+}\r
+@media (max-width: 600px) {\r
+    .t-memory-body.is-atlas { padding: 16px 12px 28px; }\r
+    .t-atlas-heading { align-items: flex-start; margin-bottom: 16px; }\r
+    .t-atlas-view h2 { font-size: 1.45em; }\r
+    .t-atlas-mobile { padding: 20px 12px 0; }\r
+    .t-atlas-card-portrait { height: 96px; }\r
+    .t-atlas-card-copy { padding: 9px 6px 10px; }\r
+    .t-atlas-card-copy h3 { font-size: 18px; }\r
+    .t-atlas-rank { font-size: 9px; top: 5px; left: 5px; }\r
+    .t-atlas-dossier-top { top: -16px; gap: 6px; padding-block: 10px; }\r
+    .t-atlas-dossier-top .t-memory-action { font-size: 12px; }\r
+    .t-atlas-identity { grid-template-columns: 82px minmax(0, 1fr); gap: 14px; padding: 10px 0 20px; }\r
+    .t-atlas-dossier-portrait { height: 132px; }\r
+    .t-atlas-identity dl { font-size: 12px; gap: 6px; margin-top: 10px; }\r
+    .t-atlas-identity dl > div { grid-template-columns: 4em minmax(0, 1fr); gap: 6px; }\r
+    .t-atlas-identity p { font-size: 11px; }\r
+    .t-atlas-identity-rank { font-size: 10px; }\r
+    .t-atlas-relationship > header { align-items: flex-start; padding: 15px; gap: 12px; }\r
+    .t-atlas-objective { flex: 1 1 100%; }\r
+    .t-atlas-attitude { padding: 17px 15px; }\r
+    .t-atlas-attitude p { font-size: 15px; }\r
+    .t-atlas-change { padding: 16px 15px; }\r
+    .t-atlas-history > summary { padding-inline: 15px; }\r
+    .t-atlas-history ol { padding-inline: 15px; }\r
+    .t-atlas-history li { grid-template-columns: minmax(0, 1fr); gap: 6px; }\r
+    .t-atlas-history-floor { padding: 0; }\r
+    .t-atlas-editor { padding: 15px; }\r
+    .t-atlas-editor-options { grid-template-columns: minmax(0, 1fr); }\r
+    .t-atlas-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }\r
+}\r
 
 
 /* === 04-features/retrieval.css === */
@@ -32253,7 +32186,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 `;
-    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 342868], "04-features/visual-selection.css": [342917, 348176], "04-features/storyboard.css": [348219, 365299], "04-features/echo-imaging.css": [365344, 439452], "04-features/settings-drawer.css": [439500, 457734], "04-features/settings.css": [457775, 485972], "04-features/manager.css": [486012, 499310], "04-features/workshop.css": [499351, 522133], "04-features/favs.css": [522170, 563654], "04-features/debug.css": [563692, 580457], "04-features/story-outline.css": [580503, 614809], "04-features/outline-entry-menu.css": [614860, 621613], "04-features/rewrite.css": [621653, 681167], "04-features/paragraph-editor.css": [681216, 684999], "04-features/reader.css": [685038, 694397], "04-features/chat-book.css": [694439, 700980], "04-features/story-memory.css": [701025, 734407], "04-features/story-character-atlas.css": [734461, 751901], "04-features/retrieval.css": [751943, 776103], "04-features/character-evolution.css": [776155, 810829], "04-features/story-memory-notifications.css": [810888, 814100], "04-features/story-timetrace.css": [814148, 837709], "04-features/tts.css": [837745, 873434], "04-features/confirm-dialog.css": [873481, 877479], "04-features/image-cropper.css": [877525, 882309], "04-features/st-embedded.css": [882353, 914035], "04-features/scene-advance.css": [914081, 946355], "04-features/theater-midnight.css": [946404, 971732] };
+    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 342868], "04-features/visual-selection.css": [342917, 348176], "04-features/storyboard.css": [348219, 365299], "04-features/echo-imaging.css": [365344, 439452], "04-features/settings-drawer.css": [439500, 457734], "04-features/settings.css": [457775, 485972], "04-features/manager.css": [486012, 499310], "04-features/workshop.css": [499351, 522133], "04-features/favs.css": [522170, 563654], "04-features/debug.css": [563692, 580457], "04-features/story-outline.css": [580503, 614809], "04-features/outline-entry-menu.css": [614860, 621613], "04-features/rewrite.css": [621653, 681167], "04-features/paragraph-editor.css": [681216, 684999], "04-features/reader.css": [685038, 694397], "04-features/chat-book.css": [694439, 700980], "04-features/story-memory.css": [701025, 734407], "04-features/story-character-atlas.css": [734461, 752080], "04-features/retrieval.css": [752122, 776282], "04-features/character-evolution.css": [776334, 811008], "04-features/story-memory-notifications.css": [811067, 814279], "04-features/story-timetrace.css": [814327, 837888], "04-features/tts.css": [837924, 873613], "04-features/confirm-dialog.css": [873660, 877658], "04-features/image-cropper.css": [877704, 882488], "04-features/st-embedded.css": [882532, 914214], "04-features/scene-advance.css": [914260, 946534], "04-features/theater-midnight.css": [946583, 971911] };
     CSS_FILES = Object.keys(CSS_RANGES);
   }
 });
@@ -36798,60 +36731,6 @@ function draftFromSceneReply(raw, theaterText, backendId = "cosmos", selection =
   if (hasExcerpt && !sanitized.scene.sourceExcerpt) sanitized.excerptDropped = true;
   return sanitized;
 }
-function buildMessages(request, data) {
-  if (request.selectionMode === "manual") return withIsolatedVariableMacros((runMacros) => buildIllustrationMessages(request, data, runMacros));
-  const restoreVariables = beginVariableSandbox();
-  try {
-    return buildIllustrationMessages(request, data, applyVariableMacros);
-  } finally {
-    restoreVariables();
-  }
-}
-async function selectIllustrationScene(request, options2 = {}) {
-  let visualSelection = null;
-  if (request?.selection || request?.selectionMode === "manual") {
-    visualSelection = validateVisualSelection(request.selection, request.selectionSource);
-    request = {
-      ...request,
-      selectionMode: "manual",
-      theaterText: visualSelectionText(visualSelection),
-      specialRequest: [visualSelection.request, request.specialRequest].filter(Boolean).join("\n"),
-      selectionContext: visualSelectionContext(request.selectionSource, visualSelection),
-      previousScenes: []
-    };
-  }
-  const theaterText = String(request?.theaterText || "").trim();
-  if (!theaterText) throw illustrationError("\u6B63\u6587\u4E3A\u7A7A\uFF0C\u65E0\u6CD5\u9009\u62E9\u753B\u9762\u3002", "NO_CONTENT");
-  if (visualSelection && theaterText.length > 12e4) throw illustrationError("\u6240\u9009\u753B\u9762\u8D85\u8FC712\u4E07\u5B57\uFF0C\u8BF7\u7F29\u5C0F\u8303\u56F4\u3002", "NO_CONTENT");
-  const conn = getToolboxConnection("illustration");
-  if (!conn) throw illustrationError("\u9009\u666F API \u65B9\u6848\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5728\u573A\u666F\u914D\u56FE\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u9009\u62E9\u3002", "LLM_NOT_CONFIGURED");
-  const data = getExtData();
-  const backendId = resolveActiveBackendId(data);
-  const baseMessages = buildMessages(request, data);
-  const composition = await getIllustrationComposition(backendId, { signal: options2.signal });
-  const size = options2.size;
-  const messages2 = appendIllustrationCompositionMessages(baseMessages, composition, size);
-  try {
-    options2.onComposition?.(composition, backendId);
-  } catch {
-  }
-  const send = (extra) => sendChatRequestWithConnection(conn, extra, {
-    signal: options2.signal,
-    maxTokens: 2048,
-    // 选景是结构化任务，温度低于创作类请求以提高 JSON 合规率。
-    temperature: 0.6,
-    stream: conn.stream === true
-  });
-  let raw = await send(messages2);
-  try {
-    return draftFromSceneReply(raw, theaterText, backendId, { composition, size, visualSelection });
-  } catch (error4) {
-    if (error4?.code !== "INVALID_RESPONSE" || options2.signal?.aborted) throw error4;
-    raw = await send([...messages2, { role: "user", content: RETRY_NUDGE }]);
-    return draftFromSceneReply(raw, theaterText, backendId, { composition, size, visualSelection });
-  }
-}
-var RETRY_NUDGE;
 var init_illustrationScene = __esm({
   "src/core/illustrationScene.js"() {
     init_storage();
@@ -36864,7 +36743,6 @@ var init_illustrationScene = __esm({
     init_stVariables();
     init_illustrationData();
     init_visualSelection();
-    RETRY_NUDGE = "\u4E0A\u4E00\u6761\u56DE\u590D\u4E0D\u662F\u5408\u6CD5\u7684 JSON\u3002\u8BF7\u53EA\u8F93\u51FA\u90A3\u4E2A JSON \u5BF9\u8C61\u672C\u8EAB\uFF0C\u4E0D\u8981\u4EFB\u4F55\u89E3\u91CA\u6587\u5B57\u6216\u4EE3\u7801\u56F4\u680F\u3002";
   }
 });
 
@@ -37595,371 +37473,201 @@ var init_imagingMigration = __esm({
   }
 });
 
-// src/utils/chatTagWhitelist.js
-function extractTextByWhitelist(rawHtml, whitelist = []) {
-  const src = String(rawHtml || "");
-  if (!src.trim()) return "";
-  if (Array.isArray(whitelist) && whitelist.length > 0) {
-    const extracted = [];
-    for (const tag of whitelist) {
-      const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi");
-      let match;
-      while ((match = regex.exec(src)) !== null) {
-        const inner = String(match[1] || "").trim();
-        if (inner) extracted.push(inner);
-      }
-    }
-    if (extracted.length > 0) {
-      return extracted.join("\n").replace(/<[^>]*>?/gm, "").replace(/\n{3,}/g, "\n\n").trim();
-    }
-  }
-  return src.replace(/<[^>]*>?/gm, "").replace(/\n{3,}/g, "\n\n").trim();
-}
-var init_chatTagWhitelist = __esm({
-  "src/utils/chatTagWhitelist.js"() {
-  }
-});
-
-// src/core/chatInjector.js
-import {
-  chat,
-  chat_metadata,
-  addOneMessage,
-  saveChatConditional,
-  reloadCurrentChat,
-  eventSource,
-  event_types,
-  system_avatar
-} from "../../../../script.js";
-import { system_message_types } from "../../../system-messages.js";
-import { getMessageTimeStamp } from "../../../RossAscends-mods.js";
-function getChatInjectConfig() {
-  const data = getExtData();
-  const cfg = data?.chat_inject && typeof data.chat_inject === "object" ? data.chat_inject : {};
-  return {
-    enabled: cfg.enabled !== false,
-    visibleToAI: cfg.visible_to_ai !== false,
-    speakerName: String(cfg.speaker_name || "").trim() || "\u56DE\u58F0\u5C0F\u5267\u573A"
-  };
-}
-function isInjectedTheaterMessage(message) {
-  return Boolean(message?.extra?.[INJECT_MARKER_KEY]);
-}
-function normalizeTheaterHtmlForChat(html) {
-  let out = String(html || "");
-  if (!out.trim()) return "";
-  out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-  out = out.replace(/<script\b[^>]*\/?>/gi, "");
-  out = out.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "");
-  out = out.replace(/<\/?(?:html|head|body)\b[^>]*>/gi, "");
-  out = out.replace(/<(?:link|meta|base|title)\b[^>]*>/gi, "");
-  out = out.replace(/<\/title\s*>/gi, "");
-  out = out.replace(/<style\b[^>]*>/gi, "<style>");
-  const openCount = (out.match(/<style>/gi) || []).length;
-  const closeCount = (out.match(/<\/style>/gi) || []).length;
-  if (openCount > closeCount) {
-    out += "</style>".repeat(openCount - closeCount);
-  }
-  return out.trim();
-}
-function decodeHtmlEntities(text10) {
-  let out = String(text10 || "");
-  for (const [entity, char] of Object.entries(HTML_ENTITIES)) {
-    out = out.replace(new RegExp(entity, "gi"), char);
-  }
-  out = out.replace(/&#(\d+);/g, (_, code2) => String.fromCodePoint(Number(code2)));
-  out = out.replace(/&#x([0-9a-f]+);/gi, (_, code2) => String.fromCodePoint(parseInt(code2, 16)));
-  return out;
-}
-function buildPromptTextFromTheater(html) {
-  let text10 = String(html || "");
-  if (!text10.trim()) return "";
-  text10 = text10.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "\n");
-  text10 = text10.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "\n");
-  text10 = text10.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "\n");
-  text10 = text10.replace(/<br\s*\/?>/gi, "\n");
-  text10 = text10.replace(/<\/(?:p|div|section|article|header|footer|blockquote|li|tr|h[1-6]|figcaption|pre)\s*>/gi, "\n");
-  text10 = text10.replace(/<hr\s*\/?>/gi, "\n");
-  text10 = text10.replace(/<\/(?:td|th)\s*>/gi, " ");
-  text10 = extractTextByWhitelist(text10, []);
-  text10 = decodeHtmlEntities(text10);
-  return text10.split("\n").map((line) => line.replace(/[ \t ]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
-}
-async function injectTheaterToChat(options2 = {}) {
-  const cfg = getChatInjectConfig();
-  const rawContent = String(options2.content || "");
-  const displayHtml = normalizeTheaterHtmlForChat(rawContent);
-  const promptText = buildPromptTextFromTheater(rawContent);
-  if (!displayHtml && !promptText) {
-    if (window.toastr) toastr.warning("\u5C0F\u5267\u573A\u5185\u5BB9\u4E3A\u7A7A\uFF0C\u65E0\u6CD5\u6CE8\u5165", "Titania Echo");
-    return null;
-  }
-  if (!Array.isArray(chat)) {
-    TitaniaLogger.error("\u6CE8\u5165\u5931\u8D25\uFF1AST \u804A\u5929\u6570\u7EC4\u4E0D\u53EF\u7528");
-    if (window.toastr) toastr.error("\u5F53\u524D\u6CA1\u6709\u6253\u5F00\u7684\u804A\u5929\uFF0C\u65E0\u6CD5\u6CE8\u5165", "Titania Echo");
-    return null;
-  }
-  const visibleToAI = options2.visibleToAI === void 0 ? cfg.visibleToAI : options2.visibleToAI === true;
-  const scriptName = String(options2.scriptName || "").trim() || "\u573A\u666F";
-  const message = {
-    name: cfg.speakerName,
-    is_user: false,
-    // is_system 为 true 时不进提示词。ST 气泡上的眼睛图标（chats.js:2115）之后可随时翻转。
-    is_system: !visibleToAI,
-    send_date: getMessageTimeStamp(),
-    // mes 是发给模型的内容，display_text 才是界面显示的内容（script.js:2377）
-    mes: promptText,
-    force_avatar: system_avatar,
-    extra: {
-      // narrator 类型：对 Chat Completion 映射成 role:'system'（openai.js:528），
-      // 文本补全时不加名字前缀（script.js:5444）
-      type: system_message_types.NARRATOR,
-      display_text: displayHtml,
-      api: "manual",
-      model: "titania-theater",
-      [INJECT_MARKER_KEY]: {
-        generationId: String(options2.generationId || ""),
-        scriptId: String(options2.scriptId || ""),
-        scriptName,
-        injectedAt: Date.now()
-      }
-    }
-  };
-  const baseIndex = Number(options2.insertAfterIndex);
-  const insertAt = Number.isFinite(baseIndex) ? baseIndex + 1 : chat.length;
-  const clamped = Math.max(0, Math.min(insertAt, chat.length));
-  const appended = clamped >= chat.length;
-  chat_metadata["tainted"] = true;
-  try {
-    if (appended) {
-      chat.push(message);
-      const messageId = chat.length - 1;
-      await eventSource.emit(event_types.MESSAGE_SENT, messageId);
-      addOneMessage(message);
-      await eventSource.emit(event_types.USER_MESSAGE_RENDERED, messageId);
-      await saveChatConditional();
-      TitaniaLogger.info("\u5C0F\u5267\u573A\u5DF2\u8FFD\u52A0\u5230\u804A\u5929\u672B\u5C3E", { messageId, scriptName, visibleToAI });
-      return { messageId, appended: true };
-    }
-    chat.splice(clamped, 0, message);
-    await saveChatConditional();
-    await eventSource.emit(event_types.MESSAGE_SENT, clamped);
-    await reloadCurrentChat();
-    await eventSource.emit(event_types.USER_MESSAGE_RENDERED, clamped);
-    scrollToMessage(clamped);
-    TitaniaLogger.info("\u5C0F\u5267\u573A\u5DF2\u63D2\u5165\u804A\u5929", { messageId: clamped, scriptName, visibleToAI });
-    return { messageId: clamped, appended: false };
-  } catch (e) {
-    TitaniaLogger.error("\u5C0F\u5267\u573A\u6CE8\u5165\u804A\u5929\u5931\u8D25", e, { insertAt: clamped, scriptName });
-    if (window.toastr) toastr.error("\u6CE8\u5165\u5931\u8D25\uFF1A" + (e?.message || String(e)), "Titania Echo");
-    return null;
-  }
-}
-function scrollToMessage(messageId) {
-  requestAnimationFrame(() => {
-    const el = document.querySelector(`#chat .mes[mesid="${messageId}"]`);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-}
-var INJECT_MARKER_KEY, HTML_ENTITIES;
-var init_chatInjector = __esm({
-  "src/core/chatInjector.js"() {
-    init_chatTagWhitelist();
-    init_storage();
-    init_logger();
-    INJECT_MARKER_KEY = "titania_theater";
-    HTML_ENTITIES = {
-      "&nbsp;": " ",
-      "&amp;": "&",
-      "&lt;": "<",
-      "&gt;": ">",
-      "&quot;": '"',
-      "&#39;": "'",
-      "&apos;": "'",
-      "&hellip;": "\u2026",
-      "&mdash;": "\u2014",
-      "&ndash;": "\u2013",
-      "&ldquo;": "\u201C",
-      "&rdquo;": "\u201D",
-      "&lsquo;": "\u2018",
-      "&rsquo;": "\u2019"
-    };
-  }
-});
-
 // src/core/illustrationAuto.js
-function getDeferredAutoIllustrationDraft(sceneId) {
-  const draft2 = deferredDrafts.get(String(sceneId || ""));
-  return draft2 ? structuredClone(draft2) : null;
+function takeAutoIllustrationPendingSave(key, workspace) {
+  const entry = pendingSaves.get(key);
+  if (!entry || entry.workspaceId !== workspace.id || !workspace.frames.some((frame) => frame.id === entry.frameId)) return null;
+  pendingSaves.delete(key);
+  return entry;
 }
-function getAutoIllustrationJob(sceneId) {
-  const key = String(sceneId || "");
-  if (!activeJob || !key || activeJob.sceneId !== key) return null;
+function getAutoIllustrationJob(sceneId, key) {
+  if (!activeJob || !sceneId || activeJob.sceneId !== sceneId || key && activeJob.key !== key) return null;
   return activeJob;
 }
 function shouldAutoIllustrate({ source: source2, enabled: enabled2, content, hasImages, busy: busy2 } = {}) {
-  if (!enabled2) return { ok: false, silent: true };
-  if (source2 !== "manual") return { ok: false, silent: true };
-  if (!String(content || "").trim()) return { ok: false, silent: true };
-  if (hasImages) return { ok: false, silent: true };
+  if (!enabled2 || source2 !== "manual" || !String(content || "").trim() || hasImages) return { ok: false, silent: true };
   if (busy2) {
-    return { ok: false, reason: "\u81EA\u52A8\u914D\u56FE\uFF1A\u4E0A\u4E00\u5F20\u8FD8\u5728\u751F\u6210\uFF0C\u8FD9\u4E00\u8F6E\u5148\u8DF3\u8FC7\uFF08\u60F3\u8865\u56FE\u8BF7\u5728\u914D\u56FE\u9762\u677F\u91CC\u624B\u52A8\u914D\uFF09\u3002" };
+    return { ok: false, reason: "\u81EA\u52A8\u914D\u56FE\uFF1A\u4E0A\u4E00\u8F6E\u8FD8\u5728\u751F\u6210\u6216\u4FDD\u5B58\uFF0C\u8FD9\u4E00\u8F6E\u5148\u8DF3\u8FC7\uFF08\u53EF\u6253\u5F00\u914D\u56FE\u9762\u677F\u624B\u52A8\u8865\u56FE\uFF09\u3002" };
   }
   return { ok: true };
 }
 function notify(kind, message) {
-  if (!window.toastr) return;
-  const fn = window.toastr[kind] || window.toastr.info;
-  if (typeof fn === "function") fn.call(window.toastr, message, "Titania Echo");
+  const toastr2 = globalThis.window?.toastr;
+  const fn = toastr2?.[kind] || toastr2?.info;
+  if (typeof fn === "function") fn.call(toastr2, message, "Titania Echo");
 }
 function maybeAutoIllustrate({ source: source2, generationId, scriptId, scriptName, content } = {}) {
   if (isIllustrationLibraryDeleting()) return;
   try {
     const data = getExtData();
     const enabled2 = data?.[ILLUSTRATION_AUTO_KEY]?.enabled === true;
-    if (!shouldAutoIllustrate({ source: source2, enabled: enabled2, content }).ok) return;
-    const cardKey = getCharacterCardKey();
+    const verdict = shouldAutoIllustrate({ source: source2, enabled: enabled2, content, busy: Boolean(activeJob) });
+    if (!verdict.ok) {
+      if (verdict.reason) notify("info", verdict.reason);
+      return;
+    }
     const ctx2 = globalThis.SillyTavern?.getContext?.();
-    const chatId = String(ctx2?.getCurrentChatId?.() || ctx2?.chatId || "");
-    const target = createIllustrationTarget({ content, generationId, scriptId, scriptName, cardKey, chatId });
-    const pendingController = new AbortController();
-    const unwatchPending = watchIllustrationTaskChat(pendingController, resolveActiveBackendId(data));
-    void readSceneIllustrations(target.sceneId).then((record) => (record?.images?.length || 0) > 0, () => null).then((hasImages) => {
-      if (pendingController.signal.aborted) return;
-      if (hasImages === null) {
-        notify("warning", "\u81EA\u52A8\u914D\u56FE\u8DF3\u8FC7\uFF1A\u8FD9\u4E00\u8F6E\u7684\u914D\u56FE\u8BB0\u5F55\u8BFB\u4E0D\u51FA\u6765\uFF0C\u8BF7\u6253\u5F00\u914D\u56FE\u9762\u677F\u91CD\u8BD5\u3002");
-        return;
-      }
-      const verdict = shouldAutoIllustrate({
-        source: source2,
-        enabled: enabled2,
-        content: target.content,
-        hasImages,
-        busy: Boolean(activeJob)
-      });
-      if (!verdict.ok) {
-        if (verdict.reason) notify("info", verdict.reason);
-        return;
-      }
-      startAutoJob(target, data);
-    }).finally(unwatchPending);
+    const chatId = String(ctx2?.getCurrentChatId?.() || "").trim();
+    const target = createIllustrationTarget({ content, generationId, scriptId, scriptName, cardKey: getCharacterCardKey(ctx2), chatId });
+    startAutoJob(target, defaultImagingSettings(data), resolveActiveBackendId(data));
   } catch (error4) {
     console.warn("[Titania] \u81EA\u52A8\u914D\u56FE\u672A\u80FD\u542F\u52A8\uFF1A", error4?.message || error4);
   }
 }
-function startAutoJob(target, data) {
+function setAutoPhase(job4, phase, status4) {
+  job4.phase = phase;
+  job4.status = status4;
+  for (const listener of job4.listeners) {
+    try {
+      listener();
+    } catch {
+    }
+  }
+}
+function startAutoJob(target, settings, backend) {
   const job4 = {
     sceneId: target.sceneId,
+    key: null,
     kind: "auto",
-    status: AUTO_STATUS.selecting,
-    phase: "running",
+    phase: "checking",
+    status: "\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u68C0\u67E5\u672C\u8F6E\u914D\u56FE\u2026",
     controller: new AbortController(),
-    error: null
+    listeners: /* @__PURE__ */ new Set(),
+    total: settings.count,
+    completed: 0,
+    notice: ""
   };
   activeJob = job4;
   let unwatch = () => {
   };
-  job4.promise = Promise.resolve().then(() => {
-    unwatch = watchIllustrationTaskChat(job4.controller, resolveActiveBackendId(data));
-    return runAutoJob(job4, target, data);
-  }).catch((error4) => {
-    job4.error = error4;
-    const aborted2 = error4?.name === "AbortError" || error4?.code === "ABORTED" || error4?.code === "aborted";
-    if (aborted2) notify("info", "\u81EA\u52A8\u914D\u56FE\u5DF2\u53D6\u6D88\u3002");
-    else if (error4?.code === "PAID") {
-      if (job4.draft) {
-        deferredDrafts.set(target.sceneId, job4.draft);
-        while (deferredDrafts.size > 20) deferredDrafts.delete(deferredDrafts.keys().next().value);
-      }
-      notify("info", `\u81EA\u52A8\u914D\u56FE\u5DF2\u505C\u6B62\uFF1A${formatIllustrationError(error4)}`);
-    } else notify("warning", `\u81EA\u52A8\u914D\u56FE\u5931\u8D25\uFF1A${formatIllustrationError(error4)}`);
+  const watched = new Promise((resolve) => {
+    unwatch = watchIllustrationTaskChat(job4.controller, backend);
+    resolve();
+  });
+  job4.promise = watched.then(() => runAutoJob(job4, target, settings, backend)).catch((error4) => {
+    const aborted2 = job4.controller.signal.aborted || error4?.name === "AbortError" || ["ABORTED", "aborted"].includes(error4?.code);
+    const stopped4 = error4?.code === "PAID" || error4?.code === "AUTO_STOPPED";
+    const progress2 = job4.completed ? ` \u5DF2\u4FDD\u5B58 ${job4.completed} / ${job4.total} \u5E45\u3002` : "";
+    job4.notice = aborted2 ? `\u81EA\u52A8\u914D\u56FE\u5DF2\u53D6\u6D88\u3002${progress2}` : `\u81EA\u52A8\u914D\u56FE${stopped4 ? "\u5DF2\u505C\u6B62" : "\u5931\u8D25"}\uFF1A${formatIllustrationError(error4)}${progress2}`;
+    notify(aborted2 || stopped4 ? "info" : "warning", job4.notice);
   }).finally(() => {
-    unwatch();
+    job4.phase = "settled";
     if (activeJob === job4) activeJob = null;
+    unwatch();
   });
-  return job4;
 }
-async function runAutoJob(job4, target, data) {
+function assertAutoBackend(backend) {
+  const data = getExtData();
+  if (data?.[ILLUSTRATION_AUTO_KEY]?.enabled !== true || resolveActiveBackendId(data) !== backend) {
+    throw illustrationError("\u81EA\u52A8\u914D\u56FE\u8BBE\u7F6E\u6216\u540E\u7AEF\u5DF2\u5207\u6362\uFF0C\u4E0D\u518D\u53D1\u9001\u672C\u8F6E\u7684\u751F\u56FE\u8BF7\u6C42\u3002", "AUTO_STOPPED");
+  }
+  if (!hasIllustrationAutoConsent(backend, data[ILLUSTRATION_AUTO_KEY])) {
+    throw illustrationError("\u5C1A\u672A\u6388\u6743\u6B64\u540E\u7AEF\u81EA\u52A8\u751F\u56FE\u3002\u8BF7\u5728\u56DE\u58F0\u6620\u50CF\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u542F\u7528\u81EA\u52A8\u914D\u56FE\u5E76\u786E\u8BA4\u8D39\u7528\uFF1B\u4E5F\u53EF\u4EE5\u624B\u52A8\u751F\u6210\u3002", "PAID");
+  }
+}
+async function runAutoJob(job4, target, settings, backend) {
   const { signal } = job4.controller;
-  const cancelled = () => {
-    if (!signal.aborted) return false;
-    notify("info", "\u81EA\u52A8\u914D\u56FE\u5DF2\u53D6\u6D88\u3002");
-    return true;
+  const checkCancelled = () => {
+    if (signal.aborted) throw illustrationError("\u914D\u56FE\u4EFB\u52A1\u5DF2\u53D6\u6D88\u3002", "ABORTED");
   };
-  if (cancelled()) return;
-  const backendId = resolveActiveBackendId(data);
-  if (!hasIllustrationAutoConsent(backendId, getExtData()[ILLUSTRATION_AUTO_KEY])) {
-    throw illustrationError("\u5C1A\u672A\u6388\u6743\u6B64\u540E\u7AEF\u81EA\u52A8\u751F\u56FE\u3002\u8BF7\u5728\u56DE\u58F0\u6620\u50CF\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u542F\u7528\u81EA\u52A8\u914D\u56FE\u5E76\u786E\u8BA4\u53EF\u80FD\u4EA7\u751F\u7684\u8D39\u7528\uFF1B\u4E5F\u53EF\u4EE5\u624B\u52A8\u751F\u6210\u3002", "PAID");
+  checkCancelled();
+  const source2 = createImagingSource(createIllustrationSelectionSource(target));
+  const sceneId = target.sceneId;
+  job4.key = imagingWorkspaceKey(source2);
+  let record;
+  try {
+    record = await readSceneIllustrations(sceneId);
+  } catch {
+    throw illustrationError("\u8FD9\u4E00\u8F6E\u7684\u914D\u56FE\u8BB0\u5F55\u8BFB\u4E0D\u51FA\u6765\uFF0C\u8BF7\u6253\u5F00\u914D\u56FE\u9762\u677F\u67E5\u770B\u3002", "VERSION_CONFLICT");
   }
-  const state = detectIllustrationBackend(backendId);
+  checkCancelled();
+  if (record.images.length || record.manualWorkspace || readImagingWorkspace(record, source2)) return;
+  let token3 = illustrationRecordToken(sceneId, record);
+  assertAutoBackend(backend);
+  const state = detectIllustrationBackend(backend);
   if (!state.ready) throw illustrationError(state.reason);
-  validateIllustrationSource(backendId, target);
-  const preset = resolveActivePreset(data);
-  if (!preset) throw illustrationError("\u6CA1\u6709\u53EF\u7528\u7684\u9152\u9986\u9884\u8BBE\u3002\u8BF7\u5728\u573A\u666F\u914D\u56FE\u8BBE\u7F6E\u9009\u62E9\u6216\u5BFC\u5165\u5C0F\u5267\u573A\u5171\u7528\u9884\u8BBE\u3002", "NO_PRESET");
-  const check5 = validatePresetForSelection(preset);
-  if (!check5.ok) throw illustrationError(check5.reason, check5.code);
+  validateIllustrationSource(backend, source2);
   if (!hasConfiguredCharacterProfiles(getExtData())) {
-    throw illustrationError(`${MISSING_CHARACTER_PROFILE_MESSAGE}\u6253\u5F00\u573A\u666F\u914D\u56FE\u9762\u677F\uFF0C\u70B9\u51FB\u300C\u586B\u5199\u5916\u89C2\u6863\u6848\u300D\u3002`, "NO_CHARACTER_PROFILE");
+    throw illustrationError(`${MISSING_CHARACTER_PROFILE_MESSAGE}\u6253\u5F00\u914D\u56FE\u9762\u677F\uFF0C\u70B9\u51FB\u300C\u586B\u5199\u5916\u89C2\u6863\u6848\u300D\u3002`, "NO_CHARACTER_PROFILE");
   }
-  const theaterText = buildPromptTextFromTheater(target.content);
-  const participants = matchCharacterProfiles(readCharacterProfiles(data), {
-    cardKey: target.cardKey,
-    text: theaterText
-  }).map(composeProfileBlock).filter(Boolean).join("\n\n");
-  job4.phase = "selecting";
-  job4.status = AUTO_STATUS.selecting;
-  let draft2 = await selectIllustrationScene(
-    { theaterText, participants, specialRequest: "", previousScenes: [] },
-    { signal }
-  );
-  if (cancelled()) return;
-  const currentBackend = resolveActiveBackendId(getExtData());
-  if (draft2.backend !== currentBackend) draft2 = normalizeIllustrationDraft({ ...draft2, backend: currentBackend });
-  if (!hasConfiguredCharacterProfiles(getExtData())) {
-    throw illustrationError(MISSING_CHARACTER_PROFILE_MESSAGE, "NO_CHARACTER_PROFILE");
-  }
-  job4.draft = draft2;
-  if (!hasIllustrationAutoConsent(currentBackend, getExtData()[ILLUSTRATION_AUTO_KEY])) {
-    throw illustrationError("\u65B0\u9009\u62E9\u7684\u751F\u56FE\u540E\u7AEF\u5C1A\u672A\u6388\u6743\u81EA\u52A8\u751F\u56FE\u3002\u5DF2\u4FDD\u7559\u63D0\u793A\u8BCD\uFF0C\u8BF7\u5728\u9762\u677F\u624B\u52A8\u751F\u6210\uFF0C\u6216\u5728\u56DE\u58F0\u6620\u50CF\u8BBE\u7F6E\u4E2D\u786E\u8BA4\u81EA\u52A8\u914D\u56FE\u8D39\u7528\u3002", "PAID");
-  }
-  job4.phase = "generating";
-  job4.status = AUTO_STATUS.generating;
-  const result = await generateTheaterIllustration(draft2, { signal, source: target, interactive: false });
-  if (cancelled()) return;
-  job4.phase = "saving";
-  job4.status = AUTO_STATUS.saving;
-  await saveGeneratedIllustrations(target.sceneId, {
-    draft: draft2,
-    images: result.images,
-    seed: result.seed,
-    createdAt: Date.now()
+  let workspace = createImagingWorkspace(source2, settings);
+  setAutoPhase(job4, "selecting", `\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u51C6\u5907 ${job4.total} \u4E2A\u4E0D\u540C\u753B\u9762\u2026`);
+  const drafts = await prepareImagingFrames({ source: source2, settings, frames: workspace.frames, backend, signal });
+  checkCancelled();
+  workspace.frames.forEach((frame, index2) => {
+    const draft2 = drafts[index2];
+    frame.selection = draft2.selection;
+    frame.draft = draft2;
+    frame.title = draft2.scene.summary.slice(0, 120) || frame.title;
+    frame.preparedSignature = imagingFrameSignature(frame, workspace.settings);
+    frame.status = "ready";
   });
-  deferredDrafts.delete(target.sceneId);
-  const count4 = result.images.length;
-  notify("info", `\u81EA\u52A8\u914D\u56FE\u5B8C\u6210\uFF1A\u5DF2\u4E3A\u672C\u8F6E\u4FDD\u5B58 ${count4} \u5F20\uFF0C\u5728\u914D\u56FE\u9762\u677F\u7684\u56FE\u5E93\u91CC\u67E5\u770B\u3002${result.notice ? ` ${result.notice}` : ""}`);
+  workspace.compiledOnce = true;
+  setAutoPhase(job4, "saving", "\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u4FDD\u5B58\u753B\u9762\u65B9\u6848\u2026");
+  try {
+    record = await saveImagingWorkspace(sceneId, workspace, [], token3);
+  } catch (error4) {
+    throw illustrationError(`\u672A\u80FD\u4FDD\u5B58\u753B\u9762\u65B9\u6848\uFF0C\u672A\u53D1\u8D77\u751F\u56FE\u3002${formatIllustrationError(error4)}`, error4?.code);
+  }
+  workspace = readImagingWorkspace(record, source2);
+  token3 = illustrationRecordToken(sceneId, record);
+  if (!hasConfiguredCharacterProfiles(getExtData())) throw illustrationError(MISSING_CHARACTER_PROFILE_MESSAGE, "NO_CHARACTER_PROFILE");
+  const notices = /* @__PURE__ */ new Set();
+  for (let index2 = 0; index2 < job4.total; index2++) {
+    checkCancelled();
+    assertAutoBackend(backend);
+    if (illustrationRecordToken(sceneId) !== token3) {
+      throw illustrationError("\u672C\u8F6E\u914D\u56FE\u8BB0\u5F55\u5DF2\u66F4\u65B0\uFF0C\u672A\u7EE7\u7EED\u81EA\u52A8\u751F\u56FE\u3002\u8BF7\u5728\u56DE\u58F0\u6620\u50CF\u67E5\u770B\u5F53\u524D\u65B9\u6848\u3002", "AUTO_STOPPED");
+    }
+    const frame = workspace.frames[index2], draft2 = frame.draft;
+    const label3 = `${index2 + 1} / ${job4.total}`;
+    setAutoPhase(job4, "generating", `\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u751F\u6210\u753B\u9762 ${label3}\u2026`);
+    const result = await generateTheaterIllustration(draft2, {
+      signal,
+      source: source2,
+      interactive: false,
+      firstValidOnly: true,
+      size: draft2.prompts.orientation
+    });
+    checkCancelled();
+    const pending5 = {
+      ...result,
+      createdAt: Date.now(),
+      autoAdopt: true,
+      draft: result.orientation ? normalizeIllustrationDraft({ ...draft2, prompts: { ...draft2.prompts, orientation: result.orientation } }) : draft2
+    };
+    setAutoPhase(job4, "saving", `\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u4FDD\u5B58\u753B\u9762 ${label3}\u2026`);
+    try {
+      const saved = await saveGeneratedImagingFrame(sceneId, workspace, frame.id, pending5, token3);
+      workspace = saved.workspace;
+      token3 = saved.token;
+    } catch (error4) {
+      pendingSaves.set(job4.key, { workspaceId: workspace.id, frameId: frame.id, pending: pending5, error: formatIllustrationError(error4) });
+      throw illustrationError(`\u753B\u9762 ${index2 + 1} \u5DF2\u751F\u6210\u4F46\u672A\u4FDD\u5B58\u3002\u8BF7\u6253\u5F00\u914D\u56FE\u9762\u677F\u91CD\u8BD5\u4FDD\u5B58\uFF0C\u4E0D\u5FC5\u91CD\u65B0\u751F\u56FE\u3002${formatIllustrationError(error4)}`, error4?.code);
+    }
+    job4.completed++;
+    if (result.notice) notices.add(result.notice);
+  }
+  job4.notice = [`\u81EA\u52A8\u914D\u56FE\u5B8C\u6210\uFF1A\u5DF2\u4E3A\u672C\u8F6E\u4FDD\u5B58 ${job4.completed} \u5E45\u4E0D\u540C\u753B\u9762\uFF0C\u53EF\u5728\u56DE\u58F0\u6620\u50CF\u67E5\u770B\u3002`, ...notices].join(" ");
+  notify("info", job4.notice);
 }
-var ILLUSTRATION_AUTO_KEY, AUTO_STATUS, activeJob, deferredDrafts;
+var ILLUSTRATION_AUTO_KEY, activeJob, pendingSaves;
 var init_illustrationAuto = __esm({
   "src/core/illustrationAuto.js"() {
     init_storage();
     init_context();
-    init_chatInjector();
     init_characterProfiles();
     init_cosmosVisionBridge();
     init_registry();
-    init_illustrationPresets();
-    init_illustrationScene();
-    init_illustrationStore();
     init_illustrationData();
+    init_visualSelection();
+    init_imagingData();
+    init_imagingScene();
+    init_illustrationStore();
     ILLUSTRATION_AUTO_KEY = "illustration_auto";
-    AUTO_STATUS = {
-      selecting: "\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u901A\u8BFB\u6B63\u6587\u3001\u9009\u62E9\u753B\u9762\u2026",
-      generating: "\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u751F\u6210\u56FE\u7247\u2026",
-      saving: "\u81EA\u52A8\u914D\u56FE\uFF1A\u6B63\u5728\u4FDD\u5B58\u914D\u56FE\u2026"
-    };
     activeJob = null;
+    pendingSaves = /* @__PURE__ */ new Map();
     registerIllustrationDeletionGuard(() => activeJob ? "\u81EA\u52A8\u914D\u56FE\u4ECD\u5728\u8FDB\u884C\uFF0C\u8BF7\u7B49\u56FE\u7247\u4FDD\u5B58\u5B8C\u6210\u540E\u518D\u5220\u9664\u3002" : "");
-    deferredDrafts = /* @__PURE__ */ new Map();
   }
 });
 
@@ -41062,7 +40770,7 @@ function openIllustrationSettingsWindow(options2 = {}) {
                 </div>
                 <p class="t-illustration-hint" data-role="backend-validation"></p>
                 <div data-role="auto-section">
-                    <label class="t-illustration-field"><input type="checkbox" data-role="auto-enabled"> \u5355\u6B21\u6F14\u7ECE\u5B8C\u6210\u540E\u81EA\u52A8\u914D\u4E00\u5F20\u56FE\uFF08\u9ED8\u8BA4\u5173\u95ED\uFF09</label>
+                    <label class="t-illustration-field"><input type="checkbox" data-role="auto-enabled"> \u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u5B8C\u6210\u540E\u81EA\u52A8\u914D\u56FE\uFF08\u9ED8\u8BA4\u5173\u95ED\uFF09</label>
                     <p class="t-illustration-hint" data-role="auto-hint"></p>
                 </div>
                 <h4>\u5171\u7528\u9152\u9986\u9884\u8BBE</h4>
@@ -41125,7 +40833,7 @@ function openIllustrationSettingsWindow(options2 = {}) {
       lines: ["\u901A\u5E38\u65E0\u9700\u624B\u5DE5\u63D2\u5165\uFF1B\u7F3A\u5931\u7684\u7D20\u6750\u4F1A\u81EA\u52A8\u8865\u9F50\u3002"],
       terms: PLACEHOLDER_NAMES.map((name) => ({ term: `{{${name}}}`, text: PLACEHOLDER_HELP[name] }))
     },
-    { heading: "\u81EA\u52A8\u914D\u56FE", lines: ["\u4EC5\u9488\u5BF9\u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u5B8C\u6210\u540E\u7684\u4E00\u5F20\u56FE\uFF0C\u9ED8\u8BA4\u5173\u95ED\uFF1B\u7EE7\u7EED\u6CBF\u7528\u517C\u5BB9\u63A5\u53E3\u7684\u65E7\u9009\u666F\u914D\u7F6E\u3002\u4E0D\u4F1A\u81EA\u52A8\u5236\u4F5C\u591A\u753B\u9762\u65B9\u6848\uFF0C\u4E5F\u4E0D\u8DDF\u968F\u7EED\u5199\u548C\u961F\u5217\u751F\u6210\u3002\u6BCF\u8F6E\u4F1A\u771F\u5B9E\u8C03\u7528\u6587\u672C\u548C\u7ED8\u753B\u63A5\u53E3\u3002"] }
+    { heading: "\u81EA\u52A8\u914D\u56FE", lines: ["\u4EC5\u5728\u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u6210\u529F\u540E\u89E6\u53D1\uFF0C\u9ED8\u8BA4\u5173\u95ED\uFF1B\u7EED\u5199\u4E0E\u961F\u5217\u4E0D\u89E6\u53D1\u3002", "\u6309\u5236\u4F5C\u9875\u6700\u8FD1\u4FDD\u5B58\u7684\u753B\u9762\u6570\u91CF\uFF08\u672A\u8BBE\u7F6E\u65F6\u4E3A 3\uFF09\u4E00\u6B21\u51C6\u5907\u4E0D\u540C\u753B\u9762\u7684\u63D0\u793A\u8BCD\uFF0C\u518D\u9010\u5E45\u751F\u56FE\u3002\u6570\u91CF\u8D8A\u591A\uFF0C\u751F\u56FE\u8C03\u7528\u548C\u53EF\u80FD\u4EA7\u751F\u7684\u8D39\u7528\u4E5F\u8D8A\u591A\u3002"] }
   ] });
   role("header-actions").insertBefore(help.root, action("close"));
   function commit(renderAll = true) {
@@ -41348,12 +41056,12 @@ function openIllustrationSettingsWindow(options2 = {}) {
     follow.value = "";
     select3.append(follow);
     const presets = listPresets(data);
-    for (const preset of presets) {
-      const option = node("option", "", preset.name);
-      option.value = preset.id;
+    for (const preset2 of presets) {
+      const option = node("option", "", preset2.name);
+      option.value = preset2.id;
       select3.append(option);
     }
-    if (current3.base_preset_id && !presets.some((preset) => preset.id === current3.base_preset_id)) {
+    if (current3.base_preset_id && !presets.some((preset2) => preset2.id === current3.base_preset_id)) {
       const missing = node("option", "", "\u539F\u9884\u8BBE\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9");
       missing.value = current3.base_preset_id;
       select3.append(missing);
@@ -41364,9 +41072,11 @@ function openIllustrationSettingsWindow(options2 = {}) {
     role("auto-section").hidden = false;
     const enabled2 = data[ILLUSTRATION_AUTO_KEY]?.enabled === true;
     role("auto-enabled").checked = enabled2;
-    const single = resolveActivePreset(data), validSingle = single && validatePresetForSelection(single).ok;
+    const preset = resolveActivePreset(data, mode, "auto"), validPreset = preset && validatePresetForSelection(preset).ok;
     const consent = getIllustrationBackend(backendSelect.value)?.autoConsent;
-    role("auto-hint").textContent = !enabled2 ? consent ? "\u6B64\u540E\u7AEF\u7684\u751F\u56FE\u53EF\u80FD\u6536\u8D39\uFF1B\u542F\u7528\u81EA\u52A8\u914D\u56FE\u9700\u8981\u5355\u72EC\u786E\u8BA4\u6388\u6743\uFF0C\u4E0D\u4F1A\u9010\u5F20\u5F39\u51FA\u8D39\u7528\u786E\u8BA4\u3002" : "" : !hasIllustrationAutoConsent(backendSelect.value, data[ILLUSTRATION_AUTO_KEY]) ? "\u6B64\u540E\u7AEF\u5C1A\u672A\u83B7\u5F97\u81EA\u52A8\u751F\u56FE\u6388\u6743\uFF1B\u8BF7\u91CD\u65B0\u52FE\u9009\u81EA\u52A8\u914D\u56FE\u5E76\u786E\u8BA4\u8D39\u7528\u63D0\u793A\u3002" : !backend.ready ? `\u81EA\u52A8\u914D\u56FE\u6682\u4E0D\u53EF\u7528\uFF1A${backend.reason}` : !validSingle ? "\u81EA\u52A8\u914D\u56FE\u7684\u517C\u5BB9\u9009\u666F\u914D\u7F6E\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u5171\u7528\u9152\u9986\u9884\u8BBE\u3002" : `\u6BCF\u6B21\u5355\u6B21\u6F14\u7ECE\u6216\u91CD\u6F14\u5B8C\u6210\u540E\u6CBF\u7528\u517C\u5BB9\u9009\u666F\u914D\u7F6E\uFF0C\u771F\u5B9E\u8C03\u7528\u6587\u672C\u4E0E\u7ED8\u753B\u63A5\u53E3\u5236\u4F5C\u4E00\u5F20\u56FE\u3002\u4E0D\u4F1A\u81EA\u52A8\u51C6\u5907\u591A\u753B\u9762\u65B9\u6848\uFF1B\u7EED\u5199\u4E0E\u961F\u5217\u4E0D\u89E6\u53D1\u3002${consent ? " \u5DF2\u6388\u6743\u4F7F\u7528\u5C0F\u624B\u673A\u5F53\u524D\u914D\u7F6E\uFF0C\u53EF\u80FD\u6536\u8D39\uFF0C\u53D6\u6D88\u4E0D\u4FDD\u8BC1\u514D\u9664\u8D39\u7528\u3002" : ""}`;
+    const count4 = defaultImagingSettings(data).count;
+    const countHint = `\u8DDF\u968F\u5236\u4F5C\u9875\u6700\u8FD1\u4FDD\u5B58\u7684\u753B\u9762\u6570\u91CF\uFF1A${count4} \u4E2A\u4E0D\u540C\u753B\u9762\u3002`;
+    role("auto-hint").textContent = !enabled2 ? `${countHint}${consent ? " \u6B64\u540E\u7AEF\u7684\u751F\u56FE\u53EF\u80FD\u6536\u8D39\uFF0C\u542F\u7528\u65F6\u9700\u8981\u786E\u8BA4\u6388\u6743\u3002" : ""}` : !hasIllustrationAutoConsent(backendSelect.value, data[ILLUSTRATION_AUTO_KEY]) ? "\u6B64\u540E\u7AEF\u5C1A\u672A\u83B7\u5F97\u81EA\u52A8\u751F\u56FE\u6388\u6743\uFF1B\u8BF7\u91CD\u65B0\u52FE\u9009\u81EA\u52A8\u914D\u56FE\u5E76\u786E\u8BA4\u8D39\u7528\u63D0\u793A\u3002" : !backend.ready ? `\u81EA\u52A8\u914D\u56FE\u6682\u4E0D\u53EF\u7528\uFF1A${backend.reason}` : !validPreset ? "\u81EA\u52A8\u914D\u56FE\u7684 AI \u9009\u666F\u9884\u8BBE\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u68C0\u67E5\u5171\u7528\u9152\u9986\u9884\u8BBE\u548C AI \u9009\u666F\u6761\u76EE\u3002" : `${countHint} \u4E00\u6B21\u9009\u666F\u3001\u9010\u5E45\u751F\u56FE\uFF1B\u7EED\u5199\u4E0E\u961F\u5217\u4E0D\u89E6\u53D1\u3002${consent ? " \u4F7F\u7528\u5C0F\u624B\u673A\u5F53\u524D\u914D\u7F6E\uFF0C\u53EF\u80FD\u6536\u8D39\uFF0C\u4E0D\u4F1A\u9010\u5F20\u786E\u8BA4\uFF0C\u53D6\u6D88\u4E0D\u4FDD\u8BC1\u514D\u9664\u8D39\u7528\u3002" : ""}`;
     renderValidation();
     renderEntries();
   }
@@ -41568,6 +41278,7 @@ var init_illustrationSettingsWindow = __esm({
     init_promptManager();
     init_promptPlacement();
     init_illustrationAuto();
+    init_imagingData();
     init_floatingWindow();
     init_helpPopover();
     init_toolboxApiSelector();
@@ -43379,8 +43090,8 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
     if (!isValidImagingFrameCount(count4)) return false;
     session2.setup.count = count4;
     const settings = getExtData();
-    if (settings.imaging_last_frame_count !== count4) {
-      settings.imaging_last_frame_count = count4;
+    if (settings[IMAGING_LAST_FRAME_COUNT_KEY] !== count4) {
+      settings[IMAGING_LAST_FRAME_COUNT_KEY] = count4;
       saveExtData();
     }
     return true;
@@ -43987,7 +43698,7 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       const index2 = session2.workspace.frames.findIndex((frame) => frame.id === session2.savingFrameId) + 1;
       return `\u6B63\u5728\u4FDD\u5B58\u753B\u9762 ${index2} \u7684\u56FE\u7247\u2026`;
     }
-    if (session2.externalJob) return "\u8FD9\u4E00\u8F6E\u6B63\u5728\u81EA\u52A8\u914D\u56FE\uFF0C\u8BF7\u7B49\u5F85\u5F53\u524D\u4EFB\u52A1\u5B8C\u6210\u3002";
+    if (session2.externalJob) return session2.externalJob.status;
     if (session2.job && session2.job.kind !== "generate") return session2.job.status || "\u6B63\u5728\u51C6\u5907\u753B\u9762\u2026";
     const batch = state.stats.batch;
     if (batch) return [
@@ -44108,7 +43819,7 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       button7.disabled = !waiting;
     });
     setLabel("stop-queue", `\u505C\u6B62\u540E\u7EED ${waiting} \u5E45`);
-    const canCancel = Boolean(session2.job?.controller && (session2.job.kind !== "generate" || session2.job.stage === "generating") || session2.externalJob?.controller);
+    const canCancel = Boolean(session2.job?.controller && (session2.job.kind !== "generate" || session2.job.stage === "generating") || canCancelAutoJob(session2.externalJob));
     actions("cancel").forEach((button7) => {
       button7.hidden = !canCancel;
       button7.disabled = !canCancel;
@@ -44290,7 +44001,48 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
     setDisabled("secondary", step === 4 && (working || !adopted));
     const defaultNote = step === 1 ? "\u53EA\u786E\u5B9A\u5236\u4F5C\u8BBE\u7F6E\uFF0C\u4E0D\u9009\u666F\u3001\u4E0D\u751F\u56FE\u3002" : step === 2 ? missingSelections ? `\u5DF2\u9009 ${session2.workspace.frames.filter((item2) => item2.selection).length} / ${progress2.total} \u5E45\uFF0C\u8BF7\u5728\u539F\u6587\u4E2D\u7EE7\u7EED\u53D6\u666F\u3002` : `\u5DF2\u51C6\u5907 ${progress2.prepared} / ${progress2.total} \u4E2A\u753B\u9762\u3002` : "";
     role("notice").hidden = step === 4 ? !session2.resultNotice : step === 3 && (!session2.notice || working || Boolean(issue));
-    role("notice").textContent = step === 4 ? session2.resultNotice || "" : step === 3 ? session2.notice || "" : session2.externalJob ? "\u8FD9\u4E00\u8F6E\u6B63\u5728\u81EA\u52A8\u914D\u56FE\uFF0C\u8BF7\u7B49\u5B83\u5B8C\u6210\uFF0C\u907F\u514D\u91CD\u590D\u8BF7\u6C42\u3002" : session2.job?.status || session2.notice || defaultNote;
+    role("notice").textContent = step === 4 ? session2.resultNotice || "" : step === 3 ? session2.notice || "" : session2.externalJob?.status || session2.job?.status || session2.notice || defaultNote;
+  }
+  function applySavedWorkspace(current3, record, workspace) {
+    current3.token = illustrationRecordToken(current3.storeKey, record);
+    current3.record = record;
+    current3.workspace = workspace;
+    current3.setup = { ...workspace.settings };
+  }
+  function restoreAutoSave(current3, key) {
+    if (current3.dirty || current3.job || current3.writing || hasPending(current3)) return;
+    const deferred = takeAutoIllustrationPendingSave(key, current3.workspace);
+    if (!deferred) return;
+    const frame = current3.workspace.frames.find((item2) => item2.id === deferred.frameId);
+    current3.pending.set(frame.id, deferred.pending);
+    frame.error = deferred.error;
+    current3.workspace.activeId = frame.id;
+    current3.step = 3;
+  }
+  function attachAutoJob(current3, auto, key) {
+    current3.externalJob = auto;
+    if (!current3.dirty && !current3.job && !current3.writing && !hasPending(current3) && current3.step < 3) current3.step = 3;
+    const onUpdate = () => notify2(current3);
+    auto.listeners.add(onUpdate);
+    void auto.promise.finally(async () => {
+      try {
+        if (current3.externalJob !== auto) return;
+        if (!current3.dirty && !current3.job && !current3.writing && !hasPending(current3)) {
+          const record = await readSceneIllustrations(current3.storeKey);
+          const workspace = readImagingWorkspace(record, current3.source);
+          if (workspace) applySavedWorkspace(current3, record, workspace);
+          restoreAutoSave(current3, key);
+        }
+        if (auto.notice) current3.notice = auto.notice;
+      } catch (error4) {
+        current3.notice = formatIllustrationError(error4);
+      } finally {
+        auto.listeners.delete(onUpdate);
+        if (current3.externalJob === auto) current3.externalJob = null;
+        notify2(current3);
+      }
+    }).catch(() => {
+    });
   }
   async function initialize() {
     try {
@@ -44298,8 +44050,9 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       const rawSource = useBound ? await bound3?.getSource() : target?.content ? createIllustrationSelectionSource(target) : null;
       if (!rawSource) throw new Error("\u8BF7\u5148\u751F\u6210\u5C0F\u5267\u573A\uFF0C\u6216\u4ECE\u5386\u53F2\u8BB0\u5F55\u52A0\u8F7D\u5230\u5185\u5BB9\u533A\u3002");
       const source2 = createImagingSource(rawSource), key = imagingWorkspaceKey(source2);
+      const storeKey = source2.parts.length === 1 ? source2.parts[0].sceneId : key;
+      const autoAtOpen = getAutoIllustrationJob(storeKey, key);
       if (!sessions.has(key)) {
-        const storeKey = source2.parts.length === 1 ? source2.parts[0].sceneId : key;
         const record = await readSceneIllustrations(storeKey);
         let workspace = readImagingWorkspace(record, source2), warnings2 = [];
         const records3 = [];
@@ -44316,26 +44069,17 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
             warnings2.push("\u65E7\u6F14\u51FA\u5FEB\u7167\u5305\u542B\u5DF2\u79FB\u9664\u56FE\u7247\uFF0C\u5DF2\u6539\u7528\u5F53\u524D\u56FE\u5E93\u8BB0\u5F55\u3002");
           }
           const initialImages = [target?.illustration, ...bound3?.initialImages || []].filter((image) => image && !isRetiredIllustrationPath(image.filePath));
-          const lastCount = getExtData().imaging_last_frame_count;
-          const settings = { count: isValidImagingFrameCount(lastCount) ? lastCount : void 0, mode: "auto", aspectPolicy: "auto" };
           const migrated = migrateImagingWorkspace(source2, {
             record,
             records: records3,
             document: document2,
-            settings,
+            settings: defaultImagingSettings(getExtData()),
             images: initialImages,
             adoptedId: initialImages.find((image) => image.id === target?.illustration?.id)?.id
           });
           workspace = migrated.workspace;
           warnings2.push(...migrated.warnings);
           record.images = [...new Map([...record.images, ...migrated.images].map((image) => [image.id, image])).values()];
-          const autoDraft = target?.sceneId ? getDeferredAutoIllustrationDraft(target.sceneId) : null;
-          if (autoDraft && !workspace.frames.some((frame) => frame.draft)) {
-            const frame = workspace.frames[0];
-            frame.draft = normalizeIllustrationDraft(autoDraft);
-            frame.legacy = !frame.draft.selection;
-            frame.preparedSignature = imagingFrameSignature(frame, workspace.settings);
-          }
         }
         workspace.activeId || (workspace.activeId = workspace.frames[0].id);
         const profiles = matchCharacterProfiles(readCharacterProfiles(getExtData()), { cardKey: source2.cardKey, text: source2.units.map((unit) => unit.text).join("\n\n") });
@@ -44362,18 +44106,22 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       if (disposed) return;
       session2 = sessions.get(key);
       resultView = session2.resultView || "images";
-      if (session2.needsLibraryReload) {
-        const record = await readSceneIllustrations(session2.storeKey);
-        const workspace = readImagingWorkspace(record, session2.source) || migrateImagingWorkspace(session2.source, { record, settings: session2.workspace.settings }).workspace;
+      const reloadLibrary = session2.needsLibraryReload;
+      if (reloadLibrary || !busy(session2) && !session2.dirty && !hasPending(session2) && session2.token !== illustrationRecordToken(storeKey)) {
+        const record = await readSceneIllustrations(storeKey);
+        const workspace = readImagingWorkspace(record, session2.source);
         if (disposed) return;
-        session2.record = record;
-        session2.token = illustrationRecordToken(session2.storeKey, record);
-        session2.workspace = workspace;
-        session2.setup = { ...workspace.settings };
-        session2.dirty = false;
-        session2.needsLibraryReload = false;
-        session2.resultNotice = "\u56FE\u5E93\u5DF2\u66F4\u65B0\uFF0C\u5DF2\u91CD\u65B0\u8BFB\u53D6\u56FE\u7247\u548C\u91C7\u7528\u5173\u7CFB\u3002";
+        if (workspace) applySavedWorkspace(session2, record, workspace);
+        else if (reloadLibrary) applySavedWorkspace(session2, record, migrateImagingWorkspace(session2.source, { record, settings: session2.workspace.settings }).workspace);
+        if (reloadLibrary) {
+          session2.dirty = false;
+          session2.needsLibraryReload = false;
+          session2.resultNotice = "\u56FE\u5E93\u5DF2\u66F4\u65B0\uFF0C\u5DF2\u91CD\u65B0\u8BFB\u53D6\u56FE\u7247\u548C\u91C7\u7528\u5173\u7CFB\u3002";
+        }
       }
+      const auto = autoAtOpen || getAutoIllustrationJob(storeKey, key);
+      if (auto && !session2.externalJob) attachAutoJob(session2, auto, key);
+      if (!session2.externalJob) restoreAutoSave(session2, key);
       if (!session2.participantsEdited && !busy(session2) && !hasPending(session2)) {
         const profiles = matchCharacterProfiles(readCharacterProfiles(getExtData()), { cardKey: source2.cardKey, text: source2.units.map((unit) => unit.text).join("\n\n") });
         const participants = profiles.map(composeProfileBlock).join("\n\n");
@@ -44386,32 +44134,6 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       }
       session2.listeners.add(refresh);
       callbacks.push(() => session2.listeners.delete(refresh));
-      const auto = target?.sceneId ? getAutoIllustrationJob(target.sceneId) : null;
-      if (auto && !session2.externalJob) {
-        const current3 = session2;
-        current3.externalJob = auto;
-        void auto.promise.finally(async () => {
-          if (current3.externalJob !== auto) return;
-          current3.externalJob = null;
-          try {
-            current3.record = await readSceneIllustrations(current3.storeKey);
-            current3.token = illustrationRecordToken(current3.storeKey, current3.record);
-            if (!current3.dirty && !current3.workspace.compiledOnce && !current3.workspace.frames.some((frame) => frame.selection || frame.candidateIds.length)) {
-              const migrated = migrateImagingWorkspace(current3.source, { record: current3.record, settings: current3.workspace.settings });
-              if (migrated.workspace.frames.some((frame) => frame.candidateIds.length)) {
-                current3.workspace = migrated.workspace;
-                current3.setup = { ...migrated.workspace.settings };
-                current3.notice = migrated.warnings.join(" ");
-                pickerId = "";
-              }
-            }
-          } catch (error4) {
-            current3.notice = formatIllustrationError(error4);
-          }
-          notify2(current3);
-        }).catch(() => {
-        });
-      }
       const missing = session2.workspace.frames.find((frame) => !frame.selection);
       readerOpen = session2.step === 2 && session2.workspace.settings.mode === "manual" && Boolean(missing);
       if (readerOpen && activeFrame(session2).selection) session2.workspace.activeId = missing.id;
@@ -44517,7 +44239,7 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       refresh();
     } else if (name === "cancel") {
       if (session2.job?.controller && (session2.job.kind !== "generate" || session2.job.stage === "generating")) session2.job.controller.abort();
-      else session2.externalJob?.controller?.abort();
+      else if (canCancelAutoJob(session2.externalJob)) session2.externalJob.controller.abort();
     } else if (name === "adjust" || name === "change-candidate") {
       closeSheet();
       goStep(name === "adjust" ? 2 : 3);
@@ -44896,7 +44618,7 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
   actions("settings")[0].focus({ preventScroll: true });
   return { close };
 }
-var sessions, TITLES, FRAME_SWIPE, icon, command, imageList, resultFrames, browsingFrames, activeFrame, notify2, busy, hasPending, safeName2;
+var sessions, TITLES, FRAME_SWIPE, icon, command, imageList, resultFrames, browsingFrames, activeFrame, notify2, busy, hasPending, canCancelAutoJob, safeName2;
 var init_unifiedImagingWindow = __esm({
   "src/ui/unifiedImagingWindow.js"() {
     init_imagingData();
@@ -44949,6 +44671,7 @@ var init_unifiedImagingWindow = __esm({
     };
     busy = (session2) => Boolean(session2?.job || session2?.writing || session2?.externalJob);
     hasPending = (session2) => Boolean(session2?.pending.size);
+    canCancelAutoJob = (job4) => Boolean(job4 && !job4.controller.signal.aborted && !["saving", "settled"].includes(job4.phase));
     safeName2 = (value) => String(value || "\u56DE\u58F0\u6620\u50CF").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").slice(0, 80);
   }
 });
@@ -45903,9 +45626,9 @@ var init_characterGalleryWindow = __esm({
 
 // src/core/continuationStore.js
 import {
-  chat_metadata as chat_metadata2,
+  chat_metadata,
   getCurrentChatId,
-  saveChatConditional as saveChatConditional2
+  saveChatConditional
 } from "../../../../script.js";
 function isConnectionUsable(db) {
   try {
@@ -46196,13 +45919,13 @@ function buildPointerMetadata(sessions3) {
 }
 function updateCurrentChatMetadata(sessions3) {
   const next = buildPointerMetadata(sessions3);
-  const current3 = chat_metadata2?.[CHAT_METADATA_KEY];
+  const current3 = chat_metadata?.[CHAT_METADATA_KEY];
   const sameShape = JSON.stringify(current3?.active || null) === JSON.stringify(next?.active || null) && Number(current3?.version || 0) === Number(next?.version || 0);
   if (sameShape) return false;
   if (next) {
-    chat_metadata2[CHAT_METADATA_KEY] = { ...next, updatedAt: Date.now() };
+    chat_metadata[CHAT_METADATA_KEY] = { ...next, updatedAt: Date.now() };
   } else {
-    delete chat_metadata2[CHAT_METADATA_KEY];
+    delete chat_metadata[CHAT_METADATA_KEY];
   }
   return true;
 }
@@ -46336,7 +46059,7 @@ async function reconcileRuntimeRecords(chatId, payload) {
 async function writeCurrentRuntime(chatId, payload) {
   await reconcileRuntimeRecords(chatId, payload);
   if (chatId !== getCurrentChatKey()) return;
-  if (updateCurrentChatMetadata(payload.sessions)) await saveChatConditional2();
+  if (updateCurrentChatMetadata(payload.sessions)) await saveChatConditional();
 }
 function queueRuntimeWrite(chatId, payload) {
   const previous = pendingWrites2.get(chatId) || Promise.resolve();
@@ -46421,7 +46144,7 @@ async function restoreContinuationForCurrentChat() {
     };
   }
   GlobalState.continuationRuntime = { chatId, byScript: nextByScript };
-  if (updateCurrentChatMetadata(sessions3)) void saveChatConditional2();
+  if (updateCurrentChatMetadata(sessions3)) void saveChatConditional();
   if (typeof window.updateSceneHistoryNav === "function") window.updateSceneHistoryNav();
   return sessions3.length > 0;
 }
@@ -57333,7 +57056,7 @@ var init_storyMemorySaveGuard = __esm({
 });
 
 // src/core/analysisSourceEdits.js
-import { eventSource as eventSource2, event_types as event_types2 } from "../../../../script.js";
+import { eventSource, event_types } from "../../../../script.js";
 function prepareAnalysisTextRevision(ctx2, message, after, operation = "edit") {
   const before = String(message.mes ?? "");
   const swipes = Array.isArray(message.swipes) ? [...message.swipes] : message.swipes;
@@ -57451,26 +57174,26 @@ function initAnalysisSourceEdits() {
   initialized2 = true;
   setArchiveSourcePreparer(prepareImageSlotSave);
   const bind = (event, callback) => {
-    if (event) (eventSource2.makeFirst || eventSource2.on).call(eventSource2, event, callback);
+    if (event) (eventSource.makeFirst || eventSource.on).call(eventSource, event, callback);
   };
-  for (const event of [event_types2.MESSAGE_EDITED, event_types2.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED]) bind(event, preserveEdits);
-  bind(event_types2.CHAT_CHANGED, () => {
+  for (const event of [event_types.MESSAGE_EDITED, event_types.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED]) bind(event, preserveEdits);
+  bind(event_types.CHAT_CHANGED, () => {
     generating = false;
     generationType = "";
     resumeAutomaticAnalysis(context2());
     seed();
   });
-  for (const event of [event_types2.CHAT_LOADED, event_types2.MORE_MESSAGES_LOADED]) bind(event, seed);
+  for (const event of [event_types.CHAT_LOADED, event_types.MORE_MESSAGES_LOADED]) bind(event, seed);
   for (const event of [
-    event_types2.MESSAGE_SENT,
-    event_types2.MESSAGE_RECEIVED,
-    event_types2.MESSAGE_SWIPED,
-    event_types2.MESSAGE_SWIPE_DELETED
+    event_types.MESSAGE_SENT,
+    event_types.MESSAGE_RECEIVED,
+    event_types.MESSAGE_SWIPED,
+    event_types.MESSAGE_SWIPE_DELETED
   ]) bind(event, () => {
     resumeAutomaticAnalysis(context2());
     seed();
   });
-  bind(event_types2.MESSAGE_DELETED, () => {
+  bind(event_types.MESSAGE_DELETED, () => {
     holdAutomaticAnalysis(context2());
     seed();
   });
@@ -57480,13 +57203,13 @@ function initAnalysisSourceEdits() {
     if (!(payload.automaticReplyProcessing === true && isReplyTextProcessingPending(ctx2, payload.messageIndex))) holdAutomaticAnalysis(ctx2);
     seed();
   });
-  bind(event_types2.GENERATION_STARTED, (type, _options, dryRun) => {
+  bind(event_types.GENERATION_STARTED, (type, _options, dryRun) => {
     if (!dryRun) {
       generating = true;
       generationType = type || "";
     }
   });
-  bind(event_types2.GENERATION_ENDED, () => {
+  bind(event_types.GENERATION_ENDED, () => {
     generating = false;
     if (!["quiet", "impersonate"].includes(generationType)) resumeAutomaticAnalysis(context2());
     seed();
@@ -58862,7 +58585,7 @@ var init_storyMemoryArchive = __esm({
 });
 
 // src/core/storyTimetrace.js
-import { eventSource as eventSource4, event_types as event_types4, setExtensionPrompt, extension_prompt_types, extension_prompt_roles } from "../../../../script.js";
+import { eventSource as eventSource3, event_types as event_types3, setExtensionPrompt, extension_prompt_types, extension_prompt_roles } from "../../../../script.js";
 import * as host5 from "../../../../script.js";
 function rememberResponse(entry) {
   if (!entry) return;
@@ -60695,7 +60418,7 @@ function initStoryTimetrace() {
   initialized4 = true;
   initArchiveSafety();
   const bind = (name, callback) => {
-    if (name) eventSource4.on(name, async (...args) => {
+    if (name) eventSource3.on(name, async (...args) => {
       const owner = context3();
       try {
         return await callback(...args);
@@ -60707,7 +60430,7 @@ function initStoryTimetrace() {
       }
     });
   };
-  bind(event_types4.GENERATION_STARTED, async (type, _options, dryRun) => {
+  bind(event_types3.GENERATION_STARTED, async (type, _options, dryRun) => {
     if (dryRun) {
       refreshInjection();
       return;
@@ -60739,7 +60462,7 @@ function initStoryTimetrace() {
     refreshInjection();
     notify5();
   });
-  bind(event_types4.GENERATION_STOPPED, () => {
+  bind(event_types3.GENERATION_STOPPED, () => {
     stopped = true;
     generationSerial++;
     generating2 = false;
@@ -60790,11 +60513,11 @@ function initStoryTimetrace() {
     notify5();
     drainQueue();
   };
-  bind(event_types4.GENERATION_ENDED, () => finishGeneration2());
+  bind(event_types3.GENERATION_ENDED, () => finishGeneration2());
   subscribeReplyTextReady((task) => {
     if (replyTextReadyCurrent(task)) return finishGeneration2(task).catch(report);
   });
-  bind(event_types4.CHAT_CHANGED, async () => {
+  bind(event_types3.CHAT_CHANGED, async () => {
     epoch++;
     generationSerial++;
     job?.controller.abort();
@@ -60830,7 +60553,7 @@ function initStoryTimetrace() {
     const ctx3 = context3();
     if (!ctx3) return;
     const settings = trigger === TOOLBOX_EXTRACTION_CHANGED;
-    const nativeEdit = [event_types4.MESSAGE_EDITED, event_types4.MESSAGE_UPDATED].includes(trigger);
+    const nativeEdit = [event_types3.MESSAGE_EDITED, event_types3.MESSAGE_UPDATED].includes(trigger);
     if (nativeEdit && !textChanges.changed(ctx3)) return;
     if (!nativeEdit && !settings) textChanges.seed(ctx3);
     if (nativeEdit || trigger === TITANIA_TEXT_PATCHED || trigger === TITANIA_MESSAGE_COMMITTED) {
@@ -60843,9 +60566,9 @@ function initStoryTimetrace() {
       return;
     }
     const bodyEdit = settings || [
-      event_types4.MESSAGE_DELETED,
-      event_types4.MESSAGE_SWIPED,
-      event_types4.MESSAGE_SWIPE_DELETED
+      event_types3.MESSAGE_DELETED,
+      event_types3.MESSAGE_SWIPED,
+      event_types3.MESSAGE_SWIPE_DELETED
     ].includes(trigger);
     if (settings) noteArchiveChange(ctx3, trigger, "settings");
     if (settings) {
@@ -60855,7 +60578,7 @@ function initStoryTimetrace() {
     } else if (bodyEdit && job && !taskSourcesMatch(job)) job.controller.abort();
     failedScope = "";
     if (getTimetraceConfig().mode === "inline") {
-      if (trigger === event_types4.MESSAGE_RECEIVED) captureInlineFrame(ctx3, rowsFor(ctx3).filter((row) => !row.isUser && row.kind !== "summary").at(-1));
+      if (trigger === event_types3.MESSAGE_RECEIVED) captureInlineFrame(ctx3, rowsFor(ctx3).filter((row) => !row.isUser && row.kind !== "summary").at(-1));
       queueInline(ctx3);
       refreshInjection();
       notify5();
@@ -60892,19 +60615,19 @@ function initStoryTimetrace() {
     "MESSAGE_DELETED",
     "MESSAGE_SWIPED",
     "MESSAGE_SWIPE_DELETED"
-  ].map((key) => event_types4[key])]) bind(name, () => changed(name));
-  bind(event_types4.CHARACTER_MESSAGE_RENDERED, (index2) => {
+  ].map((key) => event_types3[key])]) bind(name, () => changed(name));
+  bind(event_types3.CHARACTER_MESSAGE_RENDERED, (index2) => {
     const ctx3 = context3();
     if (!ctx3 || getTimetraceConfig().mode !== "inline" || !memoryFor(ctx3).enabled) return;
     const row = rowsFor(ctx3).find((item2) => item2.index === Number(index2));
     captureInlineFrame(ctx3, row);
     queueInline(ctx3);
   });
-  for (const name of [event_types4.CHAT_LOADED, event_types4.MORE_MESSAGES_LOADED].filter(Boolean)) bind(name, () => queueInline());
-  for (const name of [event_types4.PERSONA_CHANGED, event_types4.PERSONA_UPDATED, event_types4.PERSONA_RENAMED].filter(Boolean)) {
+  for (const name of [event_types3.CHAT_LOADED, event_types3.MORE_MESSAGES_LOADED].filter(Boolean)) bind(name, () => queueInline());
+  for (const name of [event_types3.PERSONA_CHANGED, event_types3.PERSONA_UPDATED, event_types3.PERSONA_RENAMED].filter(Boolean)) {
     bind(name, () => notify5({ displayOnly: true }));
   }
-  bind(event_types4.WORLDINFO_UPDATED, (name) => {
+  bind(event_types3.WORLDINFO_UPDATED, (name) => {
     const ctx3 = context3();
     if (!ctx3 || !getTimetraceConfig().use_world_info) return;
     const selection = JSON.parse(getTimetraceBackgroundSignature(ctx3, true))[2];
@@ -61131,8 +60854,8 @@ import {
   setExtensionPrompt as setExtensionPrompt2,
   extension_prompt_types as extension_prompt_types2,
   extension_prompt_roles as extension_prompt_roles2,
-  eventSource as eventSource5,
-  event_types as event_types5
+  eventSource as eventSource4,
+  event_types as event_types4
 } from "../../../../script.js";
 function normalizeRole2(role) {
   const name = String(role || "system").toLowerCase();
@@ -61182,11 +60905,11 @@ function initPacingInjection() {
   if (listenersBound) return;
   listenersBound = true;
   clearPacingDirective();
-  eventSource5.on(event_types5.GENERATION_ENDED, () => {
+  eventSource4.on(event_types4.GENERATION_ENDED, () => {
     if (armed) clearPacingDirective();
   });
-  if (event_types5.CHAT_CHANGED) {
-    eventSource5.on(event_types5.CHAT_CHANGED, () => {
+  if (event_types4.CHAT_CHANGED) {
+    eventSource4.on(event_types4.CHAT_CHANGED, () => {
       if (armed) clearPacingDirective();
     });
   }
@@ -61757,7 +61480,7 @@ __export(sceneAdvanceBubble_exports, {
   refreshDirectorPanel: () => refreshDirectorPanel,
   refreshSceneAdvanceBubble: () => refreshSceneAdvanceBubble
 });
-import { eventSource as eventSource6, event_types as event_types6 } from "../../../../script.js";
+import { eventSource as eventSource5, event_types as event_types5 } from "../../../../script.js";
 function getPacingConfig() {
   const p = getExtData()?.pacing || {};
   const role = ["system", "user", "assistant"].includes(p.inject_role) ? p.inject_role : "system";
@@ -63243,19 +62966,19 @@ function initSceneAdvanceBubble() {
     }
   });
   const rerenderEvents = [
-    event_types6.CHARACTER_MESSAGE_RENDERED,
-    event_types6.USER_MESSAGE_RENDERED,
-    event_types6.MESSAGE_SWIPED,
-    event_types6.MESSAGE_DELETED,
-    event_types6.MESSAGE_EDITED,
-    event_types6.MORE_MESSAGES_LOADED
+    event_types5.CHARACTER_MESSAGE_RENDERED,
+    event_types5.USER_MESSAGE_RENDERED,
+    event_types5.MESSAGE_SWIPED,
+    event_types5.MESSAGE_DELETED,
+    event_types5.MESSAGE_EDITED,
+    event_types5.MORE_MESSAGES_LOADED
   ];
   for (const eventName of rerenderEvents) {
     if (!eventName) continue;
-    eventSource6.on(eventName, () => scheduleRefreshStrips(0));
+    eventSource5.on(eventName, () => scheduleRefreshStrips(0));
   }
-  if (event_types6.CHAT_CHANGED) {
-    eventSource6.on(event_types6.CHAT_CHANGED, () => {
+  if (event_types5.CHAT_CHANGED) {
+    eventSource5.on(event_types5.CHAT_CHANGED, () => {
       invalidatePacingUiRequests();
       destroyPanel();
       pacingResult = null;
@@ -63341,8 +63064,8 @@ import {
   setExtensionPrompt as setExtensionPrompt3,
   extension_prompt_types as extension_prompt_types3,
   extension_prompt_roles as extension_prompt_roles3,
-  eventSource as eventSource7,
-  event_types as event_types7
+  eventSource as eventSource6,
+  event_types as event_types6
 } from "../../../../script.js";
 function normalizeRole3(role) {
   const name = String(role || "system").toLowerCase();
@@ -63483,12 +63206,12 @@ function initDirectorInjection() {
   if (listenersBound3) return;
   listenersBound3 = true;
   clearDirectorDirective();
-  eventSource7.on(event_types7.GENERATION_ENDED, () => {
+  eventSource6.on(event_types6.GENERATION_ENDED, () => {
     void onGenerationEnded().catch((error4) => TitaniaLogger.warn("\u76F2\u76D2\u5BFC\u6F14\u7ED3\u675F\u4E8B\u4EF6\u5904\u7406\u5931\u8D25", error4));
   });
   for (const name of ["MESSAGE_SWIPED", "MESSAGE_EDITED", "MESSAGE_DELETED"]) {
-    if (!event_types7[name]) continue;
-    eventSource7.on(event_types7[name], async () => {
+    if (!event_types6[name]) continue;
+    eventSource6.on(event_types6[name], async () => {
       lastSig = "";
       if (armed2) clearDirectorDirective();
       const epoch4 = chatEpoch;
@@ -63499,8 +63222,8 @@ function initDirectorInjection() {
       if (epoch4 === chatEpoch) bubble.refreshDirectorPanel?.();
     });
   }
-  if (event_types7.CHAT_CHANGED) {
-    eventSource7.on(event_types7.CHAT_CHANGED, async () => {
+  if (event_types6.CHAT_CHANGED) {
+    eventSource6.on(event_types6.CHAT_CHANGED, async () => {
       chatEpoch++;
       pendingTurn = false;
       if (idleTimer) {
@@ -71548,7 +71271,7 @@ var init_paragraphMedia = __esm({
 });
 
 // src/ui/paragraphMessageView.js
-import { eventSource as eventSource8, event_types as event_types8, updateMessageBlock } from "../../../../script.js";
+import { eventSource as eventSource7, event_types as event_types7, updateMessageBlock } from "../../../../script.js";
 function mediaShelf(element3, message, index2) {
   const data = message.extra?.[PARAGRAPH_MEDIA_KEY];
   const signature3 = data;
@@ -71642,12 +71365,12 @@ function initParagraphMediaView() {
   if (!initialized5) {
     initialized5 = true;
     for (const event of new Set([
-      event_types8.CHAT_CHANGED,
-      event_types8.CHARACTER_MESSAGE_RENDERED,
-      event_types8.USER_MESSAGE_RENDERED,
-      event_types8.MORE_MESSAGES_LOADED,
-      event_types8.MESSAGE_SWIPED
-    ].filter(Boolean))) eventSource8.on(event, schedule5);
+      event_types7.CHAT_CHANGED,
+      event_types7.CHARACTER_MESSAGE_RENDERED,
+      event_types7.USER_MESSAGE_RENDERED,
+      event_types7.MORE_MESSAGES_LOADED,
+      event_types7.MESSAGE_SWIPED
+    ].filter(Boolean))) eventSource7.on(event, schedule5);
   }
   const chat2 = document.getElementById("chat");
   if (chat2 && observed?.chat !== chat2) {
@@ -71664,8 +71387,8 @@ async function refreshParagraphMessage(target) {
   const ctx2 = getContext2();
   if (ctx2?.chat !== target.chat || ctx2.chatMetadata !== target.metadata || ctx2.chat[target.index] !== target.message || Number(target.message.swipe_id ?? 0) !== target.swipe || target.latestReplyOnly && latestRewriteReplyIndex(ctx2.chat) !== target.index) return false;
   updateMessageBlock(target.index, target.message);
-  const event = target.message.is_user ? event_types8.USER_MESSAGE_RENDERED : event_types8.CHARACTER_MESSAGE_RENDERED;
-  if (event) await eventSource8.emit(event, target.index);
+  const event = target.message.is_user ? event_types7.USER_MESSAGE_RENDERED : event_types7.CHARACTER_MESSAGE_RENDERED;
+  if (event) await eventSource7.emit(event, target.index);
   const current3 = getContext2();
   if (current3?.chat === target.chat && current3.chat[target.index] === target.message && Number(target.message.swipe_id ?? 0) === target.swipe && (!target.latestReplyOnly || latestRewriteReplyIndex(current3.chat) === target.index)) {
     const element3 = document.querySelector(`#chat .mes[mesid="${target.index}"]`);
@@ -77304,7 +77027,7 @@ var init_ttsSettingsWindow = __esm({
 });
 
 // src/core/tts.js
-import { eventSource as eventSource9, event_types as event_types9, setExtensionPrompt as setExtensionPrompt4, extension_prompt_types as extension_prompt_types4, extension_prompt_roles as extension_prompt_roles4, saveChatConditional as saveChatConditional3, getRequestHeaders as getRequestHeaders9 } from "../../../../script.js";
+import { eventSource as eventSource8, event_types as event_types8, setExtensionPrompt as setExtensionPrompt4, extension_prompt_types as extension_prompt_types4, extension_prompt_roles as extension_prompt_roles4, saveChatConditional as saveChatConditional2, getRequestHeaders as getRequestHeaders9 } from "../../../../script.js";
 function context4() {
   const ctx2 = globalThis.SillyTavern?.getContext?.();
   if (!ctx2?.chatId || !Array.isArray(ctx2.chat) || !ctx2.chatMetadata) return null;
@@ -77793,7 +77516,7 @@ async function persistRecordNow(record, valid = () => true) {
   message.extra[TTS_KEY] = next;
   savingRecords.add(record);
   try {
-    await saveChatConditional3();
+    await saveChatConditional2();
     if (!current(record.target) || !valid()) throw new Error("\u4FDD\u5B58\u671F\u95F4\u804A\u5929\u3001\u6B63\u6587\u6216\u914D\u97F3\u7247\u6BB5\u5DF2\u53D8\u5316\u3002");
     const disk = await readSavedChat(record.target.ctx);
     const offset = disk[0]?.chat_metadata ? 1 : 0;
@@ -78882,7 +78605,7 @@ async function saveTtsSettingsNow(draft2) {
   const settingsBefore = JSON.stringify([config(), voicesFor(ctx2)]);
   ctx2.chatMetadata.echo_tts_enabled = draft2.enabled === true;
   try {
-    await saveChatConditional3();
+    await saveChatConditional2();
     if (!sameContext(ctx2)) throw new Error("\u804A\u5929\u5DF2\u5207\u6362\uFF0C\u672A\u66F4\u65B0\u5168\u5C40\u914D\u97F3\u8BBE\u7F6E\u3002");
     const disk = await readSavedChat(ctx2);
     if (disk[0]?.chat_metadata?.echo_tts_enabled !== (draft2.enabled === true)) throw new Error("\u914D\u97F3\u5F00\u5173\u672A\u6210\u529F\u4FDD\u5B58\u3002");
@@ -79009,7 +78732,7 @@ function initTts() {
     }
   });
   const on = (name, callback) => {
-    if (event_types9[name]) eventSource9.on(event_types9[name], callback);
+    if (event_types8[name]) eventSource8.on(event_types8[name], callback);
   };
   on("CHAT_CHANGED", () => {
     generation2 = false;
@@ -79073,7 +78796,7 @@ function initTts() {
     scheduleRender();
   };
   document.addEventListener(TOOLBOX_EXTRACTION_CHANGED, changed);
-  eventSource9.on(TITANIA_TEXT_PATCHED, changed);
+  eventSource8.on(TITANIA_TEXT_PATCHED, changed);
   observer = new MutationObserver((mutations) => {
     if (mutations.some((m) => m.target.closest?.(".mes_text") || [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && (n.matches?.(".mes, .mes_text") || n.querySelector?.(".mes_text"))))) scheduleRender();
   });
@@ -79139,7 +78862,7 @@ var init_tts = __esm({
 });
 
 // src/core/paragraphEditing.js
-import { eventSource as eventSource10 } from "../../../../script.js";
+import { eventSource as eventSource9 } from "../../../../script.js";
 function ownerMatches2(target) {
   const ctx2 = getContext3();
   return archiveContextCurrent(target.ctx) && ctx2?.chat === target.chat && ctx2.chatMetadata === target.metadata && ctx2.chat[target.index] === target.message && currentSwipe(target.message) === target.swipe;
@@ -79422,7 +79145,7 @@ function commitParagraphEdit(target, replacement, { remove = false, sourcePatche
       }
       throw cause;
     }
-    void eventSource10.emit(TITANIA_MESSAGE_COMMITTED, {
+    void eventSource9.emit(TITANIA_MESSAGE_COMMITTED, {
       source: "paragraph-edit",
       chatKey: fresh.ctx.archiveKey,
       chatId: fresh.ctx.chatId,
@@ -79580,7 +79303,7 @@ __export(rewriteEntryButton_exports, {
   openRewritePanelFromMenu: () => openRewritePanelFromMenu,
   refreshRewriteEntryButton: () => refreshRewriteEntryButton
 });
-import { eventSource as eventSource11, event_types as event_types10 } from "../../../../script.js";
+import { eventSource as eventSource10, event_types as event_types9 } from "../../../../script.js";
 function isEnabled3() {
   const data = getExtData();
   return data?.rewrite_entry?.enabled === true;
@@ -80144,11 +79867,11 @@ function scheduleApplyAllRewriteMarks(delay = 80) {
 function bindRewriteDecorationEvents() {
   if (rewriteDecorBound) return;
   rewriteDecorBound = true;
-  eventSource11.on(event_types10.MESSAGE_RECEIVED, () => {
+  eventSource10.on(event_types9.MESSAGE_RECEIVED, () => {
     scheduleApplyAllRewriteMarks(120);
     setTimeout(refreshInlineRewriteEntry, 160);
   });
-  eventSource11.on(event_types10.GENERATION_ENDED, () => {
+  eventSource10.on(event_types9.GENERATION_ENDED, () => {
     scheduleApplyAllRewriteMarks(120);
     setTimeout(refreshInlineRewriteEntry, 160);
   });
@@ -80689,7 +80412,7 @@ function bindAutoTriggerEvents() {
       if (window.toastr) toastr.warning(message, "\u81EA\u52A8\u6B63\u6587\u5904\u7406", { escapeHtml: true });
     }
   });
-  initReplyTextProcessing({ eventSource: eventSource11, event_types: event_types10 });
+  initReplyTextProcessing({ eventSource: eventSource10, event_types: event_types9 });
 }
 function renderSchemeRules(scheme) {
   rewriteRulesEditor?.destroy();
@@ -81326,11 +81049,11 @@ function openPanel() {
 function bindGlobalEvents() {
   if (docEventBound) return;
   docEventBound = true;
-  if (event_types10.GENERATION_STARTED) eventSource11.on(event_types10.GENERATION_STARTED, (type, _options, dryRun) => {
+  if (event_types9.GENERATION_STARTED) eventSource10.on(event_types9.GENERATION_STARTED, (type, _options, dryRun) => {
     if (!dryRun && !["quiet", "impersonate"].includes(type)) cancelRewriteTask();
   });
-  for (const event of [event_types10.CHAT_CHANGED, event_types10.MESSAGE_SWIPED, event_types10.MESSAGE_DELETED].filter(Boolean)) {
-    eventSource11.on(event, () => {
+  for (const event of [event_types9.CHAT_CHANGED, event_types9.MESSAGE_SWIPED, event_types9.MESSAGE_DELETED].filter(Boolean)) {
+    eventSource10.on(event, () => {
       cancelRewriteTask();
       clearInlineSentenceSelection();
       lastMatchResult = null;
@@ -81343,8 +81066,8 @@ function bindGlobalEvents() {
       setRawMeta("\u4E0A\u4E0B\u6587\u5DF2\u53D8\u5316\uFF0C\u65E7\u4EFB\u52A1\u4E0D\u518D\u5199\u56DE\u3002");
     });
   }
-  for (const event of [event_types10.MESSAGE_EDITED, event_types10.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED, TITANIA_MESSAGE_COMMITTED].filter(Boolean)) {
-    eventSource11.on(event, () => {
+  for (const event of [event_types9.MESSAGE_EDITED, event_types9.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED, TITANIA_MESSAGE_COMMITTED].filter(Boolean)) {
+    eventSource10.on(event, () => {
       if (activeRewriteTask && !activeRewriteTask.writing && activeRewriteTask.latest.msg.mes !== activeRewriteTask.latest.raw) cancelRewriteTask();
     });
   }
@@ -82574,7 +82297,7 @@ var init_characterEvolutionData = __esm({
 });
 
 // src/core/characterEvolution.js
-import { eventSource as eventSource12, event_types as event_types11, setExtensionPrompt as setExtensionPrompt5, extension_prompt_types as extension_prompt_types5, extension_prompt_roles as extension_prompt_roles5 } from "../../../../script.js";
+import { eventSource as eventSource11, event_types as event_types10, setExtensionPrompt as setExtensionPrompt5, extension_prompt_types as extension_prompt_types5, extension_prompt_roles as extension_prompt_roles5 } from "../../../../script.js";
 function context5() {
   const ctx2 = globalThis.SillyTavern?.getContext?.();
   if (!ctx2 || !Array.isArray(ctx2.chat) || !ctx2.chatMetadata || !ctx2.chatId || ctx2.groupId != null && ctx2.groupId !== "") return null;
@@ -83452,7 +83175,7 @@ function initCharacterEvolution() {
   initialized7 = true;
   initArchiveSafety();
   const bind = (name, callback) => {
-    if (name) eventSource12.on(name, async (...args) => {
+    if (name) eventSource11.on(name, async (...args) => {
       const owner = context5();
       try {
         if (await callback(...args) === false) return;
@@ -83463,7 +83186,7 @@ function initCharacterEvolution() {
       notify6();
     });
   };
-  bind(event_types11.GENERATION_STARTED, async (type, _options, dryRun) => {
+  bind(event_types10.GENERATION_STARTED, async (type, _options, dryRun) => {
     if (dryRun) return;
     generating4 = true;
     generationType3 = type || "";
@@ -83481,7 +83204,7 @@ function initCharacterEvolution() {
     const ctx3 = context5();
     if (ctx3) await reconcile2(ctx3);
   });
-  bind(event_types11.GENERATION_STOPPED, () => {
+  bind(event_types10.GENERATION_STOPPED, () => {
     stopped2 = true;
   });
   const finishGeneration2 = () => {
@@ -83507,7 +83230,7 @@ function initCharacterEvolution() {
       schedule2();
     }
   };
-  bind(event_types11.GENERATION_ENDED, finishGeneration2);
+  bind(event_types10.GENERATION_ENDED, finishGeneration2);
   subscribeReplyTextReady((task) => {
     if (replyTextReadyCurrent(task)) {
       finishGeneration2();
@@ -83515,7 +83238,7 @@ function initCharacterEvolution() {
       notify6();
     }
   });
-  bind(event_types11.CHAT_CHANGED, async () => {
+  bind(event_types10.CHAT_CHANGED, async () => {
     pauseEvolution();
     evolutionProgress = null;
     generating4 = false;
@@ -83535,16 +83258,16 @@ function initCharacterEvolution() {
   });
   const changed = async (trigger) => {
     const ctx3 = context5();
-    const nativeEdit = [event_types11.MESSAGE_EDITED, event_types11.MESSAGE_UPDATED].includes(trigger);
+    const nativeEdit = [event_types10.MESSAGE_EDITED, event_types10.MESSAGE_UPDATED].includes(trigger);
     if (nativeEdit && !textChanges2.changed(ctx3)) return false;
-    if (!nativeEdit && trigger !== TOOLBOX_EXTRACTION_CHANGED && trigger !== event_types11.CHARACTER_EDITED) textChanges2.seed(ctx3);
+    if (!nativeEdit && trigger !== TOOLBOX_EXTRACTION_CHANGED && trigger !== event_types10.CHARACTER_EDITED) textChanges2.seed(ctx3);
     if (nativeEdit || trigger === TITANIA_TEXT_PATCHED) {
       clearTimer2();
       if (job2 && !sourceCurrent(job2)) pauseEvolution("\u6B63\u6587\u5DF2\u7F16\u8F91\uFF0C\u4FDD\u7559\u5DF2\u6709\u6F14\u53D8\uFF0C\u4E0D\u81EA\u52A8\u91CD\u65B0\u5206\u6790\u3002");
       return;
     }
     if (trigger === TOOLBOX_EXTRACTION_CHANGED) noteArchiveChange(ctx3, trigger, "settings");
-    if (trigger === event_types11.CHARACTER_EDITED) {
+    if (trigger === event_types10.CHARACTER_EDITED) {
       const owner = context5();
       if (owner && (!job2 || sameChat2(job2.ctx) && baselineSignature(owner) === job2.baseline)) {
         notify6();
@@ -83559,7 +83282,7 @@ function initCharacterEvolution() {
     if (ctx3) await reconcile2(ctx3);
     schedule2();
   };
-  for (const event of [TITANIA_TEXT_PATCHED, TOOLBOX_EXTRACTION_CHANGED, ...["MESSAGE_EDITED", "MESSAGE_UPDATED", "MESSAGE_DELETED", "MESSAGE_SWIPED", "MESSAGE_SWIPE_DELETED", "CHARACTER_EDITED"].map((name) => event_types11[name])]) bind(event, () => changed(event));
+  for (const event of [TITANIA_TEXT_PATCHED, TOOLBOX_EXTRACTION_CHANGED, ...["MESSAGE_EDITED", "MESSAGE_UPDATED", "MESSAGE_DELETED", "MESSAGE_SWIPED", "MESSAGE_SWIPE_DELETED", "CHARACTER_EDITED"].map((name) => event_types10[name])]) bind(event, () => changed(event));
   if (typeof document !== "undefined") {
     document.addEventListener(TOOLBOX_EXTRACTION_CHANGED, () => {
       const owner = context5();
@@ -83581,7 +83304,7 @@ function initCharacterEvolution() {
     });
   }
   for (const name of ["MESSAGE_SENT", "MESSAGE_RECEIVED"]) {
-    if (event_types11[name]) eventSource12.on(event_types11[name], () => textChanges2.seed(context5()));
+    if (event_types10[name]) eventSource11.on(event_types10[name], () => textChanges2.seed(context5()));
   }
   subscribeStoryMemoryTask(() => {
     if (canRunStoryMemoryTask("evolution", { parallelAnalysis: true })) schedule2();
@@ -83811,8 +83534,8 @@ var init_storyMemoryRollback = __esm({
 
 // src/core/storyMemory.js
 import {
-  eventSource as eventSource13,
-  event_types as event_types12,
+  eventSource as eventSource12,
+  event_types as event_types11,
   setExtensionPrompt as setExtensionPrompt6,
   extension_prompt_types as extension_prompt_types6,
   extension_prompt_roles as extension_prompt_roles6,
@@ -84679,7 +84402,7 @@ function prepareMemoryResult(raw, task, memory, diagnostics) {
   if (!result.analysis.complete) throw new Error("\u603B\u7ED3\u54CD\u5E94\u672A\u5B8C\u6574\u9A8C\u6536\uFF0C\u672C\u6279\u672A\u63D0\u4EA4\uFF0C\u5C06\u91CD\u65B0\u5B8C\u6574\u5206\u6790\u3002");
   return result;
 }
-function buildMessages2(ctx2, memory, batch) {
+function buildMessages(ctx2, memory, batch) {
   const timeState = summaryTimeState(ctx2);
   const plan = batch.stagePlan ? { ...batch.stagePlan, current: batch.stagePlan.current ? bindMemoryStageTime(batch.stagePlan.current, timeState.memory, timeState.timelineNodes) : null } : null;
   const history = memoryStages(memory).filter((stage) => stage.end < batch.start && stage.id !== plan?.current?.id && !stage.needsRebuild && !stage.incomplete).map(({ title, start, end, summary: summary2 }) => ({ title, start, end, summary: summary2 }));
@@ -84936,7 +84659,7 @@ async function runStoryMemorySummary(force, retrying, taskOwner) {
       updateProgress3(owner, { state: "paused", phase: "paused", message: "\u6B63\u6587\u6216\u6545\u4E8B\u65F6\u949F\u5DF2\u53D8\u5316\uFF0C\u7B49\u5F85\u91CD\u65B0\u6574\u7406" });
       return false;
     }
-    const raw = await requestMemory(conn, buildMessages2(ctx2, memory, batch), {
+    const raw = await requestMemory(conn, buildMessages(ctx2, memory, batch), {
       stream: config2.stream,
       maxTokens: config2.max_output_tokens,
       temperature: 0.2,
@@ -85420,7 +85143,7 @@ function initStoryMemory() {
   if (initialized8) return;
   initialized8 = true;
   initArchiveSafety();
-  eventSource13.on(event_types12.GENERATION_STARTED, async (_type, _options, dryRun) => {
+  eventSource12.on(event_types11.GENERATION_STARTED, async (_type, _options, dryRun) => {
     if (!dryRun) memoryEpoch++;
     generationType4 = _type || "";
     stopped3 = false;
@@ -85446,7 +85169,7 @@ function initStoryMemory() {
     if (dryRun) generationActive = false;
     notify7();
   });
-  eventSource13.on(event_types12.GENERATION_STOPPED, () => {
+  eventSource12.on(event_types11.GENERATION_STOPPED, () => {
     stopped3 = true;
   });
   const finishGeneration2 = () => {
@@ -85468,11 +85191,11 @@ function initStoryMemory() {
     } else if (!stopped3 && !["quiet", "impersonate"].includes(generationType4) && last && !last.is_user && !last.is_system) schedule3();
     notify7();
   };
-  eventSource13.on(event_types12.GENERATION_ENDED, finishGeneration2);
+  eventSource12.on(event_types11.GENERATION_ENDED, finishGeneration2);
   subscribeReplyTextReady((task) => {
     if (replyTextReadyCurrent(task)) finishGeneration2();
   });
-  eventSource13.on(event_types12.CHAT_CHANGED, () => {
+  eventSource12.on(event_types11.CHAT_CHANGED, () => {
     textChanges3.seed(context6());
     cancelJob();
     memoryProgress = null;
@@ -85484,11 +85207,11 @@ function initStoryMemory() {
     schedule3();
     notify7();
   });
-  for (const event of [TITANIA_TEXT_PATCHED, ...["MESSAGE_EDITED", "MESSAGE_UPDATED", "MESSAGE_DELETED", "MESSAGE_SWIPED", "MESSAGE_SWIPE_DELETED"].map((name) => event_types12[name])]) {
-    if (event) eventSource13.on(event, () => {
+  for (const event of [TITANIA_TEXT_PATCHED, ...["MESSAGE_EDITED", "MESSAGE_UPDATED", "MESSAGE_DELETED", "MESSAGE_SWIPED", "MESSAGE_SWIPE_DELETED"].map((name) => event_types11[name])]) {
+    if (event) eventSource12.on(event, () => {
       const ctx2 = context6();
       if (!ctx2) return;
-      const nativeEdit = [event_types12.MESSAGE_EDITED, event_types12.MESSAGE_UPDATED].includes(event);
+      const nativeEdit = [event_types11.MESSAGE_EDITED, event_types11.MESSAGE_UPDATED].includes(event);
       if (nativeEdit && !textChanges3.changed(ctx2)) return;
       if (!nativeEdit) textChanges3.seed(ctx2);
       if (nativeEdit || event === TITANIA_TEXT_PATCHED) {
@@ -85506,7 +85229,7 @@ function initStoryMemory() {
     });
   }
   for (const name of ["MESSAGE_SENT", "MESSAGE_RECEIVED"]) {
-    if (event_types12[name]) eventSource13.on(event_types12[name], () => textChanges3.seed(context6()));
+    if (event_types11[name]) eventSource12.on(event_types11[name], () => textChanges3.seed(context6()));
   }
   const initial = context6();
   textChanges3.seed(initial);
@@ -90074,7 +89797,7 @@ var retrievalSourceHighlight_exports = {};
 __export(retrievalSourceHighlight_exports, {
   highlightRetrievalSource: () => highlightRetrievalSource
 });
-import { eventSource as eventSource14, event_types as event_types13 } from "../../../../script.js";
+import { eventSource as eventSource13, event_types as event_types12 } from "../../../../script.js";
 function clearHighlight() {
   if (!active4) return;
   const previous = active4;
@@ -90122,7 +89845,7 @@ function highlightRetrievalSource(element3, { message, result, rules, rulesSigna
   ensureFeatureCss("st-embedded.css");
   if (!bound) {
     bound = true;
-    if (event_types13.CHAT_CHANGED) eventSource14.on(event_types13.CHAT_CHANGED, clearHighlight);
+    if (event_types12.CHAT_CHANGED) eventSource13.on(event_types12.CHAT_CHANGED, clearHighlight);
     window.addEventListener("pagehide", clearHighlight);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) clearHighlight();
@@ -95426,7 +95149,7 @@ var init_retrieval = __esm({
 });
 
 // src/core/retrievalMaintenance.js
-import { eventSource as eventSource16, event_types as event_types15 } from "../../../../script.js";
+import { eventSource as eventSource15, event_types as event_types14 } from "../../../../script.js";
 function view(state) {
   return state ? {
     scopeKey: state.owner.scopeKey,
@@ -95792,23 +95515,23 @@ function initRetrievalMaintenance() {
     state.message = "\u56DE\u58F0\u53EC\u56DE\u5165\u53E3\u5173\u95ED\uFF0C\u7D22\u5F15\u7EF4\u62A4\u5DF2\u505C\u7528\uFF1B\u5DF2\u6709\u8BB8\u53EF\u4E0E\u914D\u7F6E\u4FDD\u7559\u3002";
     publish(state);
   });
-  eventSource16.on(event_types15.CHAT_CHANGED, () => {
+  eventSource15.on(event_types14.CHAT_CHANGED, () => {
     void loadCurrent();
   });
-  const edits = new Set([event_types15.MESSAGE_EDITED, event_types15.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED].filter(Boolean));
+  const edits = new Set([event_types14.MESSAGE_EDITED, event_types14.MESSAGE_UPDATED, TITANIA_TEXT_PATCHED].filter(Boolean));
   for (const name of [...new Set([
-    event_types15.MESSAGE_SENT,
-    event_types15.MESSAGE_RECEIVED,
-    event_types15.MESSAGE_EDITED,
-    event_types15.MESSAGE_UPDATED,
-    event_types15.MESSAGE_DELETED,
-    event_types15.MESSAGE_SWIPED,
-    event_types15.MESSAGE_SWIPE_DELETED,
-    event_types15.GENERATION_ENDED,
-    event_types15.TOOL_CALLS_PERFORMED,
+    event_types14.MESSAGE_SENT,
+    event_types14.MESSAGE_RECEIVED,
+    event_types14.MESSAGE_EDITED,
+    event_types14.MESSAGE_UPDATED,
+    event_types14.MESSAGE_DELETED,
+    event_types14.MESSAGE_SWIPED,
+    event_types14.MESSAGE_SWIPE_DELETED,
+    event_types14.GENERATION_ENDED,
+    event_types14.TOOL_CALLS_PERFORMED,
     TITANIA_TEXT_PATCHED,
     TITANIA_MESSAGE_COMMITTED
-  ].filter(Boolean))]) eventSource16.on(name, (payload) => {
+  ].filter(Boolean))]) eventSource15.on(name, (payload) => {
     const state = runtime;
     if (!state || !current2(state)) return;
     if (name === TITANIA_MESSAGE_COMMITTED && payload?.source === "paragraph-edit" && payload.chatId === state.owner.chatId && (state.owner.group ? String(payload.groupId) === String(state.owner.ctx.groupId) : payload.avatar === state.owner.target.avatar_url)) {
@@ -95822,7 +95545,7 @@ function initRetrievalMaintenance() {
         return;
       }
     } else sourceChanges.seed(state.owner.ctx);
-    if (name === event_types15.MESSAGE_RECEIVED || name === event_types15.MESSAGE_SWIPED || name === event_types15.MESSAGE_SWIPE_DELETED) state.editHold = false;
+    if (name === event_types14.MESSAGE_RECEIVED || name === event_types14.MESSAGE_SWIPED || name === event_types14.MESSAGE_SWIPE_DELETED) state.editHold = false;
     state.waits = 0;
     if (state.sourceWaiting) state.sourceWaits = 0;
     schedule4(state, { force: state.sourceWaiting });
@@ -98149,7 +97872,7 @@ var init_retrievalHybridSettings = __esm({
 });
 
 // src/ui/storyMemoryNotifications.js
-import { eventSource as eventSource18, event_types as event_types17 } from "../../../../script.js";
+import { eventSource as eventSource17, event_types as event_types16 } from "../../../../script.js";
 function phaseFor(progress2) {
   if (progress2.state === "done") {
     if (inlineTime(progress2)) return {
@@ -98459,10 +98182,10 @@ ${shortNotice.message}` : ""));
     return visible;
   };
   const unsubscribe = subscribeStoryMemory(refresh);
-  eventSource18.on(event_types17.CHAT_CHANGED, onChatChanged);
+  eventSource17.on(event_types16.CHAT_CHANGED, onChatChanged);
   dispose = () => {
     unsubscribe();
-    eventSource18.removeListener(event_types17.CHAT_CHANGED, onChatChanged);
+    eventSource17.removeListener(event_types16.CHAT_CHANGED, onChatChanged);
     clearTimeout(chatTimer);
     reset();
     dispose = statusNoticeSink = statusNoticeRefresh = null;
@@ -98507,7 +98230,7 @@ var init_storyMemoryNotifications = __esm({
 });
 
 // src/ui/retrievalFeedback.js
-import { eventSource as eventSource19, event_types as event_types18 } from "../../../../script.js";
+import { eventSource as eventSource18, event_types as event_types17 } from "../../../../script.js";
 function refreshRetrievalFeedback() {
   refreshView();
 }
@@ -99087,7 +98810,7 @@ function initRetrievalFeedback() {
     invalidateMaintenanceNotice();
     void refresh();
   });
-  eventSource19.on(event_types18.CHAT_CHANGED, () => {
+  eventSource18.on(event_types17.CHAT_CHANGED, () => {
     invalidateMaintenanceNotice();
     sequence2++;
     owner = null;
@@ -99097,7 +98820,7 @@ function initRetrievalFeedback() {
     remove();
     void refresh();
   });
-  if (event_types18.CHAT_LOADED) eventSource19.on(event_types18.CHAT_LOADED, () => {
+  if (event_types17.CHAT_LOADED) eventSource18.on(event_types17.CHAT_LOADED, () => {
     void refresh();
   });
   window.addEventListener("pageshow", () => {
@@ -99264,7 +98987,7 @@ var retrievalWindow_exports = {};
 __export(retrievalWindow_exports, {
   openRetrievalWindow: () => openRetrievalWindow
 });
-import { eventSource as eventSource20, event_types as event_types19 } from "../../../../script.js";
+import { eventSource as eventSource19, event_types as event_types18 } from "../../../../script.js";
 function openRetrievalWindow() {
   closeActive?.();
   const owner = captureRetrievalContext();
@@ -99302,14 +99025,14 @@ function openRetrievalWindow() {
   }, unsubscribeInjection = () => {
   };
   const events = [...new Set([
-    event_types19.CHAT_CHANGED,
-    event_types19.MESSAGE_SENT,
-    event_types19.MESSAGE_RECEIVED,
-    event_types19.MESSAGE_EDITED,
-    event_types19.MESSAGE_UPDATED,
-    event_types19.MESSAGE_DELETED,
-    event_types19.MESSAGE_SWIPED,
-    event_types19.MESSAGE_SWIPE_DELETED,
+    event_types18.CHAT_CHANGED,
+    event_types18.MESSAGE_SENT,
+    event_types18.MESSAGE_RECEIVED,
+    event_types18.MESSAGE_EDITED,
+    event_types18.MESSAGE_UPDATED,
+    event_types18.MESSAGE_DELETED,
+    event_types18.MESSAGE_SWIPED,
+    event_types18.MESSAGE_SWIPE_DELETED,
     TITANIA_TEXT_PATCHED,
     TITANIA_MESSAGE_COMMITTED
   ].filter(Boolean))];
@@ -99544,7 +99267,7 @@ function openRetrievalWindow() {
     unsubscribeMaintenance();
     unsubscribeInjection();
     settingsUi.destroy();
-    for (const name of events) eventSource20.removeListener(name, sourceChanged);
+    for (const name of events) eventSource19.removeListener(name, sourceChanged);
     document.removeEventListener(TOOLBOX_EXTRACTION_CHANGED, sourceChanged);
     document.removeEventListener("keydown", keydown, true);
     latestResult = null;
@@ -99934,7 +99657,7 @@ Embedding\uFF1A${retrievalRecipientLabel(recipients.embedding)}
     renderTaskbar();
     void refreshState();
   });
-  for (const name of events) eventSource20.on(name, sourceChanged);
+  for (const name of events) eventSource19.on(name, sourceChanged);
   document.addEventListener(TOOLBOX_EXTRACTION_CHANGED, sourceChanged);
   document.addEventListener("keydown", keydown, true);
   setBusy(false);
@@ -100026,7 +99749,7 @@ __export(floorNav_exports, {
   jumpToTopFloor: () => jumpToTopFloor,
   refreshFloorNavButton: () => refreshFloorNavButton
 });
-import { eventSource as eventSource21, event_types as event_types20, showMoreMessages as showMoreMessages2 } from "../../../../script.js";
+import { eventSource as eventSource20, event_types as event_types19, showMoreMessages as showMoreMessages2 } from "../../../../script.js";
 import { hideChatMessageRange } from "../../../chats.js";
 function isEnabled4() {
   return getExtData()?.floor_nav?.enabled !== false;
@@ -100161,16 +99884,16 @@ function initFloorNav() {
     void onFloorHideClick(mesid);
   });
   const rerenderEvents = [
-    event_types20.CHAT_CHANGED,
-    event_types20.CHARACTER_MESSAGE_RENDERED,
-    event_types20.USER_MESSAGE_RENDERED,
-    event_types20.MESSAGE_SWIPED,
-    event_types20.MESSAGE_DELETED,
-    event_types20.MORE_MESSAGES_LOADED
+    event_types19.CHAT_CHANGED,
+    event_types19.CHARACTER_MESSAGE_RENDERED,
+    event_types19.USER_MESSAGE_RENDERED,
+    event_types19.MESSAGE_SWIPED,
+    event_types19.MESSAGE_DELETED,
+    event_types19.MORE_MESSAGES_LOADED
   ];
   for (const eventName of rerenderEvents) {
     if (!eventName) continue;
-    eventSource21.on(eventName, () => scheduleRefreshButtons(0));
+    eventSource20.on(eventName, () => scheduleRefreshButtons(0));
   }
   scheduleRefreshButtons(300);
   TitaniaLogger.info("\u697C\u5C42\u5FEB\u6377\u64CD\u4F5C\u5DF2\u521D\u59CB\u5316");
@@ -110254,7 +109977,7 @@ init_storage();
 init_paragraphEditing();
 init_storyMemoryTasks();
 init_paragraphMessageView();
-import { eventSource as eventSource22, event_types as event_types21 } from "../../../../script.js";
+import { eventSource as eventSource21, event_types as event_types20 } from "../../../../script.js";
 var initialized12 = false;
 var enabled = false;
 var active6 = null;
@@ -110458,19 +110181,19 @@ function openEditor2(target) {
     if (session2.saving) return;
     observer3.disconnect();
     disposeTask();
-    for (const [event, listener] of listeners10) eventSource22.removeListener(event, listener);
+    for (const [event, listener] of listeners10) eventSource21.removeListener(event, listener);
     unmount();
     if (active6 === session2) active6 = null;
     if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
   };
   const listeners10 = [];
-  for (const event of [event_types21.CHAT_CHANGED, event_types21.MESSAGE_SWIPED, event_types21.MESSAGE_DELETED, event_types21.MESSAGE_SWIPE_DELETED, event_types21.GENERATION_STARTED]) {
+  for (const event of [event_types20.CHAT_CHANGED, event_types20.MESSAGE_SWIPED, event_types20.MESSAGE_DELETED, event_types20.MESSAGE_SWIPE_DELETED, event_types20.GENERATION_STARTED]) {
     if (!event) continue;
     const listener = (...args) => {
-      if (event === event_types21.GENERATION_STARTED && args[2]) return;
+      if (event === event_types20.GENERATION_STARTED && args[2]) return;
       refresh();
     };
-    eventSource22.on(event, listener);
+    eventSource21.on(event, listener);
     listeners10.push([event, listener]);
   }
   const setDeleting = (value) => {
@@ -110660,14 +110383,14 @@ function initParagraphEditor() {
   window.addEventListener("blur", resetTaps);
   document.addEventListener("visibilitychange", resetTaps);
   for (const event of new Set([
-    event_types21.CHAT_CHANGED,
-    event_types21.MESSAGE_SWIPED,
-    event_types21.MESSAGE_DELETED,
-    event_types21.MESSAGE_UPDATED,
-    event_types21.MESSAGE_EDITED,
-    event_types21.MESSAGE_SWIPE_DELETED
+    event_types20.CHAT_CHANGED,
+    event_types20.MESSAGE_SWIPED,
+    event_types20.MESSAGE_DELETED,
+    event_types20.MESSAGE_UPDATED,
+    event_types20.MESSAGE_EDITED,
+    event_types20.MESSAGE_SWIPE_DELETED
   ].filter(Boolean))) {
-    eventSource22.on(event, () => {
+    eventSource21.on(event, () => {
       resetTaps();
       claimed = null;
     });
@@ -110676,10 +110399,195 @@ function initParagraphEditor() {
 
 // src/ui/chatInjectButton.js
 init_state();
-init_chatInjector();
+import { eventSource as eventSource23, event_types as event_types22 } from "../../../../script.js";
+
+// src/core/chatInjector.js
+import {
+  chat,
+  chat_metadata as chat_metadata2,
+  addOneMessage,
+  saveChatConditional as saveChatConditional3,
+  reloadCurrentChat,
+  eventSource as eventSource22,
+  event_types as event_types21,
+  system_avatar
+} from "../../../../script.js";
+import { system_message_types } from "../../../system-messages.js";
+import { getMessageTimeStamp } from "../../../RossAscends-mods.js";
+
+// src/utils/chatTagWhitelist.js
+function extractTextByWhitelist(rawHtml, whitelist = []) {
+  const src = String(rawHtml || "");
+  if (!src.trim()) return "";
+  if (Array.isArray(whitelist) && whitelist.length > 0) {
+    const extracted = [];
+    for (const tag of whitelist) {
+      const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi");
+      let match;
+      while ((match = regex.exec(src)) !== null) {
+        const inner = String(match[1] || "").trim();
+        if (inner) extracted.push(inner);
+      }
+    }
+    if (extracted.length > 0) {
+      return extracted.join("\n").replace(/<[^>]*>?/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+    }
+  }
+  return src.replace(/<[^>]*>?/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+// src/core/chatInjector.js
+init_storage();
+init_logger();
+var INJECT_MARKER_KEY = "titania_theater";
+function getChatInjectConfig() {
+  const data = getExtData();
+  const cfg = data?.chat_inject && typeof data.chat_inject === "object" ? data.chat_inject : {};
+  return {
+    enabled: cfg.enabled !== false,
+    visibleToAI: cfg.visible_to_ai !== false,
+    speakerName: String(cfg.speaker_name || "").trim() || "\u56DE\u58F0\u5C0F\u5267\u573A"
+  };
+}
+function isInjectedTheaterMessage(message) {
+  return Boolean(message?.extra?.[INJECT_MARKER_KEY]);
+}
+function normalizeTheaterHtmlForChat(html) {
+  let out = String(html || "");
+  if (!out.trim()) return "";
+  out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  out = out.replace(/<script\b[^>]*\/?>/gi, "");
+  out = out.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "");
+  out = out.replace(/<\/?(?:html|head|body)\b[^>]*>/gi, "");
+  out = out.replace(/<(?:link|meta|base|title)\b[^>]*>/gi, "");
+  out = out.replace(/<\/title\s*>/gi, "");
+  out = out.replace(/<style\b[^>]*>/gi, "<style>");
+  const openCount = (out.match(/<style>/gi) || []).length;
+  const closeCount = (out.match(/<\/style>/gi) || []).length;
+  if (openCount > closeCount) {
+    out += "</style>".repeat(openCount - closeCount);
+  }
+  return out.trim();
+}
+var HTML_ENTITIES = {
+  "&nbsp;": " ",
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&apos;": "'",
+  "&hellip;": "\u2026",
+  "&mdash;": "\u2014",
+  "&ndash;": "\u2013",
+  "&ldquo;": "\u201C",
+  "&rdquo;": "\u201D",
+  "&lsquo;": "\u2018",
+  "&rsquo;": "\u2019"
+};
+function decodeHtmlEntities(text10) {
+  let out = String(text10 || "");
+  for (const [entity, char] of Object.entries(HTML_ENTITIES)) {
+    out = out.replace(new RegExp(entity, "gi"), char);
+  }
+  out = out.replace(/&#(\d+);/g, (_, code2) => String.fromCodePoint(Number(code2)));
+  out = out.replace(/&#x([0-9a-f]+);/gi, (_, code2) => String.fromCodePoint(parseInt(code2, 16)));
+  return out;
+}
+function buildPromptTextFromTheater(html) {
+  let text10 = String(html || "");
+  if (!text10.trim()) return "";
+  text10 = text10.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "\n");
+  text10 = text10.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "\n");
+  text10 = text10.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "\n");
+  text10 = text10.replace(/<br\s*\/?>/gi, "\n");
+  text10 = text10.replace(/<\/(?:p|div|section|article|header|footer|blockquote|li|tr|h[1-6]|figcaption|pre)\s*>/gi, "\n");
+  text10 = text10.replace(/<hr\s*\/?>/gi, "\n");
+  text10 = text10.replace(/<\/(?:td|th)\s*>/gi, " ");
+  text10 = extractTextByWhitelist(text10, []);
+  text10 = decodeHtmlEntities(text10);
+  return text10.split("\n").map((line) => line.replace(/[ \t ]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+async function injectTheaterToChat(options2 = {}) {
+  const cfg = getChatInjectConfig();
+  const rawContent = String(options2.content || "");
+  const displayHtml = normalizeTheaterHtmlForChat(rawContent);
+  const promptText = buildPromptTextFromTheater(rawContent);
+  if (!displayHtml && !promptText) {
+    if (window.toastr) toastr.warning("\u5C0F\u5267\u573A\u5185\u5BB9\u4E3A\u7A7A\uFF0C\u65E0\u6CD5\u6CE8\u5165", "Titania Echo");
+    return null;
+  }
+  if (!Array.isArray(chat)) {
+    TitaniaLogger.error("\u6CE8\u5165\u5931\u8D25\uFF1AST \u804A\u5929\u6570\u7EC4\u4E0D\u53EF\u7528");
+    if (window.toastr) toastr.error("\u5F53\u524D\u6CA1\u6709\u6253\u5F00\u7684\u804A\u5929\uFF0C\u65E0\u6CD5\u6CE8\u5165", "Titania Echo");
+    return null;
+  }
+  const visibleToAI = options2.visibleToAI === void 0 ? cfg.visibleToAI : options2.visibleToAI === true;
+  const scriptName = String(options2.scriptName || "").trim() || "\u573A\u666F";
+  const message = {
+    name: cfg.speakerName,
+    is_user: false,
+    // is_system 为 true 时不进提示词。ST 气泡上的眼睛图标（chats.js:2115）之后可随时翻转。
+    is_system: !visibleToAI,
+    send_date: getMessageTimeStamp(),
+    // mes 是发给模型的内容，display_text 才是界面显示的内容（script.js:2377）
+    mes: promptText,
+    force_avatar: system_avatar,
+    extra: {
+      // narrator 类型：对 Chat Completion 映射成 role:'system'（openai.js:528），
+      // 文本补全时不加名字前缀（script.js:5444）
+      type: system_message_types.NARRATOR,
+      display_text: displayHtml,
+      api: "manual",
+      model: "titania-theater",
+      [INJECT_MARKER_KEY]: {
+        generationId: String(options2.generationId || ""),
+        scriptId: String(options2.scriptId || ""),
+        scriptName,
+        injectedAt: Date.now()
+      }
+    }
+  };
+  const baseIndex = Number(options2.insertAfterIndex);
+  const insertAt = Number.isFinite(baseIndex) ? baseIndex + 1 : chat.length;
+  const clamped = Math.max(0, Math.min(insertAt, chat.length));
+  const appended = clamped >= chat.length;
+  chat_metadata2["tainted"] = true;
+  try {
+    if (appended) {
+      chat.push(message);
+      const messageId = chat.length - 1;
+      await eventSource22.emit(event_types21.MESSAGE_SENT, messageId);
+      addOneMessage(message);
+      await eventSource22.emit(event_types21.USER_MESSAGE_RENDERED, messageId);
+      await saveChatConditional3();
+      TitaniaLogger.info("\u5C0F\u5267\u573A\u5DF2\u8FFD\u52A0\u5230\u804A\u5929\u672B\u5C3E", { messageId, scriptName, visibleToAI });
+      return { messageId, appended: true };
+    }
+    chat.splice(clamped, 0, message);
+    await saveChatConditional3();
+    await eventSource22.emit(event_types21.MESSAGE_SENT, clamped);
+    await reloadCurrentChat();
+    await eventSource22.emit(event_types21.USER_MESSAGE_RENDERED, clamped);
+    scrollToMessage(clamped);
+    TitaniaLogger.info("\u5C0F\u5267\u573A\u5DF2\u63D2\u5165\u804A\u5929", { messageId: clamped, scriptName, visibleToAI });
+    return { messageId: clamped, appended: false };
+  } catch (e) {
+    TitaniaLogger.error("\u5C0F\u5267\u573A\u6CE8\u5165\u804A\u5929\u5931\u8D25", e, { insertAt: clamped, scriptName });
+    if (window.toastr) toastr.error("\u6CE8\u5165\u5931\u8D25\uFF1A" + (e?.message || String(e)), "Titania Echo");
+    return null;
+  }
+}
+function scrollToMessage(messageId) {
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`#chat .mes[mesid="${messageId}"]`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+}
+
+// src/ui/chatInjectButton.js
 init_logger();
 init_studioTheme();
-import { eventSource as eventSource23, event_types as event_types22 } from "../../../../script.js";
 var BTN_CLASS2 = "titania-inject-btn";
 var OVERLAY_ID2 = "t-chat-inject-overlay";
 var listenersBound5 = false;
@@ -110885,9 +110793,8 @@ function initChatInjectButton() {
 
 // src/ui/readerEntryButton.js
 init_storage();
-init_chatInjector();
-init_logger();
 import { eventSource as eventSource24, event_types as event_types23 } from "../../../../script.js";
+init_logger();
 var BTN_CLASS3 = "titania-reader-btn";
 var listenersBound6 = false;
 var refreshQueued4 = false;
@@ -111176,7 +111083,6 @@ init_tts();
 init_storyMemoryNotifications();
 init_retrievalFeedback();
 init_floorNav();
-init_chatInjector();
 init_illustrationPortability();
 init_illustrationData();
 init_illustrationStore();
