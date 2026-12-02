@@ -28407,7 +28407,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 .t-memory-nav-item.is-active { color: var(--t-memory-gold); background: linear-gradient(135deg, var(--t-memory-gold-soft), transparent); box-shadow: inset 1px 0 var(--t-memory-gold); }\r
 .t-memory-rail-tail { margin-top: auto; padding-top: 32px; text-align: center; color: var(--t-memory-gold); }\r
 .t-memory-rail-tail span { display: block; margin-top: 24px; font: 7px/1.9 Georgia, serif; letter-spacing: .1em; color: var(--t-memory-faint); }\r
-.t-memory-body { padding: 30px 32px 38px; min-width: 0; min-height: 0; overflow: auto; font-size: 1.08em; scrollbar-width: thin; scrollbar-color: var(--t-memory-border) transparent; }\r
+.t-memory-body { padding: 30px 32px 38px; min-width: 0; min-height: 0; overflow: auto; font-size: 1.08em; scrollbar-width: none; scrollbar-color: var(--t-memory-border) transparent; }\r
 .t-memory-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; padding: 10px 26px; border-top: 1px solid var(--t-memory-line); font-size: .85em; color: var(--t-memory-faint); flex-shrink: 0; }\r
 .t-memory-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }\r
 .t-memory-toggle input { accent-color: var(--t-memory-gold); }\r
@@ -28568,9 +28568,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
     padding: 18px;\r
     overflow-y: auto;\r
     overscroll-behavior-y: contain;\r
-    scrollbar-gutter: stable;\r
-    scrollbar-width: thin;\r
-    scrollbar-color: var(--t-memory-border) transparent;\r
+    scrollbar-width: none;\r
     flex: 1;\r
     min-height: 0;\r
 }\r
@@ -28674,7 +28672,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
     .t-memory-header-actions { gap: 5px; }\r
     .t-memory-header .t-help-popover { right: -37px; width: calc(100vw - 34px); max-height: min(70dvh, 650px); }\r
     .t-memory-layout { display: flex; flex-direction: column; }\r
-    .t-memory-sidebar { padding: 4px 16px; border-right: 0; border-bottom: 1px solid var(--t-memory-line); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; flex-shrink: 0; }\r
+    .t-memory-sidebar { padding: 4px 16px; border-right: 0; border-bottom: 1px solid var(--t-memory-line); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; flex-shrink: 0; }\r
     .t-memory-tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(56px, max-content); gap: 4px; }\r
     .t-memory-nav-item { min-height: 57px; gap: 5px; font-size: .8em; }\r
     .t-memory-nav-icon { width: 24px; height: 24px; }\r
@@ -28815,187 +28813,239 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 .t-bible-ep-row { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--t-memory-text); }
 .t-bible-ep-row.is-blind { color: var(--t-memory-gold); }
 
+/* \u9690\u85CF\u6545\u4E8B\u8BB0\u5FC6\u754C\u9762\u53CA\u8BBE\u7F6E\u5F39\u7A97\u5185\u6240\u6709\u6EDA\u52A8\u6761\uFF08\u4ECD\u4FDD\u7559\u6B63\u5E38\u6EDA\u8F6E\u4E0E\u89E6\u5C4F\u6ED1\u52A8\uFF09 */
+.t-memory-overlay,
+.t-memory-overlay *,
+.t-memory-settings-overlay,
+.t-memory-settings-overlay * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.t-memory-overlay::-webkit-scrollbar,
+.t-memory-overlay *::-webkit-scrollbar,
+.t-memory-settings-overlay::-webkit-scrollbar,
+.t-memory-settings-overlay *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
 
 /* === 04-features/story-character-atlas.css === */
-/* \u4EBA\u7269\u56FE\u9274\uFF1A\u590D\u7528\u6545\u4E8B\u8BB0\u5FC6\u8272\u677F\uFF0C\u5361\u7247\u4E0E\u679D\u5E72\u4ECE\u4E3B\u89D2\u5411\u5916\u751F\u957F\u3002 */\r
-.t-atlas-view { min-width: 0; color: var(--t-memory-text); padding-bottom: 16px; }\r
-.t-atlas-view svg { width: 18px; height: 18px; flex: 0 0 auto; display: block; }\r
-.t-atlas-view h2, .t-atlas-view h3, .t-atlas-view h4 { margin: 0; color: var(--t-memory-text); }\r
-.t-atlas-view h2 { font: 500 1.7em/1.4 var(--t-memory-serif); overflow-wrap: anywhere; }\r
-.t-atlas-view h3 { font: 500 1.2em/1.5 var(--t-memory-serif); }\r
-.t-atlas-view h4 { font: 500 .87em/1.6 var(--t-font-global); }\r
-.t-atlas-view p { line-height: 1.8; overflow-wrap: anywhere; }\r
-.t-atlas-view .t-memory-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; white-space: normal; }\r
-.t-atlas-view :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--t-memory-gold); outline-offset: 3px; }\r
-.t-atlas-heading, .t-atlas-relations-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }\r
-.t-atlas-heading p, .t-atlas-relations-heading p { margin: 6px 0 0; color: var(--t-memory-muted); font-size: .82em; }\r
-.t-atlas-tree { border: 1px solid var(--t-memory-border); border-radius: 15px; overflow: hidden; background: var(--t-memory-surface); }\r
-.t-atlas-path { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 12px 18px 0; color: var(--t-memory-muted); font-size: .8em; }\r
-.t-atlas-path .t-memory-action { border: 0; padding-inline: 8px; background: transparent; color: var(--t-memory-gold); }\r
-.t-atlas-path > svg { width: 12px; height: 12px; }\r
-.t-atlas-person-card { width: 100%; min-width: 0; border: 1px solid var(--t-memory-border); border-radius: 7px 7px 11px 11px; overflow: hidden; background: var(--t-memory-raised); }\r
-.t-atlas-person-card.is-root { border-color: var(--t-memory-gold); box-shadow: 0 0 0 4px var(--t-memory-gold-soft); }\r
-.t-atlas-card-link { display: block; width: 100%; min-width: 0; padding: 0; background: transparent; border: 0; font: inherit; color: inherit; cursor: pointer; }\r
-.t-atlas-card-link:hover { background: var(--t-memory-gold-soft); }\r
-.t-atlas-card-portrait { position: relative; height: 100px; background: var(--t-memory-shell); overflow: hidden; }\r
-.t-atlas-card-portrait img, .t-atlas-mini-portrait img, .t-atlas-dossier-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }\r
-.t-atlas-rank { position: absolute; top: 7px; left: 7px; border: 1px solid var(--t-memory-border); border-radius: 3px; background: var(--t-memory-shell); color: var(--t-memory-gold); font-size: 10px; padding: 2px 5px; }\r
-.t-atlas-placeholder { display: grid; place-items: center; position: relative; isolation: isolate; width: 100%; height: 100%; color: var(--t-memory-gold); background: var(--t-memory-gold-soft); }\r
-.t-atlas-placeholder::before { content: ""; width: 62px; height: 62px; border: 1px solid var(--t-memory-border); border-radius: 50%; position: absolute; z-index: -1; }\r
-.t-atlas-placeholder::after { content: ""; width: 44px; height: 44px; border: 1px solid var(--t-memory-border); transform: rotate(45deg); position: absolute; z-index: -1; }\r
-.t-atlas-placeholder > span { font: 400 32px/1 var(--t-memory-serif); }\r
-.t-atlas-card-copy { text-align: center; padding: 10px 8px 12px; }\r
-.t-atlas-card-copy h3 { font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }\r
-.t-atlas-card-copy p { margin: 5px 0 0; font-size: 11px; line-height: 1.6; color: var(--t-memory-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\r
-.t-atlas-branch { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 44px; padding: 8px 6px; border: 0; border-top: 1px solid var(--t-memory-line); background: var(--t-memory-gold-soft); color: var(--t-memory-gold); font: inherit; font-size: 12px; cursor: pointer; }\r
-.t-atlas-branch > span { color: var(--t-memory-muted); font-size: 10px; }\r
-.t-atlas-branch > svg { width: 12px; height: 12px; }\r
-.t-atlas-branch.is-empty { color: var(--t-memory-faint); background: transparent; cursor: default; font-size: 11px; }\r
-.t-atlas-mobile { display: none; width: min(100%, 580px); padding: 22px 18px 0; margin-inline: auto; }\r
-.t-atlas-root { display: flex; align-items: center; flex-direction: column; position: relative; }\r
-.t-atlas-root > .t-atlas-person-card { width: min(160px, 100%); }\r
-.t-atlas-root-cards { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(350px, 100%); }\r
-.t-atlas-root-cards > .t-atlas-person-card, .t-atlas-radial-roots > .t-atlas-person-card { position: relative; display: flex; flex-direction: column; align-self: stretch; z-index: 1; }\r
-.t-atlas-root-cards .t-atlas-card-link, .t-atlas-radial-roots .t-atlas-card-link { flex: 1; }\r
-.t-atlas-root.has-root-relation .t-atlas-root-cards::before { content: ""; position: absolute; top: 58px; left: 25%; right: 25%; height: 1px; background: var(--t-memory-gold); opacity: .55; }\r
-.t-atlas-root .t-atlas-card-portrait { height: 115px; }\r
-.t-atlas-root > p { color: var(--t-memory-faint); margin: 11px 0 0; font-size: 11px; background: var(--t-memory-surface); position: relative; z-index: 1; }\r
-.t-atlas-root > .t-atlas-root-relation { color: var(--t-memory-gold); text-align: center; margin-top: 10px; }\r
-.t-atlas-root::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 30px; background: var(--t-memory-gold); opacity: .5; }\r
-.t-atlas-root.has-no-children::after { display: none; }\r
-.t-atlas-tree-rows { display: grid; gap: 30px; max-width: 440px; margin: 30px auto 0; }\r
-.t-atlas-tree-row { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }\r
-.t-atlas-tree-row:not(:last-child)::after { content: ""; position: absolute; left: 50%; top: 0; bottom: -30px; width: 1px; background: var(--t-memory-border); }\r
-.t-atlas-node { position: relative; min-width: 0; }\r
-.t-atlas-node::before { content: ""; position: absolute; left: 50%; right: -9px; top: 0; height: 29px; border-top: 1px solid var(--t-memory-gold); border-left: 1px solid var(--t-memory-gold); border-top-left-radius: 8px; opacity: .5; }\r
-.t-atlas-node:nth-child(even)::before { left: -9px; right: 50%; border-left: 0; border-right: 1px solid var(--t-memory-gold); border-top-left-radius: 0; border-top-right-radius: 8px; }\r
-.t-atlas-tree-row.is-single { grid-template-columns: minmax(0, 170px); justify-content: center; }\r
-.t-atlas-tree-row.is-single .t-atlas-node::before { left: 50%; right: auto; border-top: 0; border-radius: 0; }\r
-.t-atlas-edge { position: relative; z-index: 1; display: flex; justify-content: center; min-height: 29px; color: var(--t-memory-muted); font-size: 11px; }\r
-.t-atlas-edge > span { align-self: start; background: var(--t-memory-surface); padding: 0 6px 4px; text-align: center; max-width: 100%; overflow-wrap: anywhere; }\r
-.t-atlas-tree.is-focused .t-atlas-mobile { display: block; }\r
-.t-atlas-tree.is-focused .t-atlas-desktop { display: none; }\r
-.t-atlas-desktop { overflow-x: auto; scrollbar-width: thin; }\r
-.t-atlas-canvas { position: relative; width: max(100%, 960px); height: 640px; }\r
-.t-atlas-canvas.is-dual { height: 800px; }\r
-.t-atlas-canvas.is-dual.is-compact { height: 320px; }\r
-.t-atlas-lines { position: absolute; inset: 0; width: 100%; height: 100%; }\r
-.t-atlas-view .t-atlas-lines { width: 100%; height: 100%; }\r
-.t-atlas-lines path { fill: none; stroke: var(--t-memory-gold); stroke-width: 1px; opacity: .55; }\r
-.t-atlas-radial-card { position: absolute; width: 132px; transform: translate(-50%, -50%); }\r
-.t-atlas-radial-card.is-center { width: 156px; }\r
-.t-atlas-radial-card.is-center .t-atlas-card-portrait { height: 122px; }\r
-/* \u53CC\u6839\u7684\u5217\u4E2D\u5FC3\u5BF9\u5E94 SVG \u7684 x=393 / 567\uFF0C\u5BBD\u5EA6\u548C\u95F4\u8DDD\u4E00\u8D77\u6309\u753B\u5E03\u7F29\u653E\u3002 */\r
-.t-atlas-radial-roots { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 34.375%; gap: 5.454545%; }\r
-.t-atlas-radial-roots .t-atlas-card-portrait { height: 122px; }\r
-.t-atlas-radial-label { display: block; text-align: center; font-size: 11px; line-height: 1.6; color: var(--t-memory-gold); margin-bottom: 5px; overflow-wrap: anywhere; }\r
-.t-atlas-desktop > .t-atlas-root-relation { margin: 12px 20px; text-align: center; color: var(--t-memory-gold); font-size: 11px; }\r
-.t-atlas-pages { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 10px; color: var(--t-memory-muted); font-size: .8em; }\r
-.t-atlas-tree-note { text-align: center; margin: 0; padding: 20px 18px; color: var(--t-memory-faint); font-size: .77em; }\r
-.t-atlas-dossier-top { position: sticky; top: -30px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -5px 0 15px; padding: 10px 0; background: var(--t-memory-shell); border-bottom: 1px solid var(--t-memory-line); }\r
-.t-atlas-identity { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 22px; padding: 20px 0 24px; align-items: center; }\r
-.t-atlas-dossier-portrait { height: 170px; border: 1px solid var(--t-memory-border); border-radius: 7px; overflow: hidden; }\r
-.t-atlas-identity-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }\r
-.t-atlas-identity-rank { padding: 3px 7px; border: 1px solid var(--t-memory-border); color: var(--t-memory-gold); font-size: 11px; border-radius: 3px; }\r
-.t-atlas-center-label { color: var(--t-memory-faint); font-size: 11px; }\r
-.t-atlas-identity dl { display: grid; gap: 7px; margin: 14px 0 0; font-size: .82em; line-height: 1.65; }\r
-.t-atlas-identity dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 8px; }\r
-.t-atlas-identity dt { color: var(--t-memory-faint); }\r
-.t-atlas-identity dd { margin: 0; overflow-wrap: anywhere; }\r
-.t-atlas-identity p { margin: 12px 0 0; font-size: .74em; color: var(--t-memory-muted); }\r
-.t-atlas-management { border-block: 1px solid var(--t-memory-line); margin-bottom: 26px; padding: 8px 0; }\r
-.t-atlas-management > summary { min-height: 44px; display: flex; align-items: center; color: var(--t-memory-gold); font-size: .85em; cursor: pointer; }\r
-.t-atlas-management > p { margin-block: 8px; font-size: .8em; color: var(--t-memory-muted); }\r
-.t-atlas-management .t-memory-field { max-width: 320px; margin-block: 12px; }\r
-.t-atlas-fixed-rank { justify-self: start; padding: 3px 9px; border: 1px solid var(--t-memory-border); border-radius: 999px; background: var(--t-memory-gold-soft); color: var(--t-memory-gold); }\r
-.t-atlas-lightweight-note { margin: 0 0 6px; font-size: .85em; }\r
-.t-atlas-relationship { border: 1px solid var(--t-memory-border); border-radius: 12px; overflow: hidden; background: var(--t-memory-surface); margin: 0 0 18px; }\r
-.t-atlas-relationship > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px; border-bottom: 1px solid var(--t-memory-line); }\r
-.t-atlas-other { display: inline-flex; align-items: center; gap: 12px; text-align: left; border: 0; background: transparent; color: var(--t-memory-text); padding: 0; cursor: pointer; font: inherit; }\r
-.t-atlas-other strong { display: block; font: 500 1.2em/1.5 var(--t-memory-serif); }\r
-.t-atlas-other small { display: block; font-size: .7em; color: var(--t-memory-faint); margin-top: 3px; }\r
-.t-atlas-mini-portrait { display: block; width: 44px; height: 54px; overflow: hidden; border: 1px solid var(--t-memory-border); border-radius: 4px; }\r
-.t-atlas-mini-portrait .t-atlas-placeholder > span { font-size: 21px; }\r
-.t-atlas-objective { max-width: 70ch; }\r
-.t-atlas-objective > small { color: var(--t-memory-faint); font-size: .7em; }\r
-.t-atlas-objective > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 4px; }\r
-.t-atlas-objective strong { color: var(--t-memory-gold); font-weight: 500; font-size: .83em; line-height: 1.7; overflow-wrap: anywhere; }\r
-.t-atlas-objective p { font-size: .8em; color: var(--t-memory-faint); margin-block: 5px 0; }\r
-.t-atlas-objective .t-memory-action { font-size: 11px; min-height: 44px; padding-inline: 8px; }\r
-.t-atlas-attitudes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }\r
-.t-atlas-attitude { padding: 20px; }\r
-.t-atlas-attitude + .t-atlas-attitude { border-left: 1px solid var(--t-memory-line); }\r
-.t-atlas-attitude h4 { color: var(--t-memory-gold); }\r
-.t-atlas-attitude p { font-size: .93em; margin: 10px 0; white-space: pre-wrap; }\r
-.t-atlas-attitude p.is-unknown { color: var(--t-memory-faint); }\r
-.t-atlas-attitude .t-memory-action { font-size: .72em; }\r
-.t-atlas-change { border-block: 1px solid var(--t-memory-line); padding: 18px 20px; }\r
-.t-atlas-change h4 { color: var(--t-memory-muted); }\r
-.t-atlas-change > p { margin: 8px 0 12px; font-size: .87em; }\r
-.t-atlas-change > small { color: var(--t-memory-faint); font-size: .72em; }\r
-.t-atlas-event-reference { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .8em; color: var(--t-memory-gold); }\r
-.t-atlas-event-reference > span { flex: 1 1 180px; overflow-wrap: anywhere; }\r
-.t-atlas-event-reference .t-memory-action { font-size: 12px; }\r
-.t-atlas-history > summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; cursor: pointer; color: var(--t-memory-muted); font-size: .83em; }\r
-.t-atlas-history > summary > span:last-child { display: flex; align-items: center; gap: 8px; color: var(--t-memory-faint); font-size: 12px; }\r
-.t-atlas-history > summary svg { width: 12px; height: 12px; transform: rotate(90deg); }\r
-.t-atlas-history[open] > summary svg { transform: rotate(-90deg); }\r
-.t-atlas-history ol { list-style: none; padding: 0 20px 18px; margin: 0; }\r
-.t-atlas-history li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 13px; border-top: 1px solid var(--t-memory-line); padding: 16px 0; }\r
-.t-atlas-history-floor { color: var(--t-memory-faint); font-size: 11px; padding-top: 3px; }\r
-.t-atlas-history li p { margin: 6px 0; font-size: .83em; white-space: pre-wrap; }\r
-.t-atlas-history-before, .t-atlas-history-reason { color: var(--t-memory-muted); }\r
-.t-atlas-history .t-memory-card-actions { margin-top: 12px; }\r
-.t-atlas-history .t-memory-action { font-size: 11px; }\r
-.t-atlas-editor { border: 1px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); border-radius: 11px; padding: 20px; margin-bottom: 24px; }\r
-.t-atlas-editor .t-memory-field { margin-block: 14px; }\r
-.t-atlas-editor textarea { min-height: 110px; width: 100%; resize: vertical; font-size: 15px; line-height: 1.8; }\r
-.t-atlas-editor-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }\r
-.t-atlas-warning { border-left: 2px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); padding: 10px 12px; color: var(--t-memory-gold); font-size: .85em; }\r
-.t-atlas-index-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }\r
-.t-atlas-index-filters [aria-pressed="true"] { border-color: var(--t-memory-gold); color: var(--t-memory-gold); }\r
-.t-atlas-index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 20px; margin-bottom: 20px; }\r
-.t-atlas-search { max-width: 600px; }\r
-.t-atlas-search .t-input { min-height: 44px; }\r
-.t-atlas-empty { padding: 36px 0; display: grid; justify-items: start; gap: 20px; }\r
-.t-atlas-empty > p, .t-atlas-empty-inline { color: var(--t-memory-muted); font-size: .85em; }\r
-\r
-@media (max-width: 900px) {\r
-    .t-atlas-mobile { display: block; }\r
-    .t-atlas-desktop { display: none; }\r
-    .t-atlas-attitudes { grid-template-columns: minmax(0, 1fr); }\r
-    .t-atlas-attitude + .t-atlas-attitude { border-left: 0; border-top: 1px solid var(--t-memory-line); }\r
-}\r
-@media (max-width: 600px) {\r
-    .t-memory-body.is-atlas { padding: 16px 12px 28px; }\r
-    .t-atlas-heading { align-items: flex-start; margin-bottom: 16px; }\r
-    .t-atlas-view h2 { font-size: 1.45em; }\r
-    .t-atlas-mobile { padding: 20px 12px 0; }\r
-    .t-atlas-card-portrait { height: 96px; }\r
-    .t-atlas-card-copy { padding: 9px 6px 10px; }\r
-    .t-atlas-card-copy h3 { font-size: 18px; }\r
-    .t-atlas-rank { font-size: 9px; top: 5px; left: 5px; }\r
-    .t-atlas-dossier-top { top: -16px; gap: 6px; padding-block: 10px; }\r
-    .t-atlas-dossier-top .t-memory-action { font-size: 12px; }\r
-    .t-atlas-identity { grid-template-columns: 82px minmax(0, 1fr); gap: 14px; padding: 10px 0 20px; }\r
-    .t-atlas-dossier-portrait { height: 132px; }\r
-    .t-atlas-identity dl { font-size: 12px; gap: 6px; margin-top: 10px; }\r
-    .t-atlas-identity dl > div { grid-template-columns: 4em minmax(0, 1fr); gap: 6px; }\r
-    .t-atlas-identity p { font-size: 11px; }\r
-    .t-atlas-identity-rank { font-size: 10px; }\r
-    .t-atlas-relationship > header { align-items: flex-start; padding: 15px; gap: 12px; }\r
-    .t-atlas-objective { flex: 1 1 100%; }\r
-    .t-atlas-attitude { padding: 17px 15px; }\r
-    .t-atlas-attitude p { font-size: 15px; }\r
-    .t-atlas-change { padding: 16px 15px; }\r
-    .t-atlas-history > summary { padding-inline: 15px; }\r
-    .t-atlas-history ol { padding-inline: 15px; }\r
-    .t-atlas-history li { grid-template-columns: minmax(0, 1fr); gap: 6px; }\r
-    .t-atlas-history-floor { padding: 0; }\r
-    .t-atlas-editor { padding: 15px; }\r
-    .t-atlas-editor-options { grid-template-columns: minmax(0, 1fr); }\r
-    .t-atlas-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }\r
-}\r
+/* \u4EBA\u7269\u56FE\u9274\uFF1A\u5178\u7C4D\u6863\u6848\u98CE\u683C\uFF0C\u590D\u7528\u6545\u4E8B\u8BB0\u5FC6\u6DF1\u6D45\u4E3B\u9898\u8272\u677F\u3002 */
+.t-atlas-view { min-width: 0; color: var(--t-memory-text); padding-bottom: 18px; display: flex; flex-direction: column; gap: 14px; }
+.t-atlas-view svg { width: 15px; height: 15px; flex: 0 0 auto; display: block; }
+.t-atlas-view h2, .t-atlas-view h3, .t-atlas-view h4 { margin: 0; color: var(--t-memory-text); }
+.t-atlas-view h2 { font-family: var(--t-memory-serif); font-size: 22px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.t-atlas-view h3 { font-family: var(--t-memory-serif); font-size: 16.5px; font-weight: 600; line-height: 1.45; }
+.t-atlas-view h4 { font-family: var(--t-font-global); font-size: 12.5px; font-weight: 600; line-height: 1.5; }
+.t-atlas-view p { line-height: 1.7; overflow-wrap: anywhere; }
+.t-atlas-view :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--t-memory-gold); outline-offset: 2px; }
+
+/* \u56DB\u7EA7\u7CBE\u81F4\u6309\u94AE\u4F53\u7CFB */
+.t-atlas-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; cursor: pointer; white-space: nowrap; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.t-atlas-btn svg { width: 14px; height: 14px; }
+.t-atlas-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.t-atlas-btn-gold { height: 32px; padding: 0 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--t-memory-text); border: 1px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); }
+.t-atlas-btn-gold:hover:not(:disabled) { color: var(--t-memory-gold); }
+.t-atlas-count-pill { font-size: 11px; font-weight: 500; padding: 1px 6px; border-radius: 999px; background: var(--t-memory-surface); color: var(--t-memory-gold); }
+.t-atlas-btn-subtle { height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12px; color: var(--t-memory-muted); border: 1px solid var(--t-memory-border); background: var(--t-memory-raised); }
+.t-atlas-btn-subtle:hover:not(:disabled) { color: var(--t-memory-text); border-color: var(--t-memory-gold); background: var(--t-memory-gold-soft); }
+.t-atlas-btn-ghost { height: 24px; padding: 0 7px; border-radius: 6px; font-size: 11.5px; color: var(--t-memory-muted); border: 1px solid transparent; background: transparent; }
+.t-atlas-btn-ghost svg { width: 12px; height: 12px; }
+.t-atlas-btn-ghost:hover:not(:disabled) { color: var(--t-memory-gold); background: var(--t-memory-gold-soft); border-color: var(--t-memory-border); }
+.t-atlas-btn-ghost.is-danger:hover:not(:disabled) { color: var(--t-color-warning); border-color: var(--t-color-warning); background: transparent; }
+
+/* \u9875\u7709\u4E0E\u6807\u9898 */
+.t-atlas-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--t-memory-line); }
+.t-atlas-eyebrow { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--t-memory-gold); opacity: 0.85; margin-bottom: 3px; }
+.t-atlas-heading p, .t-atlas-relations-heading p { margin: 4px 0 0; color: var(--t-memory-muted); font-size: 12px; }
+.t-atlas-head-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.t-atlas-relations-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+
+/* \u5173\u7CFB\u6811\u5BB9\u5668\u4E0E\u9762\u5305\u5C51 */
+.t-atlas-tree { border: 1px solid var(--t-memory-border); border-radius: 14px; overflow: hidden; background: var(--t-memory-surface); }
+.t-atlas-path { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 10px 14px 0; color: var(--t-memory-muted); font-size: 12px; }
+.t-atlas-path > svg { width: 12px; height: 12px; opacity: 0.55; }
+.t-atlas-path [aria-current="page"] { color: var(--t-memory-text); font-weight: 500; padding: 0 4px; }
+
+/* \u5178\u7C4D\u4EBA\u50CF\u5361\u7247 */
+.t-atlas-person-card { width: 100%; min-width: 0; border: 1px solid var(--t-memory-border); border-radius: 12px; overflow: hidden; background: var(--t-memory-raised); display: flex; flex-direction: column; transition: border-color 0.16s ease; }
+.t-atlas-person-card:hover { border-color: var(--t-memory-gold); }
+.t-atlas-person-card.is-root { border-color: var(--t-memory-gold); box-shadow: 0 0 0 3px var(--t-memory-gold-soft); }
+.t-atlas-card-link { display: block; width: 100%; min-width: 0; padding: 0; background: transparent; border: 0; font: inherit; color: inherit; cursor: pointer; flex: 1; text-align: left; }
+.t-atlas-card-link:hover { background: var(--t-memory-gold-soft); }
+.t-atlas-card-portrait { position: relative; height: 92px; background: var(--t-memory-shell); overflow: hidden; }
+.t-atlas-card-portrait img, .t-atlas-mini-portrait img, .t-atlas-dossier-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.t-atlas-rank { position: absolute; top: 6px; left: 6px; border: 1px solid var(--t-memory-border); border-radius: 4px; background: var(--t-memory-shell); color: var(--t-memory-gold); font-size: 10px; padding: 2px 6px; letter-spacing: 0.04em; }
+.t-atlas-placeholder { display: grid; place-items: center; position: relative; isolation: isolate; width: 100%; height: 100%; color: var(--t-memory-gold); background: var(--t-memory-gold-soft); }
+.t-atlas-placeholder::before { content: ""; width: 54px; height: 54px; border: 1px solid var(--t-memory-border); border-radius: 50%; position: absolute; z-index: -1; }
+.t-atlas-placeholder::after { content: ""; width: 38px; height: 38px; border: 1px solid var(--t-memory-border); transform: rotate(45deg); position: absolute; z-index: -1; }
+.t-atlas-placeholder > span { font: 500 28px/1 var(--t-memory-serif); }
+.t-atlas-card-copy { text-align: center; padding: 9px 10px 10px; }
+.t-atlas-card-copy h3 { font-size: 15.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.t-atlas-card-copy p { margin: 4px 0 0; font-size: 11px; line-height: 1.5; color: var(--t-memory-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.t-atlas-branch { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; height: 30px; padding: 0 8px; border: 0; border-top: 1px solid var(--t-memory-line); background: var(--t-memory-surface); color: var(--t-memory-muted); font: inherit; font-size: 11px; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
+.t-atlas-branch:hover { background: var(--t-memory-gold-soft); color: var(--t-memory-gold); }
+.t-atlas-branch > span { color: var(--t-memory-faint); font-size: 10.5px; }
+.t-atlas-branch:hover > span { color: var(--t-memory-gold); }
+.t-atlas-branch > svg { width: 11px; height: 11px; }
+.t-atlas-branch.is-empty { color: var(--t-memory-faint); background: transparent; cursor: default; opacity: 0.7; }
+/* \u7AD6\u5411\u5173\u7CFB\u6811\uFF08\u624B\u673A\u7AEF\u4E0E\u5206\u652F\u805A\u7126\u6A21\u5F0F\uFF09 */
+.t-atlas-mobile { display: none; width: min(100%, 580px); padding: 20px 16px 0; margin-inline: auto; }
+.t-atlas-root { display: flex; align-items: center; flex-direction: column; position: relative; }
+.t-atlas-root > .t-atlas-person-card { width: min(162px, 100%); }
+.t-atlas-root-cards { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(350px, 100%); }
+.t-atlas-root-cards > .t-atlas-person-card, .t-atlas-radial-roots > .t-atlas-person-card { position: relative; display: flex; flex-direction: column; align-self: stretch; z-index: 1; }
+.t-atlas-root-cards .t-atlas-card-link, .t-atlas-radial-roots .t-atlas-card-link { flex: 1; }
+.t-atlas-root.has-root-relation .t-atlas-root-cards::before { content: ""; position: absolute; top: 56px; left: 25%; right: 25%; height: 1px; background: var(--t-memory-gold); opacity: 0.55; }
+.t-atlas-root .t-atlas-card-portrait { height: 108px; }
+.t-atlas-root > p { color: var(--t-memory-faint); margin: 10px 0 0; font-size: 11px; background: var(--t-memory-surface); position: relative; z-index: 1; }
+.t-atlas-root > .t-atlas-root-relation { color: var(--t-memory-gold); text-align: center; margin-top: 10px; padding: 3px 11px; border-radius: 999px; background: var(--t-memory-gold-soft); border: 1px solid var(--t-memory-border); }
+.t-atlas-root::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 28px; background: var(--t-memory-gold); opacity: 0.5; }
+.t-atlas-root.has-no-children::after { display: none; }
+.t-atlas-tree-rows { display: grid; gap: 26px; max-width: 440px; margin: 28px auto 0; }
+.t-atlas-tree-row { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.t-atlas-tree-row:not(:last-child)::after { content: ""; position: absolute; left: 50%; top: 0; bottom: -26px; width: 1px; background: var(--t-memory-border); }
+.t-atlas-node { position: relative; min-width: 0; }
+.t-atlas-node::before { content: ""; position: absolute; left: 50%; right: -8px; top: 0; height: 28px; border-top: 1px solid var(--t-memory-gold); border-left: 1px solid var(--t-memory-gold); border-top-left-radius: 8px; opacity: 0.45; }
+.t-atlas-node:nth-child(even)::before { left: -8px; right: 50%; border-left: 0; border-right: 1px solid var(--t-memory-gold); border-top-left-radius: 0; border-top-right-radius: 8px; }
+.t-atlas-tree-row.is-single { grid-template-columns: minmax(0, 172px); justify-content: center; }
+.t-atlas-tree-row.is-single .t-atlas-node::before { left: 50%; right: auto; border-top: 0; border-radius: 0; }
+.t-atlas-edge { position: relative; z-index: 1; display: flex; justify-content: center; min-height: 28px; color: var(--t-memory-gold); font-size: 11px; margin-bottom: 4px; }
+.t-atlas-edge > span { align-self: start; background: var(--t-memory-surface); border: 1px solid var(--t-memory-border); border-radius: 999px; padding: 2px 8px; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.t-atlas-tree.is-focused .t-atlas-mobile { display: block; }
+.t-atlas-tree.is-focused .t-atlas-desktop { display: none; }
+
+/* \u684C\u9762\u7AEF\u653E\u5C04\u5173\u7CFB\u6811 */
+.t-atlas-desktop { overflow-x: auto; scrollbar-width: none; }
+.t-atlas-canvas { position: relative; width: max(100%, 960px); height: 640px; }
+.t-atlas-canvas.is-dual { height: 790px; }
+.t-atlas-canvas.is-dual.is-compact { height: 320px; }
+.t-atlas-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.t-atlas-view .t-atlas-lines { width: 100%; height: 100%; }
+.t-atlas-lines path { fill: none; stroke: var(--t-memory-gold); stroke-width: 1px; opacity: 0.45; }
+.t-atlas-radial-card { position: absolute; width: 136px; transform: translate(-50%, -50%); }
+.t-atlas-radial-card.is-center { width: 156px; }
+.t-atlas-radial-card.is-center .t-atlas-card-portrait { height: 116px; }
+.t-atlas-radial-roots { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 34.375%; gap: 5.454545%; }
+.t-atlas-radial-roots .t-atlas-card-portrait { height: 116px; }
+.t-atlas-radial-label { display: block; text-align: center; font-size: 10.5px; line-height: 1.5; color: var(--t-memory-gold); margin-bottom: 5px; padding: 2px 8px; border-radius: 999px; background: var(--t-memory-surface); border: 1px solid var(--t-memory-border); overflow-wrap: anywhere; }
+.t-atlas-desktop > .t-atlas-root-relation { display: table; margin: 10px auto 12px; padding: 3px 12px; border-radius: 999px; background: var(--t-memory-gold-soft); border: 1px solid var(--t-memory-border); color: var(--t-memory-gold); font-size: 11.5px; }
+.t-atlas-pages { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px; color: var(--t-memory-muted); font-size: 12px; }
+.t-atlas-tree-note { text-align: center; margin: 0; padding: 14px 16px; color: var(--t-memory-faint); font-size: 11.5px; border-top: 1px solid var(--t-memory-line); }
+
+/* \u4EBA\u7269\u6863\u6848\u8BE6\u60C5\u9875 */
+.t-atlas-dossier-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--t-memory-line); }
+.t-atlas-identity { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 18px; padding: 16px; align-items: center; border: 1px solid var(--t-memory-border); border-radius: 14px; background: var(--t-memory-raised); }
+.t-atlas-dossier-portrait { height: 144px; border: 1px solid var(--t-memory-border); border-radius: 10px; overflow: hidden; }
+.t-atlas-identity-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.t-atlas-identity-rank { padding: 2px 8px; border: 1px solid var(--t-memory-border); background: var(--t-memory-gold-soft); color: var(--t-memory-gold); font-size: 11px; border-radius: 4px; }
+.t-atlas-center-label { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--t-memory-teal); color: var(--t-memory-teal); font-size: 11px; }
+.t-atlas-identity dl { display: grid; gap: 6px; margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; }
+.t-atlas-identity dl > div { display: grid; grid-template-columns: 4.8em minmax(0, 1fr); gap: 8px; }
+.t-atlas-identity dt { color: var(--t-memory-faint); }
+.t-atlas-identity dd { margin: 0; overflow-wrap: anywhere; }
+.t-atlas-identity-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.t-atlas-stat-chip { font-size: 11px; color: var(--t-memory-muted); padding: 2px 9px; border-radius: 999px; background: var(--t-memory-surface); border: 1px solid var(--t-memory-line); }
+.t-atlas-management { border: 1px solid var(--t-memory-line); border-radius: 12px; background: var(--t-memory-surface); overflow: hidden; }
+.t-atlas-management > summary { list-style: none; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; color: var(--t-memory-muted); font-size: 12.5px; cursor: pointer; }
+.t-atlas-management > summary::-webkit-details-marker { display: none; }
+.t-atlas-management > summary:hover { color: var(--t-memory-gold); }
+.t-atlas-management-body { padding: 12px 14px 14px; border-top: 1px solid var(--t-memory-line); display: flex; flex-direction: column; gap: 10px; }
+.t-atlas-management-body > p { margin: 0; font-size: 12px; color: var(--t-memory-muted); }
+.t-atlas-management-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.t-atlas-management-row .t-memory-field { flex: 1; min-width: 180px; max-width: 320px; margin: 0; }
+.t-atlas-fixed-rank { justify-self: start; padding: 3px 10px; border: 1px solid var(--t-memory-border); border-radius: 999px; background: var(--t-memory-gold-soft); color: var(--t-memory-gold); font-size: 12px; }
+.t-atlas-lightweight-note { margin: 0; font-size: 12px; }
+/* \u5173\u7CFB\u5361\u7247 */
+.t-atlas-relationship { border: 1px solid var(--t-memory-border); border-radius: 14px; overflow: hidden; background: var(--t-memory-raised); }
+.t-atlas-relationship > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 13px 15px; border-bottom: 1px solid var(--t-memory-line); background: var(--t-memory-surface); }
+.t-atlas-other { display: inline-flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; color: var(--t-memory-text); padding: 0; cursor: pointer; font: inherit; }
+.t-atlas-other:hover strong { color: var(--t-memory-gold); }
+.t-atlas-other strong { display: block; font-family: var(--t-memory-serif); font-size: 15.5px; font-weight: 600; line-height: 1.4; transition: color 0.15s ease; }
+.t-atlas-other small { display: block; font-size: 11px; color: var(--t-memory-faint); margin-top: 1px; }
+.t-atlas-mini-portrait { display: block; width: 38px; height: 46px; overflow: hidden; border: 1px solid var(--t-memory-border); border-radius: 7px; flex: 0 0 auto; }
+.t-atlas-mini-portrait .t-atlas-placeholder > span { font-size: 18px; }
+.t-atlas-objective { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
+.t-atlas-objective p { font-size: 12px; color: var(--t-memory-faint); margin: 0; }
+.t-atlas-obj-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 5px 2px 10px; border-radius: 999px; background: var(--t-memory-gold-soft); border: 1px solid var(--t-memory-border); color: var(--t-memory-gold); font-size: 12px; }
+.t-atlas-obj-tag.is-ended { border-style: dashed; opacity: 0.85; }
+.t-atlas-attitudes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.t-atlas-attitude { padding: 13px 15px; }
+.t-atlas-attitude + .t-atlas-attitude { border-left: 1px solid var(--t-memory-line); }
+.t-atlas-attitude-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.t-atlas-attitude h4 { color: var(--t-memory-gold); font-size: 12px; }
+.t-atlas-attitude p { font-size: 13px; margin: 0; white-space: pre-wrap; }
+.t-atlas-attitude p.is-unknown { color: var(--t-memory-faint); }
+.t-atlas-change { border-top: 1px solid var(--t-memory-line); padding: 12px 15px; display: flex; flex-direction: column; gap: 6px; }
+.t-atlas-change h4 { color: var(--t-memory-faint); font-size: 11px; font-weight: 500; }
+.t-atlas-change > p { margin: 0; font-size: 12.5px; color: var(--t-memory-muted); }
+.t-atlas-change > small { color: var(--t-memory-faint); font-size: 11px; }
+.t-atlas-event-chip { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 3px 10px; border-radius: 999px; font: inherit; font-size: 11.5px; border: 1px solid var(--t-memory-border); background: var(--t-memory-surface); color: var(--t-memory-gold); cursor: pointer; transition: background-color 0.15s ease; }
+.t-atlas-event-chip:hover:not(:disabled) { background: var(--t-memory-gold-soft); }
+.t-atlas-event-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.t-atlas-event-chip svg { width: 12px; height: 12px; }
+.t-atlas-history { border-top: 1px solid var(--t-memory-line); }
+.t-atlas-history > summary { list-style: none; padding: 10px 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; color: var(--t-memory-muted); font-size: 12px; }
+.t-atlas-history > summary::-webkit-details-marker { display: none; }
+.t-atlas-history > summary:hover { color: var(--t-memory-gold); }
+.t-atlas-history > summary > span:last-child { display: inline-flex; align-items: center; gap: 6px; color: var(--t-memory-faint); font-size: 11.5px; }
+.t-atlas-history > summary svg { width: 12px; height: 12px; transform: rotate(90deg); }
+.t-atlas-history[open] > summary svg { transform: rotate(-90deg); }
+.t-atlas-history ol { list-style: none; padding: 0 15px 12px; margin: 0; }
+.t-atlas-history li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--t-memory-line); padding: 12px 0; }
+.t-atlas-history-floor { color: var(--t-memory-gold); background: var(--t-memory-gold-soft); border-radius: 999px; padding: 2px 7px; font-size: 11px; align-self: start; justify-self: start; white-space: nowrap; }
+.t-atlas-history li p { margin: 4px 0; font-size: 12.5px; white-space: pre-wrap; }
+.t-atlas-history-before, .t-atlas-history-reason { color: var(--t-memory-muted); }
+.t-atlas-history-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+
+/* \u5185\u8054\u7F16\u8F91\u5668\u4E0E\u76EE\u5F55 */
+.t-atlas-editor { border: 1px solid var(--t-memory-gold); background: var(--t-memory-raised); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.t-atlas-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.t-atlas-editor-head h3 { font-size: 15px; color: var(--t-memory-gold); }
+.t-atlas-editor .t-memory-field { margin: 0; }
+.t-atlas-editor textarea { min-height: 76px; width: 100%; resize: vertical; font-size: 13px; line-height: 1.65; }
+.t-atlas-editor-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.t-atlas-editor-actions { display: flex; align-items: center; gap: 8px; }
+.t-atlas-warning { border-left: 2px solid var(--t-memory-gold); background: var(--t-memory-gold-soft); padding: 8px 11px; color: var(--t-memory-gold); font-size: 12px; border-radius: 0 8px 8px 0; margin: 0; }
+.t-atlas-dir-controls { display: flex; flex-direction: column; gap: 10px; }
+.t-atlas-search { max-width: 440px; margin: 0; }
+.t-atlas-search .t-input { height: 34px; border-radius: 999px; padding-inline: 14px; font-size: 12.5px; }
+.t-atlas-index-filters { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 2px; }
+.t-atlas-index-filters::-webkit-scrollbar { display: none; }
+.t-atlas-chip { flex: 0 0 auto; white-space: nowrap; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--t-memory-border); background: transparent; color: var(--t-memory-muted); font: inherit; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+.t-atlas-chip[aria-pressed="true"] { border-color: var(--t-memory-gold); background: var(--t-memory-gold-soft); color: var(--t-memory-gold); font-weight: 600; }
+.t-atlas-index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 14px; }
+.t-atlas-empty { padding: 28px 0; display: grid; justify-items: start; gap: 14px; }
+.t-atlas-empty > p, .t-atlas-empty-inline { color: var(--t-memory-muted); font-size: 12.5px; margin: 0; }
+
+@media (max-width: 920px) {
+    .t-atlas-mobile { display: block; }
+    .t-atlas-desktop { display: none; }
+    .t-atlas-attitudes { grid-template-columns: minmax(0, 1fr); }
+    .t-atlas-attitude + .t-atlas-attitude { border-left: 0; border-top: 1px solid var(--t-memory-line); }
+}
+@media (max-width: 600px) {
+    .t-memory-body.is-atlas { padding: 14px 12px 24px; }
+    .t-atlas-view h2 { font-size: 19px; }
+    .t-atlas-mobile { padding: 16px 12px 0; }
+    .t-atlas-card-portrait { height: 88px; }
+    .t-atlas-card-copy { padding: 8px 7px 9px; }
+    .t-atlas-card-copy h3 { font-size: 14.5px; }
+    .t-atlas-identity { grid-template-columns: 82px minmax(0, 1fr); gap: 13px; padding: 13px; }
+    .t-atlas-dossier-portrait { height: 112px; }
+    .t-atlas-identity dl { font-size: 12px; gap: 5px; margin-top: 8px; }
+    .t-atlas-identity dl > div { grid-template-columns: 4em minmax(0, 1fr); gap: 6px; }
+    .t-atlas-relationship > header { align-items: flex-start; padding: 12px 13px; gap: 10px; }
+    .t-atlas-attitude { padding: 12px 13px; }
+    .t-atlas-change { padding: 11px 13px; }
+    .t-atlas-history > summary { padding-inline: 13px; }
+    .t-atlas-history ol { padding-inline: 13px; }
+    .t-atlas-history li { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+    .t-atlas-editor-options { grid-template-columns: minmax(0, 1fr); }
+    .t-atlas-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
 
 
 /* === 04-features/retrieval.css === */
@@ -32292,7 +32342,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 `;
-    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 342868], "04-features/visual-selection.css": [342917, 348176], "04-features/storyboard.css": [348219, 365299], "04-features/echo-imaging.css": [365344, 439452], "04-features/settings-drawer.css": [439500, 457734], "04-features/settings.css": [457775, 485972], "04-features/manager.css": [486012, 499310], "04-features/workshop.css": [499351, 522133], "04-features/favs.css": [522170, 563654], "04-features/debug.css": [563692, 580457], "04-features/story-outline.css": [580503, 614809], "04-features/outline-entry-menu.css": [614860, 621613], "04-features/rewrite.css": [621653, 681167], "04-features/paragraph-editor.css": [681216, 684999], "04-features/reader.css": [685038, 694397], "04-features/chat-book.css": [694439, 700980], "04-features/story-memory.css": [701025, 744869], "04-features/story-character-atlas.css": [744923, 762542], "04-features/retrieval.css": [762584, 789200], "04-features/character-evolution.css": [789252, 823926], "04-features/story-memory-notifications.css": [823985, 827197], "04-features/story-timetrace.css": [827245, 850806], "04-features/tts.css": [850842, 886531], "04-features/confirm-dialog.css": [886578, 890576], "04-features/image-cropper.css": [890622, 895406], "04-features/st-embedded.css": [895450, 927132], "04-features/scene-advance.css": [927178, 959452], "04-features/theater-midnight.css": [959501, 984829] };
+    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 342868], "04-features/visual-selection.css": [342917, 348176], "04-features/storyboard.css": [348219, 365299], "04-features/echo-imaging.css": [365344, 439452], "04-features/settings-drawer.css": [439500, 457734], "04-features/settings.css": [457775, 485972], "04-features/manager.css": [486012, 499310], "04-features/workshop.css": [499351, 522133], "04-features/favs.css": [522170, 563654], "04-features/debug.css": [563692, 580457], "04-features/story-outline.css": [580503, 614809], "04-features/outline-entry-menu.css": [614860, 621613], "04-features/rewrite.css": [621653, 681167], "04-features/paragraph-editor.css": [681216, 684999], "04-features/reader.css": [685038, 694397], "04-features/chat-book.css": [694439, 700980], "04-features/story-memory.css": [701025, 745204], "04-features/story-character-atlas.css": [745258, 767989], "04-features/retrieval.css": [768031, 794647], "04-features/character-evolution.css": [794699, 829373], "04-features/story-memory-notifications.css": [829432, 832644], "04-features/story-timetrace.css": [832692, 856253], "04-features/tts.css": [856289, 891978], "04-features/confirm-dialog.css": [892025, 896023], "04-features/image-cropper.css": [896069, 900853], "04-features/st-embedded.css": [900897, 932579], "04-features/scene-advance.css": [932625, 964899], "04-features/theater-midnight.css": [964948, 990276] };
     CSS_FILES = Object.keys(CSS_RANGES);
   }
 });
@@ -87108,7 +87158,7 @@ function mountStoryCharacterAtlasView(container, {
   function treeMarkup(view2) {
     const focus = view2.people.find((person) => person.id === state.focus) || view2.people.find((person) => person.id === view2.root_id);
     if (!focus) return `<div class="t-atlas-empty"><h2 tabindex="-1">\u4EBA\u7269\u56FE\u9274</h2><p>\u672C\u697C\u4E8B\u4EF6\u4FDD\u5B58\u540E\uFF0C\u4EBA\u7269\u4E0E\u5173\u7CFB\u4F1A\u9010\u6B65\u8FDB\u5165\u56FE\u9274\u3002\u4E5F\u53EF\u4ECE\u76EE\u5F55\u624B\u52A8\u7EB3\u5165\u5DF2\u8BC6\u522B\u7684\u4EBA\u7269\u3002</p>
-            <div class="t-memory-card-actions">${button4("index", "\u4EBA\u7269\u76EE\u5F55")}${button4("settings", "\u6253\u5F00\u65F6\u75D5\u8BBE\u7F6E")}</div></div>`;
+            <div class="t-atlas-head-actions">${button4("index", `${icon2("people")}\u4EBA\u7269\u76EE\u5F55`, "", false, "gold")}${button4("settings", "\u6253\u5F00\u65F6\u75D5\u8BBE\u7F6E")}</div></div>`;
     const protagonists = defaultProtagonists(view2);
     const dualRoot = state.trail.length <= 1 && protagonists.length === 2 && protagonists.some((person) => person.id === focus.id);
     const roots = dualRoot ? protagonists : [focus];
@@ -87124,7 +87174,7 @@ function mountStoryCharacterAtlasView(container, {
     const rootRelation = rootPair ? `${escapeHtml(roots[0].name)}\u4E0E${escapeHtml(roots[1].name)}\uFF1A${escapeHtml(rootPair.label)}` : "";
     const breadcrumbs = state.trail.length > 1 ? `<nav class="t-atlas-path" aria-label="\u5F53\u524D\u5173\u7CFB\u8DEF\u5F84">${state.trail.map((id4, index2) => {
       const person = view2.people.find((item2) => item2.id === id4);
-      return `${index2 ? icon2("next") : ""}${index2 === state.trail.length - 1 ? `<span aria-current="page">${escapeHtml(person?.name || "\u4EBA\u7269")}</span>` : button4("ancestor", escapeHtml(person?.name || "\u4EBA\u7269"), id4)}`;
+      return `${index2 ? icon2("next") : ""}${index2 === state.trail.length - 1 ? `<span aria-current="page">${escapeHtml(person?.name || "\u4EBA\u7269")}</span>` : button4("ancestor", escapeHtml(person?.name || "\u4EBA\u7269"), id4, false, "ghost")}`;
     }).join("")}</nav>` : "";
     const rows = [];
     for (let at = 0; at < linked.length; at += 2) {
@@ -87135,8 +87185,8 @@ function mountStoryCharacterAtlasView(container, {
     state.ringPage = Math.max(0, Math.min(state.ringPage, pages - 1));
     const radial = linked.slice(state.ringPage * 8, state.ringPage * 8 + 8);
     const compactRoots = dualRoot && linked.length === 0;
-    const canvasHeight = dualRoot ? compactRoots ? 320 : 800 : 640;
-    const centerY = canvasHeight / 2, radiusY = dualRoot ? 265 : 220;
+    const canvasHeight = dualRoot ? compactRoots ? 320 : 790 : 640;
+    const centerY = canvasHeight / 2, radiusY = dualRoot ? 260 : 220;
     const positions = radial.map((item2, index2) => {
       const angle = -Math.PI / 2 + Math.PI * 2 * index2 / radial.length;
       return { ...item2, x: 480 + Math.cos(angle) * 330, y: centerY + Math.sin(angle) * radiusY };
@@ -87152,16 +87202,16 @@ function mountStoryCharacterAtlasView(container, {
                 <span class="t-atlas-radial-label">${connectionLabel(item2)}</span>${personCard(view2, item2.person, branchTrail(item2), false, true, item2.source_id)}</div>`).join("")}</div>
             ${rootRelation ? `<p class="t-atlas-root-relation">${rootRelation}</p>` : ""}
             ${pages > 1 ? `<div class="t-atlas-pages">${button4("previous-page", "\u4E0A\u4E00\u7EC4", "", state.ringPage === 0)}<span>${state.ringPage + 1} / ${pages}</span>${button4("next-page", "\u4E0B\u4E00\u7EC4", "", state.ringPage === pages - 1)}</div>` : ""}</div>`;
-    return `<div class="t-atlas-heading"><div><h2 tabindex="-1">${dualRoot ? "\u4E3B\u89D2\u5173\u7CFB\u6811" : `${escapeHtml(focus.name)}\u7684\u5173\u7CFB\u6811`}</h2><p>\u70B9\u51FB\u5361\u7247\u67E5\u770B\u6863\u6848\uFF0C\u6CBF\u4E00\u6761\u5206\u652F\u7EE7\u7EED\u6D4F\u89C8\u3002</p></div>
-            <div class="t-memory-card-actions">${state.trail.length > 1 ? button4("back-tree", `${icon2("back")}\u4E0A\u4E00\u5C42`) : ""}
-            ${button4("index", `${icon2("people")}\u4EBA\u7269\u76EE\u5F55`)}</div></div>
+    return `<div class="t-atlas-heading"><div><div class="t-atlas-eyebrow">CHARACTER ATLAS</div><h2 tabindex="-1">${dualRoot ? "\u4E3B\u89D2\u5173\u7CFB\u6811" : `${escapeHtml(focus.name)}\u7684\u5173\u7CFB\u6811`}</h2><p>\u70B9\u51FB\u5361\u7247\u67E5\u770B\u6863\u6848\uFF0C\u6CBF\u5206\u652F\u7EE7\u7EED\u5C55\u5F00\u4EBA\u7269\u5173\u7CFB\u7F51\u3002</p></div>
+            <div class="t-atlas-head-actions">${state.trail.length > 1 ? button4("back-tree", `${icon2("back")}\u4E0A\u4E00\u5C42`) : ""}
+            ${button4("index", `${icon2("people")}\u4EBA\u7269\u76EE\u5F55<span class="t-atlas-count-pill">${view2.admitted.length}</span>`, "", false, "gold")}</div></div>
             <section class="t-atlas-tree${state.trail.length > 1 ? " is-focused" : ""}">${breadcrumbs}
                 <div class="t-atlas-mobile"><div class="t-atlas-root${dualRoot ? " is-dual" : ""}${rootPair ? " has-root-relation" : ""}${linked.length ? "" : " has-no-children"}">
                     ${dualRoot ? `<div class="t-atlas-root-cards">${roots.map((person) => personCard(view2, person, [person.id], true)).join("")}</div>` : personCard(view2, focus, state.trail, true)}
                     ${rootRelation ? `<p class="t-atlas-root-relation">${rootRelation}</p>` : ""}
                     <p>${dualRoot ? "\u4ECE\u4E24\u4F4D\u4E3B\u89D2\u7684\u76F4\u63A5\u5173\u7CFB\u5F00\u59CB" : isProtagonist(focus) ? "\u4ECE\u4E3B\u89D2\u7684\u76F4\u63A5\u5173\u7CFB\u5F00\u59CB" : "\u5F53\u524D\u805A\u7126\u4EBA\u7269"}</p></div>
                     <div class="t-atlas-tree-rows">${rows.join("")}</div></div>${desktop}
-                <p class="t-atlas-tree-note">${linked.length ? "\u5C42\u7EA7\u8868\u793A\u5173\u7CFB\u8DEF\u5F84\uFF0C\u4E0D\u8868\u793A\u4EB2\u5BC6\u7A0B\u5EA6\u3002\u5176\u4ED6\u4EA4\u53C9\u5173\u7CFB\u53EF\u5728\u4EBA\u7269\u6863\u6848\u4E2D\u67E5\u770B\u3002" : "\u5C1A\u65E0\u5DF2\u5165\u9986\u7684\u76F4\u63A5\u5173\u8054\u4EBA\u7269\u3002\u53EF\u5728\u6863\u6848\u4E2D\u67E5\u770B\u5173\u7CFB\uFF0C\u6216\u4ECE\u4EBA\u7269\u76EE\u5F55\u7EB3\u5165\u5019\u9009\u3002"}</p></section>`;
+                <p class="t-atlas-tree-note">${linked.length ? "\u5C42\u7EA7\u8868\u793A\u5173\u7CFB\u8DEF\u5F84\uFF0C\u4E0D\u8868\u793A\u4EB2\u5BC6\u7A0B\u5EA6\u3002\u5B8C\u6574\u53CC\u5411\u6001\u5EA6\u4E0E\u53D8\u5316\u8BB0\u5F55\u53EF\u5728\u4EBA\u7269\u6863\u6848\u4E2D\u67E5\u770B\u3002" : "\u5C1A\u65E0\u5DF2\u5165\u9986\u7684\u76F4\u63A5\u5173\u8054\u4EBA\u7269\u3002\u53EF\u5728\u6863\u6848\u4E2D\u67E5\u770B\u5173\u7CFB\uFF0C\u6216\u4ECE\u4EBA\u7269\u76EE\u5F55\u7EB3\u5165\u5019\u9009\u3002"}</p></section>`;
   }
   function relationMarkup(view2, person, pair) {
     const other = view2.people.find((item2) => item2.id === (pair.a === person.id ? pair.b : pair.a));
@@ -87169,20 +87219,20 @@ function mountStoryCharacterAtlasView(container, {
     const attitude = (id4) => pair.attitudes[id4];
     const attitudeSection = (id4, from, to) => {
       const record2 = attitude(id4);
-      return `<section class="t-atlas-attitude"><h4>${escapeHtml(from)}\u5BF9${escapeHtml(to)}\u7684\u6001\u5EA6</h4>
-                <p${record2 ? "" : ' class="is-unknown"'}>${record2 ? escapeHtml(record2.content) : "\u6682\u65E0\u76F4\u63A5\u4F9D\u636E\uFF0C\u5C1A\u672A\u8BB0\u5F55\u6001\u5EA6\u3002"}</p>
-                ${record2 ? button4("edit-relation", "\u4FEE\u6B63\u6001\u5EA6", record2.id, busy3(view2)) : ""}</section>`;
+      return `<section class="t-atlas-attitude"><div class="t-atlas-attitude-head"><h4>${escapeHtml(from)}\u5BF9${escapeHtml(to)}\u7684\u6001\u5EA6</h4>
+                ${record2 ? button4("edit-relation", `${icon2("edit")}\u4FEE\u6B63`, record2.id, busy3(view2), "ghost") : ""}</div>
+                <p${record2 ? "" : ' class="is-unknown"'}>${record2 ? escapeHtml(record2.content) : "\u6682\u65E0\u76F4\u63A5\u4F9D\u636E\uFF0C\u5C1A\u672A\u8BB0\u5F55\u6001\u5EA6\u3002"}</p></section>`;
     };
     const latest = pair.latest;
+    const latestEvent = latest?.event_id ? view2.events.find((event) => event.id === latest.event_id) : null;
     return `<article class="t-atlas-relationship"><header><button type="button" class="t-atlas-other" data-atlas-action="person" data-atlas-id="${escapeHtml(other.id)}">
-                <span class="t-atlas-mini-portrait">${portrait(other)}</span><span><strong>${escapeHtml(other.name)}</strong><small>${other.admitted ? "\u67E5\u770B\u4EBA\u7269\u6863\u6848" : "\u67E5\u770B\u8F7B\u91CF\u6765\u6E90\u8D44\u6599"}</small></span></button>
-                <div class="t-atlas-objective"><small>\u5BA2\u89C2\u5173\u7CFB</small>${pair.objective.length ? pair.objective.map((record2) => `<div><strong>${escapeHtml(record2.content)}</strong>${button4("edit-relation", "\u4FEE\u6B63", record2.id, busy3(view2))}</div>`).join("") : "<p>\u6682\u672A\u8BB0\u5F55\u6709\u6548\u5BA2\u89C2\u5173\u7CFB</p>"}</div></header>
+                <span class="t-atlas-mini-portrait">${portrait(other)}</span><span><strong>${escapeHtml(other.name)}</strong><small>${other.admitted ? "\u67E5\u770B\u4EBA\u7269\u6863\u6848 \u203A" : "\u67E5\u770B\u8F7B\u91CF\u6765\u6E90\u8D44\u6599 \u203A"}</small></span></button>
+                <div class="t-atlas-objective">${pair.objective.length ? pair.objective.map((record2) => `<span class="t-atlas-obj-tag${record2.operation === "end" ? " is-ended" : ""}"><span>${escapeHtml(record2.content)}</span>${button4("edit-relation", icon2("edit"), record2.id, busy3(view2), "ghost")}</span>`).join("") : "<p>\u6682\u672A\u8BB0\u5F55\u6709\u6548\u5BA2\u89C2\u5173\u7CFB</p>"}</div></header>
             <div class="t-atlas-attitudes">${attitudeSection(person.id, person.name, other.name)}${attitudeSection(other.id, other.name, person.name)}</div>
             ${latest ? `<section class="t-atlas-change"><h4>${latest.manual ? "\u6700\u8FD1\u4EBA\u5DE5\u8BBE\u7F6E" : "\u6700\u8FD1\u53D8\u5316\u7684\u539F\u56E0"}</h4><p>${escapeHtml(latest.reason)}</p>
-                ${latest.event_id ? `<div class="t-atlas-event-reference">${icon2("event")}<span>${escapeHtml(view2.events.find((event) => event.id === latest.event_id)?.title || "\u4E8B\u4EF6\u6765\u6E90\u6682\u4E0D\u53EF\u7528")}</span>
-                    ${button4("event", "\u67E5\u770B\u4E8B\u4EF6", latest.event_id, !view2.events.some((event) => event.id === latest.event_id))}</div>` : "<small>\u4EBA\u5DE5\u8BBE\u7F6E\uFF0C\u4E0D\u4EE3\u8868\u6B63\u6587\u4E2D\u65B0\u589E\u4E86\u4E00\u4E2A\u4E8B\u4EF6\u3002</small>"}</section>` : ""}
+                ${latest.event_id ? `<button type="button" class="t-atlas-event-chip" data-atlas-action="event" data-atlas-id="${escapeHtml(latest.event_id)}"${latestEvent ? "" : " disabled"}>${icon2("event")}<span>${escapeHtml(latestEvent?.title || "\u4E8B\u4EF6\u6765\u6E90\u6682\u4E0D\u53EF\u7528")}</span></button>` : "<small>\u4EBA\u5DE5\u8BBE\u7F6E\uFF0C\u4E0D\u4EE3\u8868\u6B63\u6587\u4E2D\u65B0\u589E\u4E86\u4E00\u4E2A\u4E8B\u4EF6\u3002</small>"}</section>` : ""}
             <details class="t-atlas-history" data-atlas-history="${escapeHtml(pair.id)}"${state.histories.has(pair.id) ? " open" : ""}>
-                <summary><span>\u5173\u7CFB\u53D8\u5316\u8BB0\u5F55</span><span>${pair.history.length}\u6761 ${icon2("next")}</span></summary>
+                <summary><span>\u5173\u7CFB\u53D8\u5316\u8BB0\u5F55</span><span>${pair.history.length} \u6761 ${icon2("next")}</span></summary>
                 <ol>${pair.history.map((change) => {
       const previous = pair.history.find((item2) => item2.id === change.previous_id);
       return `<li><span class="t-atlas-history-floor">${change.manual ? "\u4EBA\u5DE5\u8BBE\u7F6E" : `\u7B2C${change.floor}\u697C`}</span>
@@ -87190,35 +87240,36 @@ function mountStoryCharacterAtlasView(container, {
                         ${previous ? `<p class="t-atlas-history-before">\u6B64\u524D\uFF1A${escapeHtml(previous.content)}</p>` : ""}
                         <p>${escapeHtml(change.content || "\u8FD9\u9879\u5173\u7CFB\u660E\u786E\u7ED3\u675F\u3002")}</p><p class="t-atlas-history-reason">${escapeHtml(change.reason)}</p>
                         ${!change.accepted && !change.reset_applied ? `<p class="t-atlas-warning">${escapeHtml(change.update_note || (change.withdrawn ? "\u5DF2\u64A4\u9500\u8BEF\u5224" : "\u6765\u6E90\u6216\u66F4\u65B0\u5F85\u6838\u5BF9\uFF0C\u672A\u6539\u53D8\u5F53\u524D\u5173\u7CFB"))}</p>` : ""}
-                        <div class="t-memory-card-actions">${change.event_id ? button4("event", "\u5BF9\u5E94\u4E8B\u4EF6", change.event_id, !view2.events.some((event) => event.id === change.event_id)) : ""}
-                            ${(change.sources || []).map((source2) => `<button type="button" class="t-memory-action" data-atlas-action="source" data-atlas-id="${escapeHtml(change.id)}" data-atlas-floor="${source2.index}">\u7B2C${source2.index}\u697C\u539F\u6587</button>`).join("")}
-                            ${button4("edit-relation", "\u4FEE\u6B63", change.id, busy3(view2) || change.restore)}
-                            ${button4("retract-relation", "\u64A4\u9500\u8BEF\u5224", change.id, busy3(view2) || change.withdrawn || change.restore)}
+                        <div class="t-atlas-history-actions">${change.event_id ? button4("event", "\u5BF9\u5E94\u4E8B\u4EF6", change.event_id, !view2.events.some((event) => event.id === change.event_id), "ghost") : ""}
+                            ${(change.sources || []).map((source2) => `<button type="button" class="t-atlas-btn t-atlas-btn-ghost" data-atlas-action="source" data-atlas-id="${escapeHtml(change.id)}" data-atlas-floor="${source2.index}">\u7B2C${source2.index}\u697C\u539F\u6587</button>`).join("")}
+                            ${button4("edit-relation", `${icon2("edit")}\u4FEE\u6B63`, change.id, busy3(view2) || change.restore, "ghost")}
+                            ${button4("retract-relation", "\u64A4\u9500\u8BEF\u5224", change.id, busy3(view2) || change.withdrawn || change.restore, "danger")}
                             ${change.manual ? button4(
         "reset-relation",
         change.id.startsWith("manual_relation_") ? "\u79FB\u9664\u4EBA\u5DE5\u8BBE\u7F6E" : "\u6062\u590D\u5206\u6790\u8BB0\u5F55",
         change.id,
-        busy3(view2) || change.restore || change.id.startsWith("manual_relation_") && change.withdrawn
+        busy3(view2) || change.restore || change.id.startsWith("manual_relation_") && change.withdrawn,
+        "ghost"
       ) : ""}</div></div></li>`;
     }).join("")}</ol></details></article>`;
   }
   function editorMarkup(view2, person) {
     if (!draft2) return "";
-    const field3 = (key, label3, value) => `<label class="t-memory-field"><span>${label3}</span><textarea class="t-input" rows="3" data-atlas-field="${key}">${escapeHtml(value || "")}</textarea></label>`;
+    const field3 = (key, label3, value) => `<label class="t-memory-field"><span>${label3}</span><textarea class="t-input" rows="2" data-atlas-field="${key}">${escapeHtml(value || "")}</textarea></label>`;
     const options2 = (items, selected) => items.map(([value, label3]) => `<option value="${escapeHtml(value)}"${value === selected ? " selected" : ""}>${escapeHtml(label3)}</option>`).join("");
     const unavailable = draft2.id && !view2.pairs.some((pair) => pair.history.some((change) => change.id === draft2.id));
-    return `<section class="t-atlas-editor"><h3>${draft2.id ? "\u4FEE\u6B63\u5173\u7CFB\u6216\u6001\u5EA6" : "\u8865\u5145\u4EBA\u5DE5\u5173\u7CFB"}</h3>
+    return `<section class="t-atlas-editor"><div class="t-atlas-editor-head"><h3>${draft2.id ? "\u4FEE\u6B63\u5173\u7CFB\u6216\u6001\u5EA6" : "\u8865\u5145\u4EBA\u5DE5\u5173\u7CFB"}</h3>${button4("cancel-editor", "\u5173\u95ED", "", localBusy, "ghost")}</div>
             ${draft2.id ? "" : `<div class="t-atlas-editor-options"><label class="t-memory-field"><span>\u5173\u7CFB\u5BF9\u8C61</span><select class="t-input" data-atlas-field="object_ref">
                 ${options2(view2.people.filter((item2) => item2.id !== person.id).map((item2) => [item2.id, item2.name]), draft2.object_ref)}</select></label>
                 <label class="t-memory-field"><span>\u8BB0\u5F55\u5185\u5BB9</span><select class="t-input" data-atlas-field="kind">${options2([["objective", "\u5BA2\u89C2\u5173\u7CFB"], ["attitude", `${person.name}\u5BF9\u5BF9\u65B9\u7684\u6001\u5EA6`]], draft2.kind)}</select></label>
                 ${draft2.kind === "objective" ? `<label class="t-memory-field"><span>\u5173\u7CFB\u7C7B\u578B</span><select class="t-input" data-atlas-field="relation">${options2(Object.entries(STORY_OBJECTIVE_LABELS), draft2.relation)}</select></label>` : ""}</div>`}
             ${field3("content", draft2.kind === "attitude" ? "\u6001\u5EA6" : "\u5177\u4F53\u5173\u7CFB", draft2.content)}${field3("reason", "\u53D8\u5316\u6216\u4FEE\u6B63\u539F\u56E0", draft2.reason)}
             <p class="t-memory-hint">${unavailable ? "\u539F\u5173\u7CFB\u6765\u6E90\u5DF2\u53D8\u5316\uFF0C\u8BF7\u8FD4\u56DE\u91CD\u65B0\u6838\u5BF9\u3002\u8349\u7A3F\u4ECD\u4FDD\u7559\u3002" : "\u4FDD\u5B58\u4E3A\u4EBA\u5DE5\u4FEE\u6B63\uFF0C\u4ECE\u5F53\u524D\u697C\u5C42\u8D77\u751F\u6548\uFF0C\u4E0D\u4F2A\u9020\u6B63\u6587\u4E8B\u4EF6\uFF0C\u4E5F\u4E0D\u8C03\u7528\u6A21\u578B\u3002"}</p>
-            <div class="t-memory-card-actions">${button4("save-relation", "\u4FDD\u5B58", "", busy3(view2) || unavailable)}${button4("cancel-editor", "\u53D6\u6D88", "", localBusy)}</div></section>`;
+            <div class="t-atlas-editor-actions">${button4("save-relation", "\u4FDD\u5B58\u4FEE\u6B63", "", busy3(view2) || unavailable, "gold")}${button4("cancel-editor", "\u53D6\u6D88", "", localBusy)}</div></section>`;
   }
   function dossierMarkup(view2) {
     const person = view2.people.find((item2) => item2.id === state.person);
-    if (!person) return `<div class="t-atlas-empty"><h2 tabindex="-1">\u4EBA\u7269\u6765\u6E90\u6682\u4E0D\u53EF\u7528</h2><p>\u5DF2\u4FDD\u5B58\u8D44\u6599\u4FDD\u7559\uFF0C\u8BF7\u6838\u5BF9\u6765\u6E90\u6216\u8FD4\u56DE\u5173\u7CFB\u6811\u3002</p>${button4("back-dossier", "\u8FD4\u56DE\u5173\u7CFB\u6811")}</div>`;
+    if (!person) return `<div class="t-atlas-empty"><h2 tabindex="-1">\u4EBA\u7269\u6765\u6E90\u6682\u4E0D\u53EF\u7528</h2><p>\u5DF2\u4FDD\u5B58\u8D44\u6599\u4FDD\u7559\uFF0C\u8BF7\u6838\u5BF9\u6765\u6E90\u6216\u8FD4\u56DE\u5173\u7CFB\u6811\u3002</p>${button4("back-dossier", `${icon2("back")}\u8FD4\u56DE\u5173\u7CFB\u6811`)}</div>`;
     const pairs = view2.pairs.filter((pair) => pair.a === person.id || pair.b === person.id);
     const protagonist = isProtagonist(person);
     const rankOptions = [
@@ -87235,12 +87286,12 @@ function mountStoryCharacterAtlasView(container, {
             <section class="t-atlas-identity"><div class="t-atlas-dossier-portrait">${portrait(person)}</div><div><div class="t-atlas-identity-title"><h2 tabindex="-1">${escapeHtml(person.name)}</h2>
                 <span class="t-atlas-identity-rank">${escapeHtml(rankLabel(person))}</span>${person.id === view2.root_id ? '<span class="t-atlas-center-label">\u56FE\u8C31\u4E2D\u5FC3</span>' : ""}</div>
                 <dl><div><dt>\u522B\u79F0</dt><dd>${escapeHtml(person.aliases.join("\u3001") || "\u6682\u672A\u8BB0\u5F55")}</dd></div><div><dt>\u660E\u786E\u8EAB\u4EFD</dt><dd>${escapeHtml(person.identity || "\u6682\u672A\u8BB0\u5F55")}</dd></div></dl>
-                <p>\u5B9E\u9645\u51FA\u573A ${person.scene_count || 0} \u697C \xB7 ${person.event_count} \u4E2A\u4E0D\u540C\u4E8B\u4EF6 \xB7 ${person.relationship_count} \u4E2A\u5173\u7CFB\u5BF9\u8C61</p></div></section>
-            <details class="t-atlas-management"><summary>\u4EBA\u7269\u5EFA\u6863\u4E0E\u5173\u6CE8</summary><p>${escapeHtml(person.admission_reason)}</p>
-                ${protagonist ? '<div class="t-memory-field"><span>\u4EBA\u7269\u7B49\u7EA7</span><span class="t-atlas-fixed-rank">\u4E3B\u89D2</span><small>\u7528\u6237\u4E0E\u5F53\u524D\u89D2\u8272\u56FA\u5B9A\u4F5C\u4E3A\u4E3B\u89D2\uFF0C\u9ED8\u8BA4\u5EFA\u7ACB\u4EBA\u7269\u6863\u6848\u3002</small></div>' : `<label class="t-memory-field"><span>\u5173\u6CE8\u7B49\u7EA7</span><select class="t-input" data-atlas-action="rank" data-atlas-id="${escapeHtml(person.id)}"${busy3(view2) ? " disabled" : ""}>
+                <div class="t-atlas-identity-stats"><span class="t-atlas-stat-chip">\u5B9E\u9645\u51FA\u573A ${person.scene_count || 0} \u697C</span><span class="t-atlas-stat-chip">${person.event_count} \u4E2A\u4E8B\u4EF6</span><span class="t-atlas-stat-chip">${person.relationship_count} \u4F4D\u5173\u8054\u4EBA\u7269</span></div></div></section>
+            <details class="t-atlas-management"><summary><span>\u4EBA\u7269\u5EFA\u6863\u4E0E\u5173\u6CE8\u8BBE\u7F6E</span><span>\u5C55\u5F00 \u25BE</span></summary><div class="t-atlas-management-body"><p>${escapeHtml(person.admission_reason)}</p>
+                <div class="t-atlas-management-row">${protagonist ? '<div class="t-memory-field"><span>\u4EBA\u7269\u7B49\u7EA7</span><span class="t-atlas-fixed-rank">\u4E3B\u89D2</span></div>' : `<label class="t-memory-field"><span>\u5173\u6CE8\u7B49\u7EA7</span><select class="t-input" data-atlas-action="rank" data-atlas-id="${escapeHtml(person.id)}"${busy3(view2) ? " disabled" : ""}>
                         ${rankOptions.map(([value, label3]) => `<option value="${value}"${value === (person.manual_rank ? person.rank : "auto") ? " selected" : ""}>${label3}</option>`).join("")}</select></label>`}
-                ${button4("root", "\u8BBE\u4E3A\u56FE\u8C31\u4E2D\u5FC3", person.id, busy3(view2) || !person.admitted || person.id === view2.root_id)}
-                <p class="t-memory-hint">${protagonist ? "\u56FE\u8C31\u4E2D\u5FC3\u53EA\u6539\u53D8\u5173\u7CFB\u6811\u7684\u6D4F\u89C8\u8D77\u70B9\uFF0C\u4E0D\u6539\u53D8\u4E3B\u89D2\u8EAB\u4EFD\u3002" : "\u4E3B\u8981\u4EBA\u7269\u662F\u620F\u4EFD\u8F83\u591A\u7684\u914D\u89D2\uFF0C\u6B21\u8981\u4EBA\u7269\u662F\u620F\u4EFD\u8F83\u5C11\u7684\u914D\u89D2\u3002NPC \u4EC5\u4FDD\u7559\u8F7B\u91CF\u6765\u6E90\u8D44\u6599\uFF0C\u624B\u52A8\u5173\u6CE8\u4E0D\u5220\u9664\u4E8B\u4EF6\u3002"}</p></details>
+                ${button4("root", "\u8BBE\u4E3A\u56FE\u8C31\u4E2D\u5FC3", person.id, busy3(view2) || !person.admitted || person.id === view2.root_id)}</div>
+                <p class="t-memory-hint">${protagonist ? "\u56FE\u8C31\u4E2D\u5FC3\u53EA\u6539\u53D8\u5173\u7CFB\u6811\u7684\u6D4F\u89C8\u8D77\u70B9\uFF0C\u4E0D\u6539\u53D8\u4E3B\u89D2\u8EAB\u4EFD\u3002" : "\u4E3B\u8981\u4EBA\u7269\u662F\u620F\u4EFD\u8F83\u591A\u7684\u914D\u89D2\uFF0C\u6B21\u8981\u4EBA\u7269\u662F\u620F\u4EFD\u8F83\u5C11\u7684\u914D\u89D2\u3002NPC \u4EC5\u4FDD\u7559\u8F7B\u91CF\u6765\u6E90\u8D44\u6599\uFF0C\u624B\u52A8\u5173\u6CE8\u4E0D\u5220\u9664\u4E8B\u4EF6\u3002"}</p></div></details>
             ${(() => {
       const bibleEntry = findStoryBibleEntryByName(person.name, person.aliases);
       if (!bibleEntry) return "";
@@ -87254,15 +87305,20 @@ function mountStoryCharacterAtlasView(container, {
     })()}
             ${editorMarkup(view2, person)}
             <div class="t-atlas-relations-heading"><div><h3>\u4E0E\u5176\u4ED6\u4EBA\u7269\u7684\u5173\u7CFB</h3><p>\u53CC\u65B9\u6001\u5EA6\u5206\u522B\u8BB0\u5F55\uFF0C\u672A\u77E5\u7684\u4E00\u65B9\u4FDD\u6301\u672A\u77E5\u3002</p></div>
-                ${button4("add-relation", "\u8865\u5145\u5173\u7CFB", person.id, busy3(view2) || view2.people.length < 2)}</div>
+                ${button4("add-relation", `${icon2("plus")}\u8865\u5145\u5173\u7CFB`, person.id, busy3(view2) || view2.people.length < 2, "gold")}</div>
             ${pairs.length ? pairs.map((pair) => relationMarkup(view2, person, pair)).join("") : '<p class="t-atlas-empty-inline">\u5C1A\u65E0\u6709\u6765\u6E90\u7684\u5173\u7CFB\u8BB0\u5F55\u3002\u540E\u7EED\u56DE\u590D\u4E2D\u660E\u786E\u7684\u5173\u7CFB\u4E0E\u6001\u5EA6\u4F1A\u5728\u8FD9\u91CC\u79EF\u7D2F\u3002</p>'}`;
   }
   function indexMarkup(view2) {
     const query = state.search.trim().toLowerCase();
+    const counts = {
+      admitted: view2.people.filter((person) => person.admitted).length,
+      candidate: view2.people.filter((person) => !person.admitted && person.rank !== "excluded").length,
+      excluded: view2.people.filter((person) => person.rank === "excluded").length
+    };
     const people = view2.people.filter((person) => state.indexFilter === "admitted" ? person.admitted : state.indexFilter === "excluded" ? person.rank === "excluded" : !person.admitted && person.rank !== "excluded").filter((person) => !query || [person.name, ...person.aliases, person.identity].join(" ").toLowerCase().includes(query)).sort((a, b) => rankWeight(b) - rankWeight(a) || (b.scene_count || 0) - (a.scene_count || 0) || a.name.localeCompare(b.name));
-    return `<div class="t-atlas-heading"><div><h2 tabindex="-1">\u4EBA\u7269\u76EE\u5F55</h2><p>\u4E3B\u89D2\u9ED8\u8BA4\u5EFA\u6863\uFF0C\u914D\u89D2\u6309\u5B9E\u9645\u620F\u4EFD\u548C\u6301\u7EED\u4F5C\u7528\u5165\u9986\u3002</p></div>${button4("back-index", `${icon2("back")}\u8FD4\u56DE`)}</div>
-            <label class="t-memory-field t-atlas-search"><span>\u67E5\u627E\u4EBA\u7269</span><input class="t-input" type="search" data-atlas-field="search" value="${escapeHtml(state.search)}" placeholder="\u59D3\u540D\u3001\u522B\u79F0\u6216\u660E\u786E\u8EAB\u4EFD"></label>
-            <div class="t-atlas-index-filters">${[["admitted", "\u5DF2\u5165\u9986"], ["candidate", "NPC / \u5F85\u89C2\u5BDF"], ["excluded", "\u5DF2\u79FB\u51FA"]].map(([value, label3]) => `<button type="button" class="t-memory-action" data-atlas-action="index-filter" data-atlas-filter="${value}" aria-pressed="${value === state.indexFilter}">${label3}</button>`).join("")}</div>
+    return `<div class="t-atlas-heading"><div><div class="t-atlas-eyebrow">CHARACTER DIRECTORY</div><h2 tabindex="-1">\u4EBA\u7269\u76EE\u5F55</h2><p>\u4E3B\u89D2\u9ED8\u8BA4\u5EFA\u6863\uFF0C\u914D\u89D2\u6309\u5B9E\u9645\u620F\u4EFD\u548C\u6301\u7EED\u4F5C\u7528\u5165\u9986\u3002</p></div>${button4("back-index", `${icon2("back")}\u8FD4\u56DE\u5173\u7CFB\u6811`)}</div>
+            <div class="t-atlas-dir-controls"><label class="t-memory-field t-atlas-search"><input class="t-input" type="search" data-atlas-field="search" value="${escapeHtml(state.search)}" placeholder="\u641C\u7D22\u59D3\u540D\u3001\u522B\u79F0\u6216\u660E\u786E\u8EAB\u4EFD\u2026" aria-label="\u67E5\u627E\u4EBA\u7269"></label>
+            <div class="t-atlas-index-filters">${[["admitted", "\u5DF2\u5165\u9986"], ["candidate", "NPC / \u5F85\u89C2\u5BDF"], ["excluded", "\u5DF2\u79FB\u51FA"]].map(([value, label3]) => `<button type="button" class="t-atlas-chip" data-atlas-action="index-filter" data-atlas-filter="${value}" aria-pressed="${value === state.indexFilter}">${label3} \xB7 ${counts[value]}</button>`).join("")}</div></div>
             <div class="t-atlas-index-grid">${people.map((person) => personCard(view2, person, [person.id], false, false)).join("")}</div>
             ${people.length ? "" : '<p class="t-atlas-empty-inline">\u8FD9\u4E00\u7EC4\u6682\u6CA1\u6709\u5339\u914D\u4EBA\u7269\u3002</p>'}
             <p class="t-memory-hint">\u4E3B\u8981\u4EBA\u7269\u662F\u620F\u4EFD\u8F83\u591A\u7684\u914D\u89D2\uFF0C\u6B21\u8981\u4EBA\u7269\u662F\u620F\u4EFD\u8F83\u5C11\u7684\u914D\u89D2\u3002\u4E34\u65F6\u51FA\u573A\u4E00\u4E24\u6B21\u7684 NPC \u53EA\u4FDD\u7559\u6765\u6E90\u8D44\u6599\uFF0C\u4E0D\u81EA\u52A8\u5EFA\u6863\uFF1B\u4E8B\u4EF6\u6309\u697C\u8BB0\u5F55\uFF1B\u4E00\u697C\u6709\u591A\u4E2A\u4E8B\u4EF6\u4ECD\u53EA\u7B97\u4E00\u6B21\u51FA\u573A\u3002</p>`;
@@ -87283,7 +87339,7 @@ function mountStoryCharacterAtlasView(container, {
     const content = !view2.available ? `<div class="t-atlas-empty"><h2 tabindex="-1">\u4EBA\u7269\u56FE\u9274</h2><p>${escapeHtml(view2.reason || "\u8BF7\u5148\u6253\u5F00\u4E00\u6BB5\u89D2\u8272\u804A\u5929\u3002")}</p></div>` : state.view === "person" ? dossierMarkup(view2) : state.view === "index" ? indexMarkup(view2) : treeMarkup(view2);
     const html = `<div class="t-atlas-view">${localError ? `<p class="t-atlas-warning" role="alert">${escapeHtml(localError)}</p>` : ""}
             ${view2.available && view2.reason ? `<p class="t-memory-hint">${escapeHtml(view2.reason)}</p>` : ""}${content}
-            ${view2.available && view2.partial ? '<p class="t-memory-hint">\u90E8\u5206\u697C\u5C42\u5C1A\u672A\u5B8C\u6210\u4E8B\u4EF6\u4E0E\u5173\u7CFB\u5206\u6790\uFF0C\u53EF\u5728\u4E8B\u4EF6\u6863\u6848\u4E2D\u8865\u9F50\u5386\u53F2\u3002</p>' : ""}</div>`;
+            ${view2.available && view2.partial ? '<p class="t-memory-hint">\u90E8\u5206\u697C\u5C42\u5C1A\u672A\u5B8C\u6210\u4E8B\u4EF6\u4E0E\u5173\u7CFB\u5206\u6790\uFF0C\u53EF\u5728\u56DE\u58F0\u65F6\u75D5\u4E2D\u8865\u9F50\u5386\u53F2\u3002</p>' : ""}</div>`;
     if (html === lastHtml) return;
     const scroll = scrollContainer.scrollTop, focused = document.activeElement;
     const field3 = container.contains(focused) ? focused.dataset?.atlasField : null;
@@ -87534,7 +87590,7 @@ function mountStoryCharacterAtlasView(container, {
     }
   };
 }
-var sameIdentity3, icons, icon2, button4, portrait, isProtagonist, rankLabel, rankWeight;
+var sameIdentity3, icons, icon2, btnClass, button4, portrait, isProtagonist, rankLabel, rankWeight;
 var init_storyCharacterAtlasView = __esm({
   "src/ui/storyCharacterAtlasView.js"() {
     init_storyTimetrace();
@@ -87548,10 +87604,13 @@ var init_storyCharacterAtlasView = __esm({
       back: '<path d="m14 6-6 6 6 6M8 12h13"/>',
       next: '<path d="m9 5 7 7-7 7"/>',
       people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5v1"/>',
-      event: '<path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7m-7 4h5"/>'
+      event: '<path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7m-7 4h5"/>',
+      edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>'
     };
-    icon2 = (key) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${icons[key] || icons.next}</svg>`;
-    button4 = (action, label3, id4 = "", disabled = false) => `<button type="button" class="t-memory-action" data-atlas-action="${action}"${id4 ? ` data-atlas-id="${escapeHtml(id4)}"` : ""}${disabled ? " disabled" : ""}>${label3}</button>`;
+    icon2 = (key) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${icons[key] || icons.next}</svg>`;
+    btnClass = (variant) => variant === "gold" ? "t-atlas-btn t-atlas-btn-gold" : variant === "ghost" ? "t-atlas-btn t-atlas-btn-ghost" : variant === "danger" ? "t-atlas-btn t-atlas-btn-ghost is-danger" : "t-atlas-btn t-atlas-btn-subtle";
+    button4 = (action, label3, id4 = "", disabled = false, variant = "subtle") => `<button type="button" class="${btnClass(variant)}" data-atlas-action="${action}"${id4 ? ` data-atlas-id="${escapeHtml(id4)}"` : ""}${disabled ? " disabled" : ""}>${label3}</button>`;
     portrait = (person) => person.avatar_url ? `<img src="${escapeHtml(person.avatar_url)}" alt="" loading="lazy">` : `<span class="t-atlas-placeholder" aria-hidden="true"><span>${escapeHtml([...person.name][0] || "\xB7")}</span></span>`;
     isProtagonist = (person) => person?.is_protagonist === true || person?.rank === "protagonist";
     rankLabel = (person) => isProtagonist(person) ? "\u4E3B\u89D2" : STORY_ATLAS_RANK_LABELS[person.rank] || "NPC";
