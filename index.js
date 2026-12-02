@@ -85870,6 +85870,170 @@ function exportBibleToWorldbook(rawBible, name = "\u6D3B\u6001\u8BBE\u5B9A\u7EF4
   });
   return { name, entries };
 }
+function projectStoryBibleAtlas(rawBible, { userName = "", charName = "", userAvatar = "", charAvatar = "" } = {}) {
+  const bible = normalizeStoryBible(rawBible);
+  const charEntries = bible.entries.filter((e) => e.kind === "character" && e.state !== "archived");
+  const people = [];
+  const byId2 = /* @__PURE__ */ new Map();
+  const byName = /* @__PURE__ */ new Map();
+  const protagonistIds = [];
+  const registerPerson = (person) => {
+    people.push(person);
+    byId2.set(person.id, person);
+    byName.set(person.name.toLocaleLowerCase(), person);
+    for (const a of person.aliases || []) byName.set(a.toLocaleLowerCase(), person);
+  };
+  const matchEntry = (targetName) => {
+    const key = String(targetName || "").trim().toLocaleLowerCase();
+    if (!key) return null;
+    return charEntries.find((e) => e.name.toLocaleLowerCase() === key || e.aliases.some((a) => a.toLocaleLowerCase() === key)) || null;
+  };
+  const usedEntryIds = /* @__PURE__ */ new Set();
+  const addSeed = (role, name, avatar2) => {
+    const clean = String(name || "").trim();
+    if (!clean) return null;
+    const matched = matchEntry(clean);
+    const id4 = matched ? matched.id : `bible_seed_${role}`;
+    if (matched) usedEntryIds.add(matched.id);
+    const statusPrefix = matched?.state === "ended" ? "[\u5DF2\u7ED3\u675F] " : "";
+    const person = {
+      id: id4,
+      name: clean,
+      aliases: matched?.aliases || [],
+      category: "person",
+      role,
+      avatar_url: avatar2 || "",
+      identity: matched ? `${statusPrefix}${matched.statusLine || matched.body.slice(0, 60)}` : role === "user" ? "\u7528\u6237\u626E\u6F14\u4EBA\u7269" : "\u5F53\u524D\u89D2\u8272",
+      is_protagonist: true,
+      admitted: true,
+      rank: "protagonist",
+      event_ids: [],
+      event_count: matched?.revisions?.length || 0,
+      scene_count: matched?.revisions?.length || 1,
+      active_scene_count: matched?.revisions?.length || 1,
+      relationship_count: 0,
+      latest_floor: matched?.updatedFloor ?? 0,
+      admission_reason: matched?.body || (role === "user" ? "\u7528\u6237\u626E\u6F14\u4EBA\u7269 \xB7 \u4E3B\u89D2" : "\u5F53\u524D\u89D2\u8272 \xB7 \u4E3B\u89D2"),
+      bible_state: matched?.state || "active"
+    };
+    registerPerson(person);
+    protagonistIds.push(id4);
+    return person;
+  };
+  const userSeed = addSeed("user", userName, userAvatar);
+  const charSeed = addSeed("character", charName, charAvatar);
+  for (const e of charEntries) {
+    if (usedEntryIds.has(e.id)) continue;
+    const statusPrefix = e.state === "ended" ? "[\u5DF2\u7ED3\u675F] " : "";
+    const rank2 = e.relations.length > 0 || e.links.length > 0 || e.revisions.length >= 2 ? "main" : "secondary";
+    registerPerson({
+      id: e.id,
+      name: e.name,
+      aliases: e.aliases,
+      category: "person",
+      role: "other",
+      avatar_url: "",
+      identity: `${statusPrefix}${e.statusLine || e.body.slice(0, 60) || "\u6D3B\u6001\u7EF4\u57FA\u4EBA\u7269"}`,
+      is_protagonist: false,
+      admitted: true,
+      rank: rank2,
+      event_ids: [],
+      event_count: e.revisions.length,
+      scene_count: Math.max(1, e.revisions.length),
+      active_scene_count: Math.max(1, e.revisions.length),
+      relationship_count: 0,
+      latest_floor: e.updatedFloor,
+      admission_reason: `\u6D3B\u6001\u8BBE\u5B9A\u7EF4\u57FA \xB7 ${BIBLE_STATE_LABELS[e.state]}${e.body ? "\uFF1A" + e.body : ""}`,
+      bible_state: e.state
+    });
+  }
+  const pairsMap = /* @__PURE__ */ new Map();
+  const addPairRelation = (aId, bId, label3, state, note2, floor2) => {
+    if (!aId || !bId || aId === bId || !byId2.has(aId) || !byId2.has(bId)) return;
+    const sorted = [aId, bId].sort();
+    const key = JSON.stringify(sorted);
+    if (!pairsMap.has(key)) {
+      pairsMap.set(key, { id: key, a: sorted[0], b: sorted[1], objective: [], attitudes: {}, history: [], accepted: true, label: "" });
+    }
+    const pair = pairsMap.get(key);
+    const relObj = {
+      id: `bible_rel_${aId}_${bId}_${label3}_${pair.history.length}`,
+      kind: "objective",
+      subject_ref: aId,
+      object_ref: bId,
+      relation: "other",
+      custom_label: label3,
+      content: `${state === "ended" ? "[\u5DF2\u7ED3\u675F] " : ""}${label3}${note2 ? "\uFF1A" + note2 : ""}`,
+      reason: note2 || "",
+      status: state === "ended" ? "ended" : "active",
+      floor: Number.isInteger(floor2) ? floor2 : 0,
+      accepted: true,
+      withdrawn: false,
+      update_pending: false,
+      manual: false
+    };
+    pair.history.push(relObj);
+    if (state !== "ended") pair.objective.push(relObj);
+  };
+  const primaryRootId = charSeed?.id || userSeed?.id || null;
+  for (const e of charEntries) {
+    const self = byId2.get(e.id);
+    if (!self) continue;
+    for (const r of e.relations || []) {
+      const target = r.targetId && byId2.get(r.targetId) || byName.get(String(r.targetName || "").toLocaleLowerCase());
+      if (target) addPairRelation(self.id, target.id, r.label || "\u5173\u7CFB", r.state, r.note, r.floor ?? e.updatedFloor);
+    }
+  }
+  for (const e of charEntries) {
+    const self = byId2.get(e.id);
+    if (!self) continue;
+    for (const linkId of e.links || []) {
+      const linked = byId2.get(linkId);
+      if (linked && linked.id !== self.id) {
+        const key = JSON.stringify([self.id, linked.id].sort());
+        if (!pairsMap.has(key)) {
+          addPairRelation(self.id, linked.id, "\u5173\u8054", e.state === "ended" || linked.bible_state === "ended" ? "ended" : "active", e.statusLine, e.updatedFloor);
+        }
+      }
+    }
+    if (!self.is_protagonist && primaryRootId) {
+      const hasAny = [...pairsMap.values()].some((p) => p.a === self.id || p.b === self.id);
+      if (!hasAny) {
+        addPairRelation(primaryRootId, self.id, e.state === "ended" ? "\u5DF2\u79BB\u573A/\u5DF2\u7ED3\u675F" : "\u5267\u60C5\u5173\u8054", e.state === "ended" ? "ended" : "active", e.statusLine, e.updatedFloor);
+      }
+    }
+  }
+  for (const pair of pairsMap.values()) {
+    pair.history.sort((a, b) => (b.floor || 0) - (a.floor || 0));
+    pair.latest = pair.history[0] || null;
+    const activeLabels = [...new Set(pair.objective.map((r) => r.custom_label).filter(Boolean))];
+    const endedLabels = [...new Set(pair.history.filter((r) => r.status === "ended").map((r) => `\u5DF2\u7ED3\u675F\xB7${r.custom_label}`))];
+    pair.label = activeLabels.join("\u3001") || endedLabels.join("\u3001") || "\u5173\u8054";
+    for (const id4 of [pair.a, pair.b]) {
+      const p = byId2.get(id4);
+      if (p) p.relationship_count++;
+    }
+  }
+  const rootId = charSeed?.id || userSeed?.id || people[0]?.id || null;
+  return {
+    available: true,
+    enabled: true,
+    busy: false,
+    source: "storyBible",
+    people,
+    admitted: people,
+    candidates: [],
+    pairs: [...pairsMap.values()],
+    protagonist_ids: protagonistIds,
+    root_id: rootId,
+    min_events: 1,
+    min_scenes: 1,
+    main_scenes: 2,
+    events: [],
+    issues: [],
+    warnings: []
+  };
+}
 var STORY_BIBLE_KEY, STORY_BIBLE_VERSION, BIBLE_KINDS, BIBLE_KIND_LABELS, BIBLE_STATES, BIBLE_STATE_LABELS, BIBLE_DEFAULTS, isObj, cleanText, cleanList;
 var init_storyBibleData = __esm({
   "src/core/storyBibleData.js"() {
@@ -86101,8 +86265,48 @@ function getStoryBibleView() {
     status: lastStatus,
     totalFloors,
     pendingFloors,
-    injection
+    injection,
+    progress: currentProgress ? { ...currentProgress } : null
   };
+}
+function cancelStoryBibleReview() {
+  if (!busy2) return;
+  stopRequested = true;
+  try {
+    activeAbort?.abort();
+  } catch {
+  }
+  if (currentProgress) {
+    currentProgress = { ...currentProgress, state: "paused", phase: "paused", message: "\u5DF2\u8BF7\u6C42\u505C\u6B62\u5BA1\u7A3F\uFF0C\u6B64\u524D\u5DF2\u4FDD\u5B58\u7684\u6279\u6B21\u5747\u5DF2\u4FDD\u7559\u3002" };
+  }
+  notify8();
+}
+function resolveAvatars(ctx2) {
+  let charAvatar = "";
+  let userAvatar = "";
+  try {
+    const ch = ctx2?.characters?.[ctx2?.characterId];
+    if (ch?.avatar) charAvatar = `/characters/${encodeURIComponent(ch.avatar)}`;
+    const userImg = typeof document !== "undefined" ? document.querySelector('.mes[is_user="true"] .avatar img')?.getAttribute("src") : "";
+    if (userImg) userAvatar = userImg;
+  } catch {
+  }
+  return { userAvatar, charAvatar };
+}
+function getStoryBibleCharacterAtlasView() {
+  const ctx2 = getContextSafe();
+  const bible = readBible(ctx2);
+  const hasChars = bible.entries.some((e) => e.kind === "character" && e.state !== "archived");
+  if (!ctx2 || !hasChars) return null;
+  const { userAvatar, charAvatar } = resolveAvatars(ctx2);
+  const view2 = projectStoryBibleAtlas(bible, {
+    userName: ctx2.name1 || "\u4F60",
+    charName: ctx2.name2 || "",
+    userAvatar,
+    charAvatar
+  });
+  view2.busy = busy2;
+  return view2;
 }
 function resolveBibleConnection() {
   const data = getExtData();
@@ -86119,59 +86323,168 @@ async function runStoryBibleReview({ manual = true, maxFloorsPerBatch = 6 } = {}
   const ctx2 = getContextSafe();
   if (!ctx2) throw new Error("\u8BF7\u5148\u6253\u5F00\u4E00\u4E2A\u804A\u5929\u3002");
   if (busy2) return null;
-  const bible = readBible(ctx2);
-  const startFloor = Math.max(0, bible.lastReviewedFloor + 1);
-  const endFloor = Math.min(ctx2.chat.length - 1, startFloor + Math.max(1, maxFloorsPerBatch) - 1);
-  if (startFloor > endFloor) {
+  const batchSize = Math.max(1, Math.min(12, Number(maxFloorsPerBatch) || 6));
+  let bible = readBible(ctx2);
+  const firstStart = Math.max(0, bible.lastReviewedFloor + 1);
+  const lastFloor = ctx2.chat.length - 1;
+  if (firstStart > lastFloor) {
     lastStatus = "\u6240\u6709\u697C\u5C42\u5747\u5DF2\u5BA1\u7A3F\u5B8C\u6210";
     notify8();
     return { skipped: true, applied: [] };
   }
-  const lines = [];
-  for (let i = startFloor; i <= endFloor; i++) {
-    const msg = ctx2.chat[i];
-    const body = extractFloorText(msg);
-    if (!body) continue;
-    const speaker = msg.is_user ? msg.name || ctx2.name1 || "\u7528\u6237" : msg.name || ctx2.name2 || "\u89D2\u8272";
-    lines.push(`[\u7B2C ${i} \u697C \xB7 ${speaker}]
-${body}`);
-  }
-  if (!lines.length) {
-    const next = cloneStoryBible(bible);
-    next.lastReviewedFloor = endFloor;
-    await writeBible(ctx2, next);
-    return { skipped: true, applied: [] };
-  }
+  const totalPendingFloors = lastFloor - firstStart + 1;
+  const totalBatches = manual ? Math.ceil(totalPendingFloors / batchSize) : 1;
+  let completedFloors = 0;
+  let completedBatches = 0;
+  let totalApplied = [];
   busy2 = true;
+  stopRequested = false;
   lastError = "";
-  lastStatus = `\u6B63\u5728\u5BA1\u7A3F\u7B2C ${startFloor}\uFF5E${endFloor} \u697C\u2026`;
+  currentProgress = {
+    kind: "bible",
+    state: "running",
+    phase: "preparing",
+    completedFloors: 0,
+    totalFloors: manual ? totalPendingFloors : Math.min(batchSize, totalPendingFloors),
+    completedBatches: 0,
+    totalBatches,
+    currentBatch: 1,
+    currentStart: firstStart,
+    currentEnd: Math.min(lastFloor, firstStart + batchSize - 1),
+    percent: 0,
+    message: ""
+  };
   notify8();
   try {
     const { conn, stream } = resolveBibleConnection();
-    const messages2 = buildBibleEditorMessages(bible, lines.join("\n\n"), startFloor, endFloor);
     const cfg = getStoryBibleConfig();
-    const reqOpts = {
-      stream,
-      temperature: 0.2,
-      respectRequestLimits: true,
-      ...cfg.max_output_tokens === 0 ? { omitMaxTokens: true } : { maxTokens: cfg.max_output_tokens }
-    };
-    const response = await sendChatRequestWithConnection(conn, messages2, reqOpts);
-    const rawText = typeof response === "string" ? response : response?.content || response?.text || "";
-    const diff = parseBibleDiffJson(rawText);
-    const fingerprint3 = `${startFloor}-${endFloor}-${lines.join("").length}`;
-    const { bible: nextBible, applied } = applyBibleDiff(bible, diff, { startFloor, endFloor, fingerprint: fingerprint3 });
-    await writeBible(ctx2, nextBible);
-    lastStatus = applied.length ? `\u5DF2\u5BA1\u7A3F\u7B2C ${startFloor}\uFF5E${endFloor} \u697C\uFF0C\u66F4\u65B0 ${applied.length} \u9879\u8BBE\u5B9A` : `\u5DF2\u5BA1\u7A3F\u7B2C ${startFloor}\uFF5E${endFloor} \u697C\uFF0C\u65E0\u65B0\u589E\u8BBE\u5B9A\u53D8\u66F4`;
-    return { skipped: false, applied, startFloor, endFloor, summary: diff.summary };
+    let cursor = firstStart;
+    let batchNo = 0;
+    while (cursor <= lastFloor) {
+      if (stopRequested) break;
+      if (!manual && batchNo >= 1) break;
+      if (getContextSafe()?.chat !== ctx2.chat) {
+        throw new Error("\u804A\u5929\u5DF2\u5207\u6362\uFF0C\u672C\u8F6E\u5BA1\u7A3F\u5DF2\u4E2D\u6B62\uFF08\u6B64\u524D\u5DF2\u5B8C\u6210\u7684\u6279\u6B21\u5DF2\u4FDD\u5B58\uFF09\u3002");
+      }
+      batchNo += 1;
+      const startFloor = cursor;
+      const endFloor = Math.min(lastFloor, startFloor + batchSize - 1);
+      const batchFloorCount = endFloor - startFloor + 1;
+      const lines = [];
+      for (let i = startFloor; i <= endFloor; i++) {
+        const msg = ctx2.chat[i];
+        const body = extractFloorText(msg);
+        if (!body) continue;
+        const speaker = msg.is_user ? msg.name || ctx2.name1 || "\u7528\u6237" : msg.name || ctx2.name2 || "\u89D2\u8272";
+        lines.push(`[\u7B2C ${i} \u697C \xB7 ${speaker}]
+${body}`);
+      }
+      if (!lines.length) {
+        const next = cloneStoryBible(bible);
+        next.lastReviewedFloor = endFloor;
+        await writeBible(ctx2, next);
+        bible = next;
+        completedFloors += batchFloorCount;
+        completedBatches += 1;
+        cursor = endFloor + 1;
+        continue;
+      }
+      currentProgress = {
+        ...currentProgress,
+        state: "running",
+        phase: "request",
+        currentBatch: batchNo,
+        currentStart: startFloor,
+        currentEnd: endFloor,
+        completedFloors,
+        completedBatches,
+        percent: Math.min(99, Math.round(completedFloors / Math.max(1, currentProgress.totalFloors) * 100))
+      };
+      lastStatus = `\u6B63\u5728\u5BA1\u7A3F\u7B2C ${batchNo}/${totalBatches} \u6279\uFF08\u7B2C ${startFloor}\uFF5E${endFloor} \u697C\uFF09\u2026`;
+      notify8();
+      activeAbort = new AbortController();
+      const messages2 = buildBibleEditorMessages(bible, lines.join("\n\n"), startFloor, endFloor);
+      const reqOpts = {
+        stream,
+        temperature: 0.2,
+        respectRequestLimits: true,
+        signal: activeAbort.signal,
+        ...cfg.max_output_tokens === 0 ? { omitMaxTokens: true } : { maxTokens: cfg.max_output_tokens }
+      };
+      const response = await sendChatRequestWithConnection(conn, messages2, reqOpts);
+      if (stopRequested) break;
+      const rawText = typeof response === "string" ? response : response?.content || response?.text || "";
+      const diff = parseBibleDiffJson(rawText);
+      const fingerprint3 = `${startFloor}-${endFloor}-${lines.join("").length}`;
+      currentProgress = { ...currentProgress, phase: "saving" };
+      notify8();
+      const { bible: nextBible, applied } = applyBibleDiff(bible, diff, { startFloor, endFloor, fingerprint: fingerprint3 });
+      await writeBible(ctx2, nextBible);
+      bible = nextBible;
+      totalApplied.push(...applied);
+      completedFloors += batchFloorCount;
+      completedBatches += 1;
+      cursor = endFloor + 1;
+      if (cursor <= lastFloor && manual && !stopRequested) {
+        currentProgress = {
+          ...currentProgress,
+          phase: "queued",
+          completedFloors,
+          completedBatches,
+          percent: Math.min(99, Math.round(completedFloors / Math.max(1, currentProgress.totalFloors) * 100))
+        };
+        notify8();
+      }
+    }
+    if (stopRequested) {
+      currentProgress = {
+        ...currentProgress,
+        state: "paused",
+        phase: "paused",
+        completedFloors,
+        completedBatches,
+        message: `\u5DF2\u624B\u52A8\u505C\u6B62\uFF1A\u5DF2\u4FDD\u5B58 ${completedBatches} \u6279\uFF08${completedFloors} \u697C\uFF09\uFF0C\u66F4\u65B0 ${totalApplied.length} \u9879\u8BBE\u5B9A\u3002`
+      };
+      lastStatus = currentProgress.message;
+    } else {
+      currentProgress = {
+        ...currentProgress,
+        state: "done",
+        phase: "done",
+        completedFloors,
+        completedBatches,
+        percent: 100,
+        message: totalApplied.length ? `\u672C\u8F6E\u5171\u5BA1\u7A3F ${completedBatches} \u6279\uFF08${completedFloors} \u697C\uFF09\uFF0C\u66F4\u65B0 ${totalApplied.length} \u9879\u8BBE\u5B9A\u3002` : `\u672C\u8F6E\u5171\u5BA1\u7A3F ${completedBatches} \u6279\uFF08${completedFloors} \u697C\uFF09\uFF0C\u65E0\u65B0\u589E\u8BBE\u5B9A\u53D8\u66F4\u3002`
+      };
+      lastStatus = currentProgress.message;
+    }
+    return { skipped: false, applied: totalApplied, completedBatches, completedFloors };
   } catch (err) {
+    if (stopRequested || err?.name === "AbortError") {
+      currentProgress = {
+        ...currentProgress || { kind: "bible", completedFloors, totalFloors: totalPendingFloors, completedBatches, totalBatches },
+        state: "paused",
+        phase: "paused",
+        message: `\u5DF2\u505C\u6B62\u5BA1\u7A3F\uFF1A\u6B64\u524D\u5DF2\u4FDD\u5B58 ${completedBatches} \u6279\uFF08${completedFloors} \u697C\uFF09\u3002`
+      };
+      lastStatus = currentProgress.message;
+      return { skipped: false, applied: totalApplied, stopped: true };
+    }
     lastError = err?.message || String(err);
     lastStatus = "";
+    currentProgress = {
+      ...currentProgress || { kind: "bible", completedFloors, totalFloors: totalPendingFloors, completedBatches, totalBatches },
+      state: "error",
+      phase: "error",
+      message: `${lastError}\uFF08\u6B64\u524D\u5DF2\u4FDD\u5B58 ${completedBatches} \u6279\uFF09`
+    };
     if (manual) throw err;
     console.warn("[StoryBible] background review failed:", err);
     return null;
   } finally {
     busy2 = false;
+    activeAbort = null;
+    stopRequested = false;
     notify8();
   }
 }
@@ -86266,6 +86579,7 @@ function initStoryBible() {
   eventSource13.on(event_types12.CHAT_CHANGED, () => {
     lastError = "";
     lastStatus = "";
+    currentProgress = null;
     refresh();
   });
   eventSource13.on(event_types12.GENERATION_STARTED, () => {
@@ -86289,7 +86603,7 @@ function initStoryBible() {
   });
   refreshStoryBibleInjection();
 }
-var BIBLE_INDEX_PROMPT_KEY, BIBLE_CARDS_PROMPT_KEY, listeners7, initialized9, busy2, lastError, lastStatus;
+var BIBLE_INDEX_PROMPT_KEY, BIBLE_CARDS_PROMPT_KEY, listeners7, initialized9, busy2, lastError, lastStatus, currentProgress, activeAbort, stopRequested;
 var init_storyBible = __esm({
   "src/core/storyBible.js"() {
     init_storage();
@@ -86305,6 +86619,9 @@ var init_storyBible = __esm({
     busy2 = false;
     lastError = "";
     lastStatus = "";
+    currentProgress = null;
+    activeAbort = null;
+    stopRequested = false;
   }
 });
 
@@ -86428,8 +86745,9 @@ function renderStoryBiblePanel(view2, ui = {}) {
             </div>
             <div class="t-bible-toolbar">
                 <button type="button" class="t-btn t-btn-primary" data-bible-action="review" ${view2?.busy ? "disabled" : ""}>
-                    ${view2?.busy ? "\u5BA1\u7A3F\u4E2D\u2026" : `\u7ACB\u5373\u5BA1\u7A3F${view2?.pendingFloors > 0 ? ` (${view2.pendingFloors}\u697C)` : ""}`}
+                    ${view2?.busy ? "\u5206\u6279\u5BA1\u7A3F\u4E2D\u2026" : `\u7ACB\u5373\u5BA1\u7A3F${view2?.pendingFloors > 0 ? ` (${view2.pendingFloors}\u697C)` : ""}`}
                 </button>
+                ${view2?.busy ? '<button type="button" class="t-btn" data-bible-action="stop-review">\u505C\u6B62\u5BA1\u7A3F</button>' : ""}
                 <button type="button" class="t-btn" data-bible-action="new-entry">\u65B0\u5EFA\u6761\u76EE</button>
                 <button type="button" class="t-btn" data-bible-action="import-wb">\u5BFC\u5165\u4E16\u754C\u4E66</button>
                 <button type="button" class="t-btn" data-bible-action="export-wb" ${entries.length ? "" : "disabled"}>\u5BFC\u51FA\u4E16\u754C\u4E66</button>
@@ -86691,7 +87009,7 @@ function mountStoryCharacterAtlasView(container, {
       deferred = true;
       return;
     }
-    const view2 = getStoryCharacterAtlasView();
+    const view2 = getStoryBibleCharacterAtlasView() || getStoryCharacterAtlasView();
     if (view2.available && (!state.focus || !view2.admitted.some((person) => person.id === state.focus))) {
       state.focus = view2.root_id;
       state.trail = view2.root_id ? [view2.root_id] : [];
@@ -86805,7 +87123,7 @@ function mountStoryCharacterAtlasView(container, {
       });
       return;
     }
-    const view2 = getStoryCharacterAtlasView();
+    const view2 = getStoryBibleCharacterAtlasView() || getStoryCharacterAtlasView();
     if (action === "event") {
       rememberPosition();
       onOpenEvent(id4);
@@ -86958,6 +87276,7 @@ var init_storyCharacterAtlasView = __esm({
     init_storyTimetrace();
     init_storyCharacterAtlasData();
     init_storyMemory();
+    init_storyBible();
     init_dom();
     init_helpers();
     sameIdentity3 = (a, b) => a === b || !!a && !!b && a.key === b.key && a.chat === b.chat && a.chatMetadata === b.chatMetadata;
@@ -87508,6 +87827,7 @@ function renderMemoryProgress(element3, progress2) {
   const timeRefresh = progress2.kind === "time-refresh";
   const merge = progress2.kind === "merge";
   const evolution = progress2.kind === "evolution";
+  const bible = progress2.kind === "bible";
   const done = progress2.state === "done";
   const error4 = progress2.state === "error";
   const paused2 = progress2.state === "paused";
@@ -87518,13 +87838,21 @@ function renderMemoryProgress(element3, progress2) {
   element3.dataset.phase = progress2.phase;
   element3.classList.toggle("is-active", progress2.state === "running" && ["preparing", "request", "saving", "merging"].includes(progress2.phase));
   element3.style.setProperty("--t-memory-progress-ratio", `${percent ?? 0}%`);
-  element3.querySelector("[data-progress-title]").textContent = evolution ? "\u89D2\u8272\u6F14\u53D8\u5206\u6790" : time ? "\u56DE\u58F0\u65F6\u75D5\u6574\u7406" : timeRefresh ? "\u6458\u8981\u65F6\u95F4\u66F4\u65B0" : stages ? "\u5267\u60C5\u9636\u6BB5\u91CD\u6574" : merge ? "\u5C0F\u603B\u7ED3\u5F52\u5E76" : "\u672C\u8F6E\u8BB0\u5FC6\u6574\u7406";
+  element3.querySelector("[data-progress-title]").textContent = bible ? "\u6D3B\u6001\u7EF4\u57FA\u5BA1\u7A3F" : evolution ? "\u89D2\u8272\u6F14\u53D8\u5206\u6790" : time ? "\u56DE\u58F0\u65F6\u75D5\u6574\u7406" : timeRefresh ? "\u6458\u8981\u65F6\u95F4\u66F4\u65B0" : stages ? "\u5267\u60C5\u9636\u6BB5\u91CD\u6574" : merge ? "\u5C0F\u603B\u7ED3\u5F52\u5E76" : "\u672C\u8F6E\u8BB0\u5FC6\u6574\u7406";
   const phase = done ? progress2.analysisState === "normalized" ? "\u5DF2\u89C4\u8303\u5316\u4FDD\u5B58" : "\u5DF2\u4FDD\u5B58" : error4 ? evolution ? "\u7B49\u5F85\u65B0\u56DE\u590D\u6216\u91CD\u8BD5" : progress2.retryExhausted ? progress2.retryLimit ? "\u91CD\u8BD5\u5DF2\u7ED3\u675F" : "\u7B49\u5F85\u624B\u52A8\u91CD\u8BD5" : "\u7B49\u5F85\u91CD\u8BD5" : paused2 ? "\u5DF2\u6682\u505C" : evolution ? EVOLUTION_PHASES[progress2.phase] || "\u5206\u6790\u4E2D" : PHASES[progress2.phase] || "\u6574\u7406\u4E2D";
   element3.querySelector("[data-progress-phase]").textContent = !evolution && progress2.state === "running" && progress2.retryAttempt ? `${phase} \xB7 \u91CD\u8BD5 ${progress2.retryAttempt}/${progress2.retryLimit}` : phase;
-  element3.querySelector("[data-progress-count]").textContent = time ? `\u5DF2\u4FDD\u5B58 ${count5} / ${progress2.totalFloors || 0} \u9879\u5904\u7406` : merge ? `${progress2.mergeSegments || 0} \u6BB5\u5C0F\u603B\u7ED3` : evolution ? `\u5DF2\u4FDD\u5B58 ${count5 || 0} / ${progress2.totalFloors || 0} \u697C` : progress2.totalFloors ? `${stages && !done ? "\u5DF2\u5206\u6790 " : "\u5DF2\u4FDD\u5B58 "}${count5} / ${progress2.totalFloors} \u697C` : "\u9636\u6BB5\u8BB0\u5F55";
+  element3.querySelector("[data-progress-count]").textContent = time ? `\u5DF2\u4FDD\u5B58 ${count5} / ${progress2.totalFloors || 0} \u9879\u5904\u7406` : merge ? `${progress2.mergeSegments || 0} \u6BB5\u5C0F\u603B\u7ED3` : bible || evolution ? `\u5DF2\u4FDD\u5B58 ${count5 || 0} / ${progress2.totalFloors || 0} \u697C` : progress2.totalFloors ? `${stages && !done ? "\u5DF2\u5206\u6790 " : "\u5DF2\u4FDD\u5B58 "}${count5} / ${progress2.totalFloors} \u697C` : "\u9636\u6BB5\u8BB0\u5F55";
   element3.querySelector("[data-progress-percent]").textContent = percent == null ? "\xB7\xB7\xB7" : `${percent}%`;
   let description;
-  if (evolution) {
+  if (bible) {
+    if (done) description = progress2.message || "\u6D3B\u6001\u7EF4\u57FA\u5BA1\u7A3F\u5DF2\u5B8C\u6210\u5E76\u4FDD\u5B58\u3002";
+    else if (error4) description = progress2.message || "\u6D3B\u6001\u7EF4\u57FA\u5BA1\u7A3F\u6682\u672A\u5B8C\u6210\uFF0C\u5DF2\u4FDD\u5B58\u7684\u6279\u6B21\u4FDD\u7559\uFF0C\u53EF\u91CD\u8BD5\u3002";
+    else if (paused2) description = progress2.message || "\u6D3B\u6001\u7EF4\u57FA\u5BA1\u7A3F\u5DF2\u505C\u6B62\uFF0C\u6B64\u524D\u5DF2\u4FDD\u5B58\u7684\u6279\u6B21\u4FDD\u7559\u3002";
+    else if (progress2.phase === "saving") description = `\u672C\u6279\u5BA1\u7A3F\u5DF2\u5B8C\u6210\uFF0C\u6B63\u5728\u5199\u5165\u6D3B\u6001\u7EF4\u57FA\u2026${range3 ? ` \xB7 ${range3}` : ""}`;
+    else if (progress2.phase === "queued") description = `\u7B2C ${progress2.completedBatches || 0} / ${progress2.totalBatches || 1} \u6279\u5DF2\u4FDD\u5B58\uFF0C\u51C6\u5907\u7EE7\u7EED\u5BA1\u7A3F\u4E0B\u4E00\u6279\u2026`;
+    else if (progress2.phase === "request") description = `\u6B63\u5728\u5BA1\u7A3F\u7B2C ${progress2.currentBatch || 1} / ${progress2.totalBatches || 1} \u6279${range3 ? ` \xB7 ${range3}` : ""} \xB7 \u5DF2\u4FDD\u5B58 ${progress2.completedBatches || 0} \u6279`;
+    else description = "\u6B63\u5728\u51C6\u5907\u5F85\u5BA1\u7A3F\u7684\u5386\u53F2\u697C\u5C42\u2026";
+  } else if (evolution) {
     if (done) description = "\u672C\u8F6E\u89D2\u8272\u6F14\u53D8\u5DF2\u4FDD\u5B58\u3002";
     else if (error4) description = `${progress2.message ? `${progress2.message} ` : ""}\u5DF2\u4FDD\u5B58\u7684\u8FDB\u5EA6\u4FDD\u7559\uFF1B\u5F00\u542F\u81EA\u52A8\u5206\u6790\u65F6\uFF0C\u4E0B\u4E00\u6761\u6709\u6548\u89D2\u8272\u56DE\u590D\u540E\u4F1A\u81EA\u52A8\u91CD\u8BD5\uFF0C\u4E5F\u53EF\u5230\u300C\u89D2\u8272\u6F14\u53D8\u300D\u9875\u70B9\u300C\u7ACB\u5373\u5206\u6790\u300D\u6574\u6279\u91CD\u8BD5\u3002`;
     else if (paused2) description = progress2.message || "\u5206\u6790\u5DF2\u6682\u505C\uFF0C\u5DF2\u4FDD\u5B58\u7684\u89D2\u8272\u6F14\u53D8\u4FDD\u7559\u3002";
@@ -89209,7 +89537,9 @@ function openStoryMemoryWindow(options2 = {}) {
     if (!view2) return;
     renderedIdentity = identity4;
     if (timeFilter !== "all" && !timetraceSceneOptions([...view2.timetrace.nodes, ...view2.timetrace.noTimingRecords || []], timeFocus).some(([frame]) => frame === timeFilter)) timeFilter = "all";
-    renderMemoryProgress(root.querySelector('[data-role="progress"]'), view2.progress);
+    const _bibleProg = getStoryBibleView().progress;
+    const _activeProg = _bibleProg?.state === "running" || !view2.progress && _bibleProg ? _bibleProg : view2.progress;
+    renderMemoryProgress(root.querySelector('[data-role="progress"]'), _activeProg);
     const pause5 = root.querySelector('[data-action="pause"]');
     pause5.hidden = !view2.busy;
     pause5.disabled = view2.saving || view2.generating;
@@ -89598,6 +89928,10 @@ function openStoryMemoryWindow(options2 = {}) {
           localError = err?.message || String(err);
           render2();
         });
+        return;
+      }
+      if (bAct === "stop-review") {
+        cancelStoryBibleReview();
         return;
       }
       if (bAct === "new-entry") {
@@ -90060,7 +90394,10 @@ ${stripTimetraceComments(message.mes)}`).join("\n\n");
   });
   unsubscribe = subscribeStoryMemory(invalidateView);
   unsubscribeBible = subscribeStoryBible(() => {
-    if (!closed) render2();
+    if (!closed) {
+      render2();
+      atlasPage?.refresh();
+    }
   });
   render2();
   root.querySelector('[data-action="close"]').focus({ preventScroll: true });
