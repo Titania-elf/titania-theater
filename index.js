@@ -85814,6 +85814,61 @@ function composeBibleCards(rawBible, queryText, rawConfig = {}, estimate = (s) =
   const text10 = [header, ...blocks, footer].join("\n\n");
   return { text: text10, tokens: estimate(text10), hits: included };
 }
+function importWorldbookToBible(rawBible, worldbookData) {
+  const bible = cloneStoryBible(rawBible);
+  const entriesObj = isObj(worldbookData?.entries) ? worldbookData.entries : {};
+  let imported = 0;
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  for (const item2 of Object.values(entriesObj)) {
+    if (!isObj(item2) || item2.disable) continue;
+    const name = cleanText(item2.comment || (Array.isArray(item2.key) ? item2.key[0] : ""), 60);
+    const body = cleanText(item2.content || "", 2400);
+    if (!name || !body || findBibleEntry(bible, name)) continue;
+    const keys = Array.isArray(item2.key) ? cleanList(item2.key, 12) : [];
+    bible.entries.push(normalizeBibleEntry({
+      kind: "lore",
+      name,
+      aliases: keys.slice(0, 4),
+      tags: keys,
+      state: "active",
+      statusLine: body.replace(/\s+/g, " ").slice(0, 32),
+      body,
+      createdFloor: 0,
+      updatedFloor: 0,
+      revisions: [{ batchId: "seed_worldbook", floor: 0, endFloor: 0, op: "create", summary: "\u4ECE\u4E16\u754C\u4E66\u5BFC\u5165\u7B2C0\u7AE0\u5E95\u7A3F", at: now }]
+    }, bible.entries.length));
+    imported++;
+  }
+  if (imported > 0) bible.revision += 1;
+  return { bible, imported };
+}
+function exportBibleToWorldbook(rawBible, name = "\u6D3B\u6001\u8BBE\u5B9A\u7EF4\u57FA\u5BFC\u51FA") {
+  const bible = normalizeStoryBible(rawBible);
+  const entries = {};
+  bible.entries.forEach((e, idx) => {
+    const content = [
+      e.statusLine ? `\u3010\u73B0\u72B6\u3011${e.statusLine}` : "",
+      e.relations.length ? `\u3010\u5173\u7CFB\u3011${e.relations.map((r) => `${r.targetName}\uFF08${r.label}\xB7${r.state === "ended" ? "\u5DF2\u7ED3\u675F" : "\u5F53\u524D"}${r.note ? `\uFF1A${r.note}` : ""}\uFF09`).join("\uFF1B")}` : "",
+      e.body
+    ].filter(Boolean).join("\n");
+    entries[String(idx)] = {
+      uid: idx,
+      key: cleanList([e.name, ...e.aliases, ...e.tags], 12),
+      keysecondary: [],
+      comment: `[${BIBLE_KIND_LABELS[e.kind]}] ${e.name}${e.state === "ended" ? "\uFF08\u5DF2\u7ED3\u675F\uFF09" : ""}`,
+      content,
+      constant: e.state === "ended",
+      selective: true,
+      selectiveLogic: 0,
+      order: 100 + idx,
+      position: 0,
+      disable: e.state === "archived",
+      probability: 100,
+      useProbability: true
+    };
+  });
+  return { name, entries };
+}
 var STORY_BIBLE_KEY, STORY_BIBLE_VERSION, BIBLE_KINDS, BIBLE_KIND_LABELS, BIBLE_STATES, BIBLE_STATE_LABELS, BIBLE_DEFAULTS, isObj, cleanText, cleanList;
 var init_storyBibleData = __esm({
   "src/core/storyBibleData.js"() {
@@ -86050,11 +86105,11 @@ function getStoryBibleView() {
 function resolveBibleConnection() {
   const data = getExtData();
   const profileId = toolboxProfileId(data, "memory");
-  const conn = profileId ? getConnectionByProfileId(profileId) || getActiveConnection() : getActiveConnection();
-  if (!conn) throw new Error("\u672A\u627E\u5230\u53EF\u7528\u7684 API \u8FDE\u63A5\uFF0C\u8BF7\u5148\u5728\u8FD0\u884C\u8BBE\u7F6E\u91CC\u914D\u7F6E\u6545\u4E8B\u8BB0\u5FC6\u7684 API \u65B9\u6848\u3002");
   const modelOverride = getToolboxModelOverride(data, "memory");
+  const conn = profileId ? getConnectionByProfileId(profileId, modelOverride) || getActiveConnection() : getActiveConnection();
+  if (!conn) throw new Error("\u672A\u627E\u5230\u53EF\u7528\u7684 API \u8FDE\u63A5\uFF0C\u8BF7\u5148\u5728\u8FD0\u884C\u8BBE\u7F6E\u91CC\u914D\u7F6E\u6545\u4E8B\u8BB0\u5FC6\u7684 API \u65B9\u6848\u3002");
   return {
-    conn: modelOverride ? { ...conn, model: modelOverride } : conn,
+    conn: !profileId && modelOverride ? { ...conn, model: modelOverride } : conn,
     stream: Boolean(getToolboxStream(data, "memory"))
   };
 }
@@ -86110,6 +86165,77 @@ ${body}`);
     busy2 = false;
     notify8();
   }
+}
+async function upsertStoryBibleEntry(draft2 = {}) {
+  const ctx2 = getContextSafe();
+  if (!ctx2) throw new Error("\u8BF7\u5148\u6253\u5F00\u4E00\u4E2A\u804A\u5929\u3002");
+  const bible = cloneStoryBible(readBible(ctx2));
+  const existing = draft2.id ? findBibleEntry(bible, draft2.id) : null;
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const floor2 = Math.max(0, ctx2.chat.length - 1);
+  if (existing) {
+    const prev = { prevState: existing.state, prevStatusLine: existing.statusLine, prevBody: existing.body };
+    const normalized = normalizeBibleEntry({ ...existing, ...draft2, id: existing.id, updatedFloor: floor2 }, 0);
+    Object.assign(existing, normalized);
+    existing.revisions.push({ batchId: "manual_edit", floor: floor2, endFloor: floor2, op: "manual_edit", summary: "\u624B\u52A8\u7F16\u8F91\u8BBE\u5B9A", ...prev, at: now });
+  } else {
+    const entry = normalizeBibleEntry({ ...draft2, createdFloor: floor2, updatedFloor: floor2 }, bible.entries.length);
+    entry.revisions.push({ batchId: "manual_create", floor: floor2, endFloor: floor2, op: "create", summary: "\u624B\u52A8\u65B0\u5EFA\u6761\u76EE", prevState: null, prevStatusLine: null, prevBody: null, at: now });
+    bible.entries.push(entry);
+  }
+  bible.revision += 1;
+  await writeBible(ctx2, bible);
+  return getStoryBibleView();
+}
+async function setStoryBibleEntryState(id4, state) {
+  const ctx2 = getContextSafe();
+  if (!ctx2) return;
+  const bible = cloneStoryBible(readBible(ctx2));
+  const target = findBibleEntry(bible, id4);
+  if (!target) return;
+  const floor2 = Math.max(0, ctx2.chat.length - 1);
+  const prev = { prevState: target.state, prevStatusLine: target.statusLine, prevBody: target.body };
+  target.state = state;
+  target.updatedFloor = floor2;
+  target.revisions.push({ batchId: "manual_state", floor: floor2, endFloor: floor2, op: "update_status", summary: `\u624B\u52A8\u5207\u6362\u72B6\u6001\u4E3A ${state}`, ...prev, at: (/* @__PURE__ */ new Date()).toISOString() });
+  bible.revision += 1;
+  await writeBible(ctx2, bible);
+}
+async function deleteStoryBibleEntry(id4) {
+  const ctx2 = getContextSafe();
+  if (!ctx2) return;
+  const bible = cloneStoryBible(readBible(ctx2));
+  bible.entries = bible.entries.filter((e) => e.id !== id4);
+  bible.revision += 1;
+  await writeBible(ctx2, bible);
+}
+async function undoLastStoryBibleBatch() {
+  const ctx2 = getContextSafe();
+  if (!ctx2) return false;
+  const bible = readBible(ctx2);
+  const last = bible.batches.at(-1);
+  if (!last) return false;
+  const next = rollbackBibleFromFloor(bible, last.startFloor);
+  await writeBible(ctx2, next);
+  lastStatus = `\u5DF2\u64A4\u9500\u7B2C ${last.startFloor}\uFF5E${last.endFloor} \u697C\u7684\u5BA1\u7A3F\u53D8\u66F4`;
+  notify8();
+  return true;
+}
+async function importWorldbookIntoStoryBible(worldbookData) {
+  const ctx2 = getContextSafe();
+  if (!ctx2) throw new Error("\u8BF7\u5148\u6253\u5F00\u4E00\u4E2A\u804A\u5929\u3002");
+  const bible = readBible(ctx2);
+  const { bible: next, imported } = importWorldbookToBible(bible, worldbookData);
+  await writeBible(ctx2, next);
+  lastStatus = `\u5DF2\u4ECE\u4E16\u754C\u4E66\u5BFC\u5165 ${imported} \u6761\u7B2C 0 \u7AE0\u5E95\u7A3F`;
+  notify8();
+  return imported;
+}
+function exportStoryBibleAsWorldbook() {
+  const ctx2 = getContextSafe();
+  const bible = readBible(ctx2);
+  const title = `${ctx2?.name2 || "\u6D3B\u6001\u8BBE\u5B9A"}_\u8BBE\u5B9A\u7EF4\u57FA\u5BFC\u51FA`;
+  return exportBibleToWorldbook(bible, title);
 }
 function maybeAutoReview() {
   const ctx2 = getContextSafe();
@@ -89438,6 +89564,116 @@ function openStoryMemoryWindow(options2 = {}) {
     if (target.dataset.tab) {
       switchTab(target.dataset.tab);
       return;
+    }
+    const bibleKindBtn = event.target.closest("[data-bible-kind]");
+    if (bibleKindBtn) {
+      bibleUi.kind = bibleKindBtn.dataset.bibleKind || "all";
+      render2();
+      return;
+    }
+    const bibleStateBtn = event.target.closest("[data-bible-state]");
+    if (bibleStateBtn) {
+      bibleUi.state = bibleStateBtn.dataset.bibleState || "all";
+      render2();
+      return;
+    }
+    const bibleBtn = event.target.closest("[data-bible-action]");
+    if (bibleBtn) {
+      const bAct = bibleBtn.dataset.bibleAction;
+      const bId = bibleBtn.dataset.id || "";
+      if (bAct === "review") {
+        void runStoryBibleReview({ manual: true }).catch((err) => {
+          localError = err?.message || String(err);
+          render2();
+        });
+        return;
+      }
+      if (bAct === "new-entry") {
+        bibleUi.editing = { kind: "lore", state: "active", name: "", aliases: [], statusLine: "", body: "", tags: [], links: [] };
+        render2();
+        return;
+      }
+      if (bAct === "cancel-entry") {
+        bibleUi.editing = null;
+        render2();
+        return;
+      }
+      if (bAct === "edit-entry") {
+        const found = getStoryBibleView().bible.entries.find((e) => e.id === bId);
+        if (found) {
+          bibleUi.editing = JSON.parse(JSON.stringify(found));
+          render2();
+        }
+        return;
+      }
+      if (bAct === "save-entry") {
+        const form = root.querySelector('[data-role="bible-editor"]');
+        if (!form) return;
+        const val = (name) => String(form.querySelector('[data-bible-field="' + name + '"]')?.value || "").trim();
+        const split = (s) => s.split(/[,，、\n]/).map((x) => x.trim()).filter(Boolean);
+        const draft2 = {
+          id: bId || void 0,
+          name: val("name"),
+          kind: val("kind") || "lore",
+          state: val("state") || "active",
+          aliases: split(val("aliases")),
+          statusLine: val("statusLine"),
+          body: val("body"),
+          tags: split(val("tags")),
+          links: split(val("links"))
+        };
+        if (!draft2.name) {
+          localError = "\u8BF7\u586B\u5199\u6761\u76EE\u540D\u79F0\u3002";
+          render2();
+          return;
+        }
+        void upsertStoryBibleEntry(draft2).then(() => {
+          bibleUi.editing = null;
+          render2();
+        });
+        return;
+      }
+      if (bAct === "toggle-state") {
+        void setStoryBibleEntryState(bId, bibleBtn.dataset.state || "ended");
+        return;
+      }
+      if (bAct === "delete-entry") {
+        void deleteStoryBibleEntry(bId);
+        return;
+      }
+      if (bAct === "undo-batch") {
+        void undoLastStoryBibleBatch();
+        return;
+      }
+      if (bAct === "export-wb") {
+        const wb = exportStoryBibleAsWorldbook();
+        const blob = new Blob([JSON.stringify(wb, null, 2)], { type: "application/json" });
+        const url2 = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url2;
+        a.download = (wb.name || "story-bible") + ".json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url2), 1e3);
+        return;
+      }
+      if (bAct === "import-wb") {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".json,application/json";
+        input.onchange = async () => {
+          const fileObj = input.files?.[0];
+          if (!fileObj) return;
+          try {
+            const parsed = JSON.parse(await fileObj.text());
+            await importWorldbookIntoStoryBible(parsed);
+          } catch (err) {
+            localError = "\u5BFC\u5165\u4E16\u754C\u4E66\u5931\u8D25\uFF1A" + (err?.message || String(err));
+            render2();
+          }
+        };
+        input.click();
+        return;
+      }
     }
     if (action === "recovery") {
       recoveryClose = openStoryMemoryRecoveryWindow({ onClose: () => {
