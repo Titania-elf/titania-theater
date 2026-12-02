@@ -85417,7 +85417,8 @@ function normalizeBibleConfig(raw = {}) {
     index_tokens: Math.max(200, Math.min(3e3, Math.round(Number(src.index_tokens) || BIBLE_DEFAULTS.index_tokens))),
     cards_tokens: Math.max(300, Math.min(6e3, Math.round(Number(src.cards_tokens) || BIBLE_DEFAULTS.cards_tokens))),
     max_cards: Math.max(1, Math.min(15, Math.round(Number(src.max_cards) || BIBLE_DEFAULTS.max_cards))),
-    inject_depth: Math.max(0, Math.min(10, Math.round(Number(src.inject_depth ?? BIBLE_DEFAULTS.inject_depth))))
+    inject_depth: Math.max(0, Math.min(10, Math.round(Number(src.inject_depth ?? BIBLE_DEFAULTS.inject_depth)))),
+    max_output_tokens: src.max_output_tokens === 0 || String(src.max_output_tokens) === "0" ? 0 : Math.max(512, Math.min(65536, Math.round(Number(src.max_output_tokens) || BIBLE_DEFAULTS.max_output_tokens)))
   };
 }
 function newStoryBible() {
@@ -85896,7 +85897,8 @@ var init_storyBibleData = __esm({
       index_tokens: 900,
       cards_tokens: 1800,
       max_cards: 6,
-      inject_depth: 1
+      inject_depth: 1,
+      max_output_tokens: 8192
     };
     isObj = (v) => Boolean(v && typeof v === "object" && !Array.isArray(v));
     cleanText = (v, limit = 0) => {
@@ -86147,7 +86149,14 @@ ${body}`);
   try {
     const { conn, stream } = resolveBibleConnection();
     const messages2 = buildBibleEditorMessages(bible, lines.join("\n\n"), startFloor, endFloor);
-    const response = await sendChatRequestWithConnection(conn, messages2, { stream, temperature: 0.2 });
+    const cfg = getStoryBibleConfig();
+    const reqOpts = {
+      stream,
+      temperature: 0.2,
+      respectRequestLimits: true,
+      ...cfg.max_output_tokens === 0 ? { omitMaxTokens: true } : { maxTokens: cfg.max_output_tokens }
+    };
+    const response = await sendChatRequestWithConnection(conn, messages2, reqOpts);
     const rawText = typeof response === "string" ? response : response?.content || response?.text || "";
     const diff = parseBibleDiffJson(rawText);
     const fingerprint3 = `${startFloor}-${endFloor}-${lines.join("").length}`;
@@ -87169,6 +87178,7 @@ function openStoryMemorySettingsWindow(options2 = {}) {
                             <label class="t-memory-field"><span>\u6309\u9700\u5361\u7247 token \u9884\u7B97</span><input class="t-input" type="number" min="300" max="6000" data-bible-setting="cards_tokens" value="${escape7(bibleDraft.cards_tokens)}"><small>\u9ED8\u8BA4 1800\uFF1B\u6309\u540D\u79F0\u3001\u6807\u7B7E\u4E0E\u4E00\u8DF3\u5173\u8054\u53EC\u56DE\u3002</small></label>
                             <label class="t-memory-field"><span>\u6BCF\u8F6E\u6700\u591A\u53EC\u56DE\u5361\u7247\u6570</span><input class="t-input" type="number" min="1" max="15" data-bible-setting="max_cards" value="${escape7(bibleDraft.max_cards)}"><small>\u9ED8\u8BA4 6 \u5F20\u3002</small></label>
                             <label class="t-memory-field"><span>\u6CE8\u5165\u6DF1\u5EA6</span><input class="t-input" type="number" min="0" max="10" data-bible-setting="inject_depth" value="${escape7(bibleDraft.inject_depth)}"><small>0\uFF1D\u7D27\u8D34\u6700\u65B0\u6D88\u606F\uFF0C\u9ED8\u8BA4 1\u3002</small></label>
+                            <label class="t-memory-field"><span>\u5BA1\u7A3F\u56DE\u590D token \u4E0A\u9650</span><input class="t-input" type="number" min="0" max="65536" data-bible-setting="max_output_tokens" value="${escape7(bibleDraft.max_output_tokens)}"><small>\u9ED8\u8BA4 8192\uFF1B\u586B 0 \u8868\u793A\u4E0D\u9650\u5236 max_tokens\uFF08\u63A8\u7406\u6A21\u578B\u9632\u622A\u65AD\u63A8\u8350\uFF09\u3002</small></label>
                         </div>`)}
                     ${group3("timetrace", "\u56DE\u58F0\u65F6\u75D5", "\u6545\u4E8B\u65F6\u95F4\u3001\u5386\u6CD5\u4E0E\u5929\u6C14", `
                         <label class="t-memory-field"><span><input type="checkbox" data-time-enabled ${timeEnabled ? "checked" : ""}> \u4E3A\u5F53\u524D\u804A\u5929\u542F\u7528\u65F6\u75D5\u5206\u6790</span><small>\u5F00\u5173\u968F\u5F53\u524D\u804A\u5929\u4FDD\u5B58\u3002\u5F00\u5173\u968F\u5F53\u524D\u804A\u5929\u4FDD\u5B58\u3002\u65F6\u75D5\u4E13\u6CE8\u7EF4\u62A4\u6545\u4E8B\u65E5\u671F\u3001\u5386\u6CD5\u3001\u5929\u6C14\u4E0E\u7ECF\u8FC7\u65F6\u957F\uFF1B\u4EBA\u7269\u4E0E\u4E16\u754C\u8BBE\u5B9A\u73B0\u72B6\u5DF2\u4EA4\u7531\u300C\u6D3B\u6001\u8BBE\u5B9A\u7EF4\u57FA\u300D\u7EDF\u4E00\u7BA1\u7406\u3002</small></label>
@@ -87313,6 +87323,7 @@ function openStoryMemorySettingsWindow(options2 = {}) {
     const input = event.target;
     if (input.type === "number") input.setCustomValidity("");
     if (input.dataset.setting) draft2[input.dataset.setting] = input.type === "checkbox" ? input.checked : input.value;
+    if (input.dataset.bibleSetting) bibleDraft[input.dataset.bibleSetting] = input.type === "checkbox" ? input.checked : input.value;
     if (input.dataset.timeSetting) timeDraft[input.dataset.timeSetting] = input.type === "checkbox" ? input.checked : input.value;
     if (input.dataset.timeSetting === "use_world_info") syncWorldInfoButton();
     if (input.dataset.timeSetting === "mode") syncFactsMode();
@@ -87395,7 +87406,8 @@ function openStoryMemorySettingsWindow(options2 = {}) {
         saveStoryMemoryConfig(patch);
         timePatch.facts_enabled = false;
         saveTimetraceConfig(timePatch);
-        saveStoryBibleConfig(bibleDraft);
+        const biblePatch = readPatch("data-bible-setting", "bibleSetting");
+        saveStoryBibleConfig(biblePatch);
         const currentEvolution = getEvolutionConfig();
         if (Object.entries(evolutionPatch).some(([key, value]) => value !== currentEvolution[key]) || previousEvolution.profile_id !== currentEvolution.profile_id || previousEvolution.model_override !== currentEvolution.model_override) saveEvolutionConfig(evolutionPatch);
         requireCurrentChat();
