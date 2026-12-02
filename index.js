@@ -28779,8 +28779,8 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 .t-bible-link-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .t-bible-link-chip { font-size: 11px; color: var(--t-memory-gold); background: var(--t-memory-gold-soft); border: 1px solid var(--t-memory-border); border-radius: 999px; padding: 2px 8px; cursor: pointer; }
 .t-bible-card-floor { font-size: 11px; color: var(--t-memory-faint); }
-.t-bible-detail-overlay { position: fixed; inset: 0; background: var(--t-memory-shell); display: flex; justify-content: flex-end; z-index: var(--t-z-base); }
-.t-bible-detail-sheet { width: min(440px, 94vw); height: 100%; overflow-y: auto; background: var(--t-memory-surface); border-left: 1px solid var(--t-memory-border); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.t-bible-detail-view { display: flex; flex-direction: column; gap: 14px; }
+.t-bible-detail-card { background: var(--t-memory-raised); border: 1px solid var(--t-memory-border); border-radius: 14px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 14px; }
 .t-bible-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .t-bible-detail-title { margin: 0; font-family: var(--t-memory-serif); font-size: 23px; font-weight: 600; color: var(--t-memory-text); }
 .t-bible-detail-quote { margin: 0; padding: 11px 13px; border-radius: 10px; background: var(--t-memory-raised); border-left: 3px solid var(--t-memory-teal); font-size: 13.5px; line-height: 1.6; color: var(--t-memory-text); }
@@ -32292,7 +32292,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 `;
-    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 342868], "04-features/visual-selection.css": [342917, 348176], "04-features/storyboard.css": [348219, 365299], "04-features/echo-imaging.css": [365344, 439452], "04-features/settings-drawer.css": [439500, 457734], "04-features/settings.css": [457775, 485972], "04-features/manager.css": [486012, 499310], "04-features/workshop.css": [499351, 522133], "04-features/favs.css": [522170, 563654], "04-features/debug.css": [563692, 580457], "04-features/story-outline.css": [580503, 614809], "04-features/outline-entry-menu.css": [614860, 621613], "04-features/rewrite.css": [621653, 681167], "04-features/paragraph-editor.css": [681216, 684999], "04-features/reader.css": [685038, 694397], "04-features/chat-book.css": [694439, 700980], "04-features/story-memory.css": [701025, 744985], "04-features/story-character-atlas.css": [745039, 762658], "04-features/retrieval.css": [762700, 789316], "04-features/character-evolution.css": [789368, 824042], "04-features/story-memory-notifications.css": [824101, 827313], "04-features/story-timetrace.css": [827361, 850922], "04-features/tts.css": [850958, 886647], "04-features/confirm-dialog.css": [886694, 890692], "04-features/image-cropper.css": [890738, 895522], "04-features/st-embedded.css": [895566, 927248], "04-features/scene-advance.css": [927294, 959568], "04-features/theater-midnight.css": [959617, 984945] };
+    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 342868], "04-features/visual-selection.css": [342917, 348176], "04-features/storyboard.css": [348219, 365299], "04-features/echo-imaging.css": [365344, 439452], "04-features/settings-drawer.css": [439500, 457734], "04-features/settings.css": [457775, 485972], "04-features/manager.css": [486012, 499310], "04-features/workshop.css": [499351, 522133], "04-features/favs.css": [522170, 563654], "04-features/debug.css": [563692, 580457], "04-features/story-outline.css": [580503, 614809], "04-features/outline-entry-menu.css": [614860, 621613], "04-features/rewrite.css": [621653, 681167], "04-features/paragraph-editor.css": [681216, 684999], "04-features/reader.css": [685038, 694397], "04-features/chat-book.css": [694439, 700980], "04-features/story-memory.css": [701025, 744869], "04-features/story-character-atlas.css": [744923, 762542], "04-features/retrieval.css": [762584, 789200], "04-features/character-evolution.css": [789252, 823926], "04-features/story-memory-notifications.css": [823985, 827197], "04-features/story-timetrace.css": [827245, 850806], "04-features/tts.css": [850842, 886531], "04-features/confirm-dialog.css": [886578, 890576], "04-features/image-cropper.css": [890622, 895406], "04-features/st-embedded.css": [895450, 927132], "04-features/scene-advance.css": [927178, 959452], "04-features/theater-midnight.css": [959501, 984829] };
     CSS_FILES = Object.keys(CSS_RANGES);
   }
 });
@@ -86544,13 +86544,13 @@ function refreshStoryBibleInjection() {
     console.warn("[StoryBible] setExtensionPrompt failed:", err);
   }
 }
-function getStoryBibleView() {
+function getStoryBibleView({ withInjection = false } = {}) {
   const ctx2 = getContextSafe();
   const config2 = getStoryBibleConfig();
   const bible = readBible(ctx2);
   const totalFloors = ctx2?.chat?.length || 0;
   const pendingFloors = Math.max(0, totalFloors - 1 - bible.lastReviewedFloor);
-  const injection = getStoryBibleInjectionPreview();
+  const injection = withInjection ? getStoryBibleInjectionPreview() : null;
   return {
     available: Boolean(ctx2),
     config: config2,
@@ -86993,12 +86993,12 @@ function renderDetailModal(entry, entries) {
   const revHtml = entry.revisions?.length ? `<div class="t-bible-detail-block"><div class="t-bible-detail-label">\u697C\u5C42\u4FEE\u8BA2\u5C65\u5386</div><ul class="t-bible-revs">${entry.revisions.slice(-6).reverse().map((r) => `<li><span class="t-bible-rev-floor">\u7B2C ${r.floor} \u697C</span><span>${escape6(r.summary || r.op)}</span></li>`).join("")}</ul></div>` : "";
   const toggleTarget = entry.state === "ended" ? "active" : "ended";
   const toggleLabel = entry.state === "ended" ? "\u21BA \u6062\u590D\u6D3B\u8DC3" : "\u2726 \u6807\u4E3A\u5DF2\u7ED3\u675F";
-  return `<div class="t-bible-detail-overlay" data-bible-action="close-detail">
-        <article class="t-bible-detail-sheet" role="dialog" aria-modal="true" aria-label="${escape6(entry.name)}\u8BE6\u60C5">
-            <div class="t-bible-detail-top">
-                <span class="t-bible-eyebrow">\u5178\u7C4D\u8BCD\u6761\u8BE6\u60C5</span>
-                <button type="button" class="t-bible-icon-btn" data-bible-action="close-detail" aria-label="\u5173\u95ED\u8BE6\u60C5">\u2715</button>
-            </div>
+  return `<section class="t-bible-panel t-bible-detail-view" aria-label="${escape6(entry.name)}\u8BE6\u60C5">
+        <header class="t-bible-detail-top">
+            <button type="button" class="t-btn" data-bible-action="close-detail">\u2190 \u8FD4\u56DE\u8BBE\u5B9A\u7EF4\u57FA</button>
+            <span class="t-bible-eyebrow">\u5178\u7C4D\u8BCD\u6761\u8BE6\u60C5</span>
+        </header>
+        <article class="t-bible-detail-card">
             <div class="t-bible-lex-top">
                 <span class="t-bible-stamp">${BIBLE_KIND_LABELS[entry.kind]}</span>
                 <span class="t-bible-state-dot is-${entry.state}">${BIBLE_STATE_LABELS[entry.state]}</span>
@@ -87031,7 +87031,37 @@ function renderDetailModal(entry, entries) {
                 <button type="button" class="t-btn" data-bible-action="delete-entry" data-id="${escape6(entry.id)}">\u5220\u9664</button>
             </div>
         </article>
-    </div>`;
+    </section>`;
+}
+function renderStoryBibleGrid(view2, ui = {}) {
+  const entries = view2?.bible?.entries || [];
+  const byId2 = new Map(entries.map((e) => [e.id, e]));
+  const kindFilter = ui.kind || "all";
+  const search = String(ui.search || "").trim().toLowerCase();
+  const filtered = entries.filter((e) => {
+    if (e.state === "archived") return false;
+    if (kindFilter !== "all" && e.kind !== kindFilter) return false;
+    if (search) {
+      const hay = `${e.name} ${e.aliases.join(" ")} ${e.statusLine} ${e.body} ${e.tags.join(" ")}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  }).sort((a, b) => b.updatedFloor - a.updatedFloor);
+  return filtered.length ? filtered.map((e) => {
+    const links = (e.links || []).map((id4) => byId2.get(id4)).filter(Boolean).slice(0, 3).map((t) => `<button type="button" class="t-bible-link-chip" data-bible-open="${escape6(t.id)}">\u2197 ${escape6(t.name)}</button>`).join("");
+    return `<article class="t-bible-lex-card is-${e.state}" data-bible-open="${escape6(e.id)}">
+                <div class="t-bible-lex-top">
+                    <span class="t-bible-stamp">${BIBLE_KIND_LABELS[e.kind]}</span>
+                    <span class="t-bible-state-dot is-${e.state}">${BIBLE_STATE_LABELS[e.state]}</span>
+                </div>
+                <h3 class="t-bible-lex-name">${escape6(e.name)}${e.aliases?.[0] ? `<span class="t-bible-lex-alias">${escape6(e.aliases[0])}</span>` : ""}</h3>
+                <p class="t-bible-lex-status">${escape6(e.statusLine || "\u6682\u65E0\u73B0\u72B6\u8BB0\u5F55")}</p>
+                <div class="t-bible-lex-foot">
+                    <div class="t-bible-link-chips">${links}</div>
+                    <span class="t-bible-card-floor">\u7B2C ${e.updatedFloor} \u697C</span>
+                </div>
+            </article>`;
+  }).join("") : `<p class="t-memory-hint t-bible-empty">\u5C1A\u65E0\u5339\u914D\u7684\u6D3B\u6001\u8BBE\u5B9A\u6761\u76EE\u3002\u70B9\u51FB\u300C\u7ACB\u5373\u5BA1\u7A3F\u300D\u4ECE\u804A\u5929\u4E2D\u6C89\u6DC0\u8BBE\u5B9A\uFF0C\u6216\u4ECE\u53F3\u4E0A\u89D2\u300C\u22EF\u300D\u65B0\u5EFA / \u5BFC\u5165\u4E16\u754C\u4E66\u3002</p>`;
 }
 function renderStoryBiblePanel(view2, ui = {}) {
   const bible = view2?.bible || { entries: [], batches: [], lastReviewedFloor: -1 };
@@ -87085,6 +87115,7 @@ function renderStoryBiblePanel(view2, ui = {}) {
             </article>`;
   }).join("") : `<p class="t-memory-hint t-bible-empty">\u5C1A\u65E0\u5339\u914D\u7684\u6D3B\u6001\u8BBE\u5B9A\u6761\u76EE\u3002\u70B9\u51FB\u300C\u7ACB\u5373\u5BA1\u7A3F\u300D\u4ECE\u804A\u5929\u4E2D\u6C89\u6DC0\u8BBE\u5B9A\uFF0C\u6216\u4ECE\u53F3\u4E0A\u89D2\u300C\u22EF\u300D\u65B0\u5EFA / \u5BFC\u5165\u4E16\u754C\u4E66\u3002</p>`;
   const detailEntry = ui.detailId ? byId2.get(ui.detailId) : null;
+  if (detailEntry && !ui.editing) return renderDetailModal(detailEntry, entries);
   return `<section class="t-bible-panel" aria-label="\u8BBE\u5B9A\u7EF4\u57FA">
         <header class="t-bible-ledger-head">
             <div>
@@ -87117,7 +87148,6 @@ function renderStoryBiblePanel(view2, ui = {}) {
             </div>
         </div>
         <div class="t-bible-grid">${cardsHtml}</div>
-        ${renderDetailModal(detailEntry, entries)}
     </section>`;
 }
 var escape6;
@@ -89670,7 +89700,7 @@ function openStoryMemoryWindow(options2 = {}) {
     const visible = memory.segments.filter((segment) => !segment.mergedInto);
     const recapChars = String(memory.recap || "").replace(/\s+/g, "").length;
     const recapHint = recapChars ? `<p class="t-memory-hint">\u5168\u7A0B\u6897\u6982\u53EA\u5728\u6574\u4F53\u5386\u53F2\u8109\u7EDC\u6709\u5B9E\u8D28\u53D8\u5316\u65F6\u66F4\u65B0\uFF1B\u5B8F\u89C2\u7ECF\u8FC7\u89C1\u9636\u6BB5\uFF0C\u5177\u4F53\u7EC6\u8282\u89C1\u5206\u6BB5\u6458\u8981\u3002\u73B0\u5728\u7EA6 ${recapChars} \u5B57\u3002</p>` : "";
-    return `<div class="t-memory-cover"><div>${heading}<p class="t-memory-cover-serial">${memory.segments.length ? `\u7B2C ${archived} \u6B21\u5F52\u6863` : "\u7B49\u5F85\u6545\u4E8B\u7559\u4E0B\u7B2C\u4E00\u9053\u8F68\u8FF9"} \xB7 NARRATIVE ATLAS</p></div><div class="t-memory-cover-art">${astrolabe}</div></div><div class="t-memory-reading-grid"><article class="t-memory-narrative"><h3><span>I.</span> \u6545\u4E8B\u8D70\u5230\u8FD9\u91CC</h3>${textBlock(memory.recap, "", "\u5F00\u542F\u540E\u53F0\u81EA\u52A8\u6574\u7406\u540E\uFF0C\u8F83\u65E9\u6B63\u6587\u4F1A\u5728\u8FD9\u91CC\u5F62\u6210\u5168\u7A0B\u6897\u6982\u3002", true)}${recapHint}${renderStages(view2)}${last ? `<div class="t-memory-ribbon">${visible.slice(-3).map((segment) => `<button type="button" data-jump-tab="records">\u7B2C ${segment.start}\uFF5E${segment.end} \u697C<small>${escape9(segment.summary)}</small></button>`).join("")}</div>` : ""}</article><aside>${renderTimetraceCurrent(view2.timetrace, true)}${renderStoryBibleOverviewCard(getStoryBibleView())}<button type="button" class="t-memory-margin-link" data-jump-tab="records"><span>\u25F7 \u5267\u60C5\u7F16\u5E74\u53F2</span><strong>${visible.length} \u2197</strong></button></aside></div>`;
+    return `<div class="t-memory-cover"><div>${heading}<p class="t-memory-cover-serial">${memory.segments.length ? `\u7B2C ${archived} \u6B21\u5F52\u6863` : "\u7B49\u5F85\u6545\u4E8B\u7559\u4E0B\u7B2C\u4E00\u9053\u8F68\u8FF9"} \xB7 NARRATIVE ATLAS</p></div><div class="t-memory-cover-art">${astrolabe}</div></div><div class="t-memory-reading-grid"><article class="t-memory-narrative"><h3><span>I.</span> \u6545\u4E8B\u8D70\u5230\u8FD9\u91CC</h3>${textBlock(memory.recap, "", "\u5F00\u542F\u540E\u53F0\u81EA\u52A8\u6574\u7406\u540E\uFF0C\u8F83\u65E9\u6B63\u6587\u4F1A\u5728\u8FD9\u91CC\u5F62\u6210\u5168\u7A0B\u6897\u6982\u3002", true)}${recapHint}${renderStages(view2)}${last ? `<div class="t-memory-ribbon">${visible.slice(-3).map((segment) => `<button type="button" data-jump-tab="records">\u7B2C ${segment.start}\uFF5E${segment.end} \u697C<small>${escape9(segment.summary)}</small></button>`).join("")}</div>` : ""}</article><aside>${renderTimetraceCurrent(view2.timetrace, true)}${renderStoryBibleOverviewCard(getStoryBibleView({ withInjection: true }))}<button type="button" class="t-memory-margin-link" data-jump-tab="records"><span>\u25F7 \u5267\u60C5\u7F16\u5E74\u53F2</span><strong>${visible.length} \u2197</strong></button></aside></div>`;
   }
   function rangeTime(record2) {
     if (!record2.timeRange) return "";
@@ -89742,7 +89772,7 @@ function openStoryMemoryWindow(options2 = {}) {
             ${view2.injection.recent?.length ? `<p class="t-memory-hint">\u672C\u8F6E\u76F4\u63A5\u6CE8\u5165\u6700\u8FD1\u6574\u7406\u7684\u5206\u6BB5\uFF1A${escape9(view2.injection.recent.map((entry) => entry.title).join("\u3001"))}\u3002\u8FD9\u4E9B\u6458\u8981\u53EA\u538B\u7F29\u8FC7\u4E00\u6B21\uFF0C\u6BD4\u5168\u7A0B\u6897\u6982\u4E0E\u9636\u6BB5\u66F4\u7EC6\u3002</p>` : ""}
             ${view2.injection.recentOmitted?.length ? `<p class="t-memory-error">\u6700\u8FD1\u5206\u6BB5\u9884\u7B97\u672A\u5BB9\u7EB3\uFF1A${escape9(view2.injection.recentOmitted.join("\u3001"))}\u3002\u672C\u8F6E\u6574\u6BB5\u7701\u7565\uFF0C\u6863\u6848\u4ECD\u4FDD\u7559\uFF1B\u53EF\u63D0\u9AD8\u300C\u6700\u8FD1\u5206\u6BB5\u6458\u8981\u6700\u591A\u5360\u591A\u5C11 token\u300D\u6216\u51CF\u5C11\u6CE8\u5165\u6BB5\u6570\u3002</p>` : ""}
             <p class="t-memory-hint">\u672C\u9875\u4EC5\u9884\u89C8\u6545\u4E8B\u8BB0\u5FC6\u4E0E\u65F6\u75D5\uFF1B\u56DE\u58F0\u53EC\u56DE\u7684\u539F\u6587\u91C7\u7528\u60C5\u51B5\u5728\u804A\u5929\u53D1\u9001\u533A\u53CD\u9988\u6761\u4E2D\u67E5\u770B\u3002</p>
-            <pre class="t-memory-source">${escape9(view2.injection.text || (view2.sourcePending ? "\u6765\u6E90\u5F85\u6838\u5BF9\uFF1A\u5DF2\u6709\u6863\u6848\u5DF2\u4FDD\u7559\uFF0C\u63D0\u793A\u8BCD\u6CE8\u5165\u6682\u7F13\u3002" : "\u5C1A\u672A\u5EFA\u7ACB\u8BB0\u5FC6\u3002"))}</pre><h3>\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55 \xB7 \u5E38\u9A7B\u6CE8\u5165\uFF08\u7EA6 ${getStoryBibleView().injection.index.tokens} token\uFF09</h3><pre class="t-memory-source">${escape9(getStoryBibleView().injection.index.text || "\u5F53\u524D\u5C1A\u672A\u5EFA\u7ACB\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55\u3002")}</pre><h3>\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8868 \xB7 \u9632\u795E\u673A\u5999\u7B97\u5E38\u9A7B\u6CE8\u5165\uFF08\u7EA6 ${getStoryBibleView().injection.knowledge.tokens} token\uFF09</h3><pre class="t-memory-source">${escape9(getStoryBibleView().injection.knowledge.text || "\u5C1A\u672A\u8BB0\u5F55\u4EBA\u7269\u5DF2\u77E5/\u76F2\u533A\u8FB9\u754C\u3002")}</pre><h3>\u56DE\u58F0\u53EC\u56DE \xB7 \u7EF4\u57FA\u8BE6\u60C5\u4E0E\u9690\u85CF\u539F\u6587\uFF08\u7EA6 ${getStoryBibleView().injection.retrieval?.tokens || 0} token\uFF09</h3><pre class="t-memory-source">${escape9(getStoryBibleView().injection.retrieval?.text || "\u672C\u8F6E\u672A\u547D\u4E2D\u989D\u5916\u7EF4\u57FA\u5361\u7247\u6216\u9690\u85CF\u539F\u6587\u3002")}</pre><h3>\u6545\u4E8B\u65F6\u95F4 \xB7 \u5B8C\u6574\u6CE8\u5165</h3><pre class="t-memory-source">${escape9(view2.timetrace.injection || "\u5F53\u524D\u672A\u6CE8\u5165\u6545\u4E8B\u65F6\u95F4\u3002")}</pre>`;
+            <pre class="t-memory-source">${escape9(view2.injection.text || (view2.sourcePending ? "\u6765\u6E90\u5F85\u6838\u5BF9\uFF1A\u5DF2\u6709\u6863\u6848\u5DF2\u4FDD\u7559\uFF0C\u63D0\u793A\u8BCD\u6CE8\u5165\u6682\u7F13\u3002" : "\u5C1A\u672A\u5EFA\u7ACB\u8BB0\u5FC6\u3002"))}</pre><h3>\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55 \xB7 \u5E38\u9A7B\u6CE8\u5165\uFF08\u7EA6 ${getStoryBibleView({ withInjection: true }).injection.index.tokens} token\uFF09</h3><pre class="t-memory-source">${escape9(getStoryBibleView({ withInjection: true }).injection.index.text || "\u5F53\u524D\u5C1A\u672A\u5EFA\u7ACB\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55\u3002")}</pre><h3>\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8868 \xB7 \u9632\u795E\u673A\u5999\u7B97\u5E38\u9A7B\u6CE8\u5165\uFF08\u7EA6 ${getStoryBibleView({ withInjection: true }).injection.knowledge.tokens} token\uFF09</h3><pre class="t-memory-source">${escape9(getStoryBibleView({ withInjection: true }).injection.knowledge.text || "\u5C1A\u672A\u8BB0\u5F55\u4EBA\u7269\u5DF2\u77E5/\u76F2\u533A\u8FB9\u754C\u3002")}</pre><h3>\u56DE\u58F0\u53EC\u56DE \xB7 \u7EF4\u57FA\u8BE6\u60C5\u4E0E\u9690\u85CF\u539F\u6587\uFF08\u7EA6 ${getStoryBibleView({ withInjection: true }).injection.retrieval?.tokens || 0} token\uFF09</h3><pre class="t-memory-source">${escape9(getStoryBibleView({ withInjection: true }).injection.retrieval?.text || "\u672C\u8F6E\u672A\u547D\u4E2D\u989D\u5916\u7EF4\u57FA\u5361\u7247\u6216\u9690\u85CF\u539F\u6587\u3002")}</pre><h3>\u6545\u4E8B\u65F6\u95F4 \xB7 \u5B8C\u6574\u6CE8\u5165</h3><pre class="t-memory-source">${escape9(view2.timetrace.injection || "\u5F53\u524D\u672A\u6CE8\u5165\u6545\u4E8B\u65F6\u95F4\u3002")}</pre>`;
     if (tab === "current") return renderCurrent(view2);
     return renderRecords(memory, view2.undo);
   }
@@ -90283,7 +90313,13 @@ function openStoryMemoryWindow(options2 = {}) {
     const bibleKindBtn = event.target.closest("[data-bible-kind]");
     if (bibleKindBtn) {
       bibleUi.kind = bibleKindBtn.dataset.bibleKind || "all";
-      render2();
+      const grid = root.querySelector(".t-bible-grid");
+      if (grid) {
+        root.querySelectorAll("[data-bible-kind]").forEach((btn) => btn.classList.toggle("is-active", btn.dataset.bibleKind === bibleUi.kind));
+        grid.innerHTML = renderStoryBibleGrid(getStoryBibleView(), bibleUi);
+      } else {
+        render2();
+      }
       return;
     }
     const bibleStateBtn = event.target.closest("[data-bible-state]");
@@ -90773,7 +90809,9 @@ ${stripTimetraceComments(message.mes)}`).join("\n\n");
   root.addEventListener("input", (event) => {
     if (event.target?.matches?.("[data-bible-search]")) {
       bibleUi.search = event.target.value || "";
-      render2();
+      const grid = root.querySelector(".t-bible-grid");
+      if (grid) grid.innerHTML = renderStoryBibleGrid(getStoryBibleView(), bibleUi);
+      else render2();
     }
   });
   unsubscribe = subscribeStoryMemory(invalidateView);
