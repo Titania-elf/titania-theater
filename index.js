@@ -28813,21 +28813,25 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 .t-bible-ep-row { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--t-memory-text); }
 .t-bible-ep-row.is-blind { color: var(--t-memory-gold); }
 
-/* \u9690\u85CF\u6545\u4E8B\u8BB0\u5FC6\u754C\u9762\u53CA\u8BBE\u7F6E\u5F39\u7A97\u5185\u6240\u6709\u6EDA\u52A8\u6761\uFF08\u4ECD\u4FDD\u7559\u6B63\u5E38\u6EDA\u8F6E\u4E0E\u89E6\u5C4F\u6ED1\u52A8\uFF09 */
-.t-memory-overlay,
-.t-memory-overlay *,
-.t-memory-settings-overlay,
-.t-memory-settings-overlay * {
+/* \u4EC5\u5BF9\u5B9E\u9645\u6EDA\u52A8\u5BB9\u5668\u9690\u85CF\u6EDA\u52A8\u6761\uFF08\u907F\u514D\u901A\u914D\u7B26 *::-webkit-scrollbar \u89E6\u53D1\u79FB\u52A8\u7AEF\u6837\u5F0F\u91CD\u7B97\u5361\u987F\uFF09 */
+.t-memory-sidebar,
+.t-memory-body,
+.t-memory-recovery-body,
+.t-memory-source-body,
+.t-memory-settings-body,
+.t-memory-prompt-text,
+.t-bible-chips-rail {
     scrollbar-width: none;
     -ms-overflow-style: none;
 }
-.t-memory-overlay::-webkit-scrollbar,
-.t-memory-overlay *::-webkit-scrollbar,
-.t-memory-settings-overlay::-webkit-scrollbar,
-.t-memory-settings-overlay *::-webkit-scrollbar {
+.t-memory-sidebar::-webkit-scrollbar,
+.t-memory-body::-webkit-scrollbar,
+.t-memory-recovery-body::-webkit-scrollbar,
+.t-memory-source-body::-webkit-scrollbar,
+.t-memory-settings-body::-webkit-scrollbar,
+.t-memory-prompt-text::-webkit-scrollbar,
+.t-bible-chips-rail::-webkit-scrollbar {
     display: none;
-    width: 0;
-    height: 0;
 }
 
 
@@ -28918,7 +28922,8 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 .t-atlas-tree.is-focused .t-atlas-desktop { display: none; }
 
 /* \u684C\u9762\u7AEF\u653E\u5C04\u5173\u7CFB\u6811 */
-.t-atlas-desktop { overflow-x: auto; scrollbar-width: none; }
+.t-atlas-desktop { overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.t-atlas-desktop::-webkit-scrollbar { display: none; }
 .t-atlas-canvas { position: relative; width: max(100%, 960px); height: 640px; }
 .t-atlas-canvas.is-dual { height: 790px; }
 .t-atlas-canvas.is-dual.is-compact { height: 320px; }
@@ -29756,7 +29761,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 /* === 04-features/story-timetrace.css === */
-\uFEFF/* \u56DE\u58F0\u65F6\u75D5\uFF1A\u627F\u63A5\u6545\u4E8B\u8BB0\u5FC6\u7684\u6DF1\u6D45\u4E3B\u9898\uFF0C\u7528\u7EC6\u7EBF\u4E32\u8054\u65F6\u95F4\u8DB3\u8FF9\u3002 */\r
+/* \u56DE\u58F0\u65F6\u75D5\uFF1A\u627F\u63A5\u6545\u4E8B\u8BB0\u5FC6\u7684\u6DF1\u6D45\u4E3B\u9898\uFF0C\u7528\u7EC6\u7EBF\u4E32\u8054\u65F6\u95F4\u8DB3\u8FF9\u3002 */\r
 .t-timetrace-overlay { z-index: 10010; }\r
 .t-timetrace-window { display: flex; flex-direction: column; width: min(960px, 94vw); height: min(880px, 92dvh); padding: 0; overflow: hidden; border: 1px solid var(--t-memory-border); border-radius: 18px; background: var(--t-memory-shell); color: var(--t-memory-text); box-shadow: var(--t-shadow-dialog); }\r
 .t-timetrace-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 28px 18px; border-bottom: 1px solid var(--t-memory-line); }\r
@@ -29996,7 +30001,19 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 }\r
 @media (prefers-reduced-motion: reduce) {\r
     .t-timetrace-event .t-echo-icon { transition: none; }\r
-}\r
+}
+
+.t-timetrace-body,
+.t-timetrace-modal-body,
+.t-timetrace-raw > pre {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.t-timetrace-body::-webkit-scrollbar,
+.t-timetrace-modal-body::-webkit-scrollbar,
+.t-timetrace-raw > pre::-webkit-scrollbar {
+    display: none;
+}
 
 
 /* === 04-features/tts.css === */
@@ -32342,7 +32359,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 `;
-    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 342868], "04-features/visual-selection.css": [342917, 348176], "04-features/storyboard.css": [348219, 365299], "04-features/echo-imaging.css": [365344, 439452], "04-features/settings-drawer.css": [439500, 457734], "04-features/settings.css": [457775, 485972], "04-features/manager.css": [486012, 499310], "04-features/workshop.css": [499351, 522133], "04-features/favs.css": [522170, 563654], "04-features/debug.css": [563692, 580457], "04-features/story-outline.css": [580503, 614809], "04-features/outline-entry-menu.css": [614860, 621613], "04-features/rewrite.css": [621653, 681167], "04-features/paragraph-editor.css": [681216, 684999], "04-features/reader.css": [685038, 694397], "04-features/chat-book.css": [694439, 700980], "04-features/story-memory.css": [701025, 745204], "04-features/story-character-atlas.css": [745258, 767989], "04-features/retrieval.css": [768031, 794647], "04-features/character-evolution.css": [794699, 829373], "04-features/story-memory-notifications.css": [829432, 832644], "04-features/story-timetrace.css": [832692, 856253], "04-features/tts.css": [856289, 891978], "04-features/confirm-dialog.css": [892025, 896023], "04-features/image-cropper.css": [896069, 900853], "04-features/st-embedded.css": [900897, 932579], "04-features/scene-advance.css": [932625, 964899], "04-features/theater-midnight.css": [964948, 990276] };
+    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 342868], "04-features/visual-selection.css": [342917, 348176], "04-features/storyboard.css": [348219, 365299], "04-features/echo-imaging.css": [365344, 439452], "04-features/settings-drawer.css": [439500, 457734], "04-features/settings.css": [457775, 485972], "04-features/manager.css": [486012, 499310], "04-features/workshop.css": [499351, 522133], "04-features/favs.css": [522170, 563654], "04-features/debug.css": [563692, 580457], "04-features/story-outline.css": [580503, 614809], "04-features/outline-entry-menu.css": [614860, 621613], "04-features/rewrite.css": [621653, 681167], "04-features/paragraph-editor.css": [681216, 684999], "04-features/reader.css": [685038, 694397], "04-features/chat-book.css": [694439, 700980], "04-features/story-memory.css": [701025, 745360], "04-features/story-character-atlas.css": [745414, 768226], "04-features/retrieval.css": [768268, 794884], "04-features/character-evolution.css": [794936, 829610], "04-features/story-memory-notifications.css": [829669, 832881], "04-features/story-timetrace.css": [832929, 856764], "04-features/tts.css": [856800, 892489], "04-features/confirm-dialog.css": [892536, 896534], "04-features/image-cropper.css": [896580, 901364], "04-features/st-embedded.css": [901408, 933090], "04-features/scene-advance.css": [933136, 965410], "04-features/theater-midnight.css": [965459, 990787] };
     CSS_FILES = Object.keys(CSS_RANGES);
   }
 });
@@ -36929,10 +36946,7 @@ function preparationValues(source2, frames2, settings, participants, previousSce
   const manual = settings.mode === "manual";
   const selected = manual ? frames2.flatMap((frame) => frame.selection.ranges) : source2.units;
   const contexts = manual ? frames2.map((frame) => visualSelectionContext(source2, frame.selection)) : [];
-  const chars = selected.reduce((total, unit) => total + unit.text.length, 0) + contexts.reduce((total, context8) => total + context8.length, 0);
-  if (selected.length > MAX_PREPARATION_UNITS || chars > MAX_PREPARATION_CHARS) {
-    throw illustrationError("\u672C\u6B21\u7D20\u6750\u8D85\u8FC7\u5355\u6B21\u51C6\u5907\u8303\u56F4\uFF0812\u4E07\u5B57\u6216600\u4E2A\u6B63\u6587\u5355\u5143\uFF09\uFF0C\u8BF7\u7F29\u5C0F\u6B63\u6587\u6216\u9009\u6BB5\uFF1B\u4E0D\u4F1A\u62C6\u6210\u9010\u5E27\u8BF7\u6C42\u6216\u622A\u65AD\u539F\u6587\u3002", "NO_CONTENT");
-  }
+  if (!selected.length) throw illustrationError("\u6B63\u6587\u4E3A\u7A7A\uFF0C\u65E0\u6CD5\u51C6\u5907\u753B\u9762\u3002", "NO_CONTENT");
   const units = selected.map((unit) => ({ id: unit.unitId || unit.id, text: unit.text }));
   const lockedFrames = manual ? frames2.map((frame, index2) => ({
     frameId: frame.id,
@@ -37113,7 +37127,7 @@ async function prepareImagingFrames({
   checkAbort(signal);
   return drafts;
 }
-var MAX_PREPARATION_CHARS, MAX_PREPARATION_UNITS, invalidReply;
+var invalidReply;
 var init_imagingScene = __esm({
   "src/core/imagingScene.js"() {
     init_storage();
@@ -37129,8 +37143,6 @@ var init_imagingScene = __esm({
     init_illustrationScene();
     init_illustrationData();
     init_textExtraction();
-    MAX_PREPARATION_CHARS = 12e4;
-    MAX_PREPARATION_UNITS = 600;
     invalidReply = (message) => illustrationError(`${message} \u672A\u8FD4\u56DE\u4EFB\u4F55\u753B\u9762\u8349\u7A3F\uFF0C\u8BF7\u91CD\u65B0\u51C6\u5907\u6574\u7EC4\u3002`, "INVALID_RESPONSE");
   }
 });
@@ -85738,13 +85750,15 @@ ${nextBody}` : nextBody;
         prevBlindSpots: [...target.blindSpots || []],
         prevBelief: target.belief || ""
       };
-      const addKnows = cleanList(opItem.add_knows || opItem.knows || [], 12);
-      const removeKnows = new Set(cleanList(opItem.remove_knows || [], 12).map((x) => x.toLocaleLowerCase()));
-      const addBlind = cleanList(opItem.add_blind_spots || opItem.blindSpots || opItem.blind_spots || [], 12);
-      const removeBlind = new Set(cleanList(opItem.remove_blind_spots || [], 12).map((x) => x.toLocaleLowerCase()));
+      const replaceKnows = Array.isArray(opItem.set_knows) ? opItem.set_knows : Array.isArray(opItem.replace_knows) ? opItem.replace_knows : null;
+      const replaceBlind = Array.isArray(opItem.set_blind_spots) ? opItem.set_blind_spots : Array.isArray(opItem.replace_blind_spots) ? opItem.replace_blind_spots : null;
+      const addKnows = cleanList(opItem.add_knows || (!replaceKnows && Array.isArray(opItem.knows) ? opItem.knows : []), 8);
+      const removeKnows = new Set(cleanList(opItem.remove_knows || [], 8).map((x) => x.toLocaleLowerCase()));
+      const addBlind = cleanList(opItem.add_blind_spots || (!replaceBlind ? opItem.blindSpots || opItem.blind_spots || [] : []), 8);
+      const removeBlind = new Set(cleanList(opItem.remove_blind_spots || [], 8).map((x) => x.toLocaleLowerCase()));
       for (const k of addKnows) removeBlind.add(k.toLocaleLowerCase());
-      target.knows = cleanList([...(target.knows || []).filter((x) => !removeKnows.has(x.toLocaleLowerCase())), ...addKnows], 16);
-      target.blindSpots = cleanList([...(target.blindSpots || []).filter((x) => !removeBlind.has(x.toLocaleLowerCase())), ...addBlind], 16);
+      target.knows = replaceKnows ? cleanList(replaceKnows, 8) : cleanList([...(target.knows || []).filter((x) => !removeKnows.has(x.toLocaleLowerCase())), ...addKnows], 8);
+      target.blindSpots = replaceBlind ? cleanList(replaceBlind, 5) : cleanList([...(target.blindSpots || []).filter((x) => !removeBlind.has(x.toLocaleLowerCase())), ...addBlind], 5);
       if (typeof opItem.belief === "string") target.belief = cleanText(opItem.belief, 180);
       target.updatedFloor = endFloor;
       target.revisions.push({ batchId: id4, floor: startFloor, endFloor, op: "epistemic_update", summary: cleanText(opItem.reason || "\u66F4\u65B0\u4EBA\u7269\u77E5\u60C5\u8FB9\u754C", 140), ...prev, at: now });
@@ -85867,26 +85881,41 @@ function composeBibleIndex(rawBible, rawConfig = {}, estimate = (s) => Math.ceil
   const text10 = [header, ...lines, footer].join("\n");
   return { text: text10, tokens: estimate(text10), count: endedCount + activeCount, endedCount, activeCount };
 }
-function composeBibleKnowledge(rawBible, rawConfig = {}, estimate = (s) => Math.ceil(String(s).length / 2)) {
+function composeBibleKnowledge(rawBible, rawConfig = {}, estimate = (s) => Math.ceil(String(s).length / 2), options2 = {}) {
   const bible = normalizeStoryBible(rawBible);
   const config2 = normalizeBibleConfig(rawConfig);
   if (!config2.enabled || !bible.entries.length) {
     return { text: "", tokens: 0, count: 0 };
   }
-  const chars = bible.entries.filter((e) => e.kind === "character" && e.state === "active" && (e.knows.length || e.blindSpots.length || e.belief)).sort((a, b) => b.updatedFloor - a.updatedFloor);
-  if (!chars.length) return { text: "", tokens: 0, count: 0 };
+  const recentText = String(options2?.recentText || "").toLocaleLowerCase();
+  const respondingName = String(options2?.respondingName || "").trim().toLocaleLowerCase();
+  const currentFloor = Number.isFinite(Number(options2?.currentFloor)) ? Number(options2.currentFloor) : 0;
+  const hasSceneFilter = Boolean(recentText || respondingName);
+  const isMentioned = (entry) => {
+    const names = [entry.name, ...entry.aliases || []].filter(Boolean).map((n) => n.toLocaleLowerCase());
+    if (respondingName && names.some((n) => n === respondingName || respondingName.includes(n))) return true;
+    if (recentText && names.some((n) => n.length >= 2 && recentText.includes(n))) return true;
+    return false;
+  };
+  const candidates = bible.entries.filter((e) => e.kind === "character" && e.state === "active" && (e.blindSpots.length || e.belief)).map((entry) => {
+    const mentioned = hasSceneFilter && isMentioned(entry);
+    const recent = currentFloor > 0 && currentFloor - (entry.updatedFloor || 0) <= 10;
+    const tier = mentioned ? 2 : recent ? 1 : 0;
+    return { entry, tier };
+  }).sort((a, b) => b.tier - a.tier || b.entry.updatedFloor - a.entry.updatedFloor);
+  if (!candidates.length) return { text: "", tokens: 0, count: 0 };
+  const scoped = hasSceneFilter ? candidates.some((item2) => item2.tier >= 1) ? candidates.filter((item2) => item2.tier >= 1) : candidates.slice(0, 3) : candidates;
   const header = `<\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8868>
-\u4EE5\u4E0B\u4E25\u683C\u754C\u5B9A\u5404\u4EBA\u7269\u5F53\u524D\u7684\u4FE1\u606F\u89C6\u91CE\u4E0E\u8BA4\u77E5\u8FB9\u754C\uFF1A
+\u4EE5\u4E0B\u4EC5\u5217\u51FA\u5F53\u524D\u573A\u666F\u76F8\u5173\u4EBA\u7269\u7684\u300C\u672A\u63ED\u6653\u76F2\u533A\u300D\u4E0E\u300C\u5F53\u524D\u8BEF\u533A\u300D\uFF1A
 1. \u672A\u7ECF\u5267\u60C5\u660E\u786E\u544A\u77E5\u6216\u4EB2\u773C\u76EE\u7779\u7684\u300C\u8BA4\u77E5\u76F2\u533A\u300D\u5185\u5BB9\uFF0C\u89D2\u8272\u7EDD\u5BF9\u4E0D\u77E5\u60C5\uFF1B
 2. \u7981\u6B62\u8BA9\u89D2\u8272\u4EC5\u51ED\u5FAE\u5F31\u7EBF\u7D22\u3001\u76F4\u89C9\u6216\u5DE7\u5408\u201C\u795E\u673A\u5999\u7B97\u201D\u731C\u4E2D\u76F2\u533A\u771F\u76F8\uFF1B
 3. \u9762\u5BF9\u5C40\u90E8\u7EBF\u7D22\u65F6\uFF0C\u5FC5\u987B\u4F18\u5148\u6309\u5176\u300C\u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\u300D\u8FDB\u884C\u5408\u4E4E\u4EBA\u8BBE\u7684\u53CD\u5E94\u4E0E\u8BEF\u5224\u3002`;
   const footer = "</\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8868>";
   const budget = config2.knowledge_tokens || config2.cards_tokens || 1200;
   const blocks = [];
-  for (const c of chars) {
+  for (const { entry: c } of scoped) {
     const lines = [`\u3010${c.name}\u3011`];
-    if (c.knows.length) lines.push(`- \u5DF2\u77E5\uFF1A${c.knows.join("\uFF1B")}`);
-    if (c.blindSpots.length) lines.push(`- \u76F2\u533A\uFF08\u4E0D\u77E5\u60C5/\u7981\u731C\uFF09\uFF1A${c.blindSpots.join("\uFF1B")}`);
+    if (c.blindSpots.length) lines.push(`- \u76F2\u533A\uFF08\u4E0D\u77E5\u60C5/\u7981\u731C\uFF09\uFF1A${c.blindSpots.slice(-5).join("\uFF1B")}`);
     if (c.belief) lines.push(`- \u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\uFF1A${c.belief}`);
     const block = lines.join("\n");
     const candidate = [header, ...blocks, block, footer].join("\n\n");
@@ -86109,11 +86138,12 @@ var init_storyBiblePrompts = __esm({
 \u3010\u94C1\u5F8B\u3011
 1. \u53EA\u8BB0\u5F55\u6B63\u6587\u4E2D\u660E\u786E\u843D\u5730\u7684\u300C\u65B0\u8BBE\u5B9A\u300D\u6216\u300C\u65E2\u6210\u72B6\u6001\u53D8\u5316\u300D\uFF1B\u4E25\u7981\u628A\u89D2\u8272\u53E3\u5934\u6492\u8C0E\u3001\u672A\u6267\u884C\u7684\u8BA1\u5212\u3001\u731C\u6D4B\u3001\u68A6\u5883\u5199\u6210\u65E2\u6210\u4E8B\u5B9E\u3002
 2. \u72B6\u6001\u53D8\u5316\u5FC5\u987B\u300C\u539F\u5730\u8986\u5199\u73B0\u72B6\u300D\uFF1A\u4F8B\u5982\u67D0 NPC \u88AB\u8F9E\u9000\u3001\u79BB\u804C\u3001\u6B7B\u4EA1\u3001\u5931\u8E2A\u3001\u5173\u7CFB\u7834\u88C2\u3001\u7269\u54C1\u9500\u6BC1\u6216\u6613\u4E3B\uFF0C\u5FC5\u987B\u7528 update_status \u5C06\u5176 state \u6539\u4E3A "ended"\uFF08\u6216\u66F4\u65B0 statusLine \u660E\u786E\u5199\u6E05\u300C\u5DF2\u8F9E\u9000/\u5DF2\u79BB\u804C/\u5DF2\u6B7B\u4EA1/\u4E0D\u518D\u9002\u7528\u300D\uFF09\uFF0C\u7EDD\u4E0D\u80FD\u9057\u6F0F\u8D1F\u5411\u53D8\u66F4\u3002
-3. \u8FFD\u8E2A\u4EBA\u7269\u77E5\u60C5\u8FB9\u754C\uFF08\u9632\u795E\u673A\u5999\u7B97\uFF09\uFF1A
-   - \u5F53\u67D0\u6BB5\u79D8\u5BC6/\u65B0\u8BBE\u5B9A/\u4E8B\u4EF6\u53D1\u751F\u65F6\uFF0C\u660E\u786E\u8BB0\u5F55**\u4E0D\u5728\u573A\u6216\u672A\u83B7\u77E5\u8BE5\u4FE1\u606F\u7684\u91CD\u8981\u4EBA\u7269**\u7684\u76F2\u533A\uFF08blindSpots\uFF09\uFF1B
-   - \u5982\u679C\u4EBA\u7269\u53EA\u63A5\u89E6\u5230\u5FAE\u5F31\u6216\u5C40\u90E8\u7EBF\u7D22\uFF0C\u7528 epistemic_update \u5199\u660E\u5176\u5408\u7406\u7684\u300C\u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\uFF08belief\uFF09\u300D\uFF08\u7B26\u5408\u5979\u5F53\u524D\u89C6\u91CE\u7684\u666E\u901A\u89E3\u91CA\uFF09\uFF0C\u907F\u514D\u6B63\u6587\u6A21\u578B\u66FF\u5979\u79D2\u731C\u771F\u76F8\uFF1B
-   - \u5F53\u4EBA\u7269\u7EC8\u4E8E\u4EB2\u773C\u76EE\u7779\u6216\u88AB\u660E\u786E\u544A\u77E5\u67D0\u4EF6\u4E8B\u65F6\uFF0C\u5C06\u5176\u52A0\u5165 add_knows\uFF08\u7CFB\u7EDF\u4F1A\u81EA\u52A8\u79FB\u51FA\u76F2\u533A\uFF09\u5E76\u540C\u6B65\u4FEE\u6B63 belief\u3002
+3. \u7CBE\u70BC\u8FFD\u8E2A\u4EBA\u7269\u77E5\u60C5\u8FB9\u754C\uFF08\u9632\u795E\u673A\u5999\u7B97\uFF0C\u4E25\u7981\u6D41\u6C34\u8D26\u5806\u79EF\uFF09\uFF1A
+   - \u53EA\u8BB0\u5F55**\u6709\u4FE1\u606F\u5DEE\u6216\u60AC\u5FF5\u4EF7\u503C\u7684\u91CD\u5927\u79D8\u5BC6\u4E0E\u8BEF\u533A**\uFF0C\u65E5\u5E38\u5BF9\u8BDD\u3001\u516C\u5F00\u5E38\u8BC6\u3001\u5DF2\u89E3\u51B3\u65E7\u4E8B\u4E0D\u8981\u5199\u5165\u77E5\u60C5\u8868\uFF1B
+   - \u66F4\u65B0\u76F2\u533A\u65F6\u4F18\u5148\u4F7F\u7528 set_blind_spots **\u6574\u7EC4\u7CBE\u70BC\u8986\u5199**\u4E3A\u8BE5\u4EBA\u7269\u5F53\u524D\u4ECD\u672A\u63ED\u6653\u7684\u6838\u5FC3\u76F2\u533A\uFF08\u6BCF\u4EBA\u6700\u591A 5 \u6761\uFF09\uFF0C\u4E00\u65E6\u67D0\u79D8\u5BC6\u5DF2\u88AB\u63ED\u6653\u6216\u4E0D\u518D\u5F71\u54CD\u5F53\u524D\u5267\u60C5\uFF0C\u5FC5\u987B\u4ECE set_blind_spots \u4E2D\u79FB\u9664\uFF0C\u907F\u514D\u65B0\u65E7\u76F2\u533A\u91CD\u53E0\uFF1B
+   - \u5982\u679C\u4EBA\u7269\u53EA\u63A5\u89E6\u5230\u5FAE\u5F31\u6216\u5C40\u90E8\u7EBF\u7D22\uFF0C\u7528 belief \u5199\u660E\u5176\u5F53\u524D\u5408\u7406\u8BA4\u77E5/\u8BEF\u533A\uFF08\u226460\u5B57\uFF09\uFF0C\u907F\u514D\u6B63\u6587\u6A21\u578B\u66FF\u5979\u79D2\u731C\u771F\u76F8\u3002
 4. \u968F\u53E3\u7F16\u51FA\u7684\u65B0\u8BBE\u5B9A\u7528 create \u5EFA\u5361\uFF0C\u5E76\u586B\u5199 links \u5173\u8054\u5230\u76F8\u5173\u4EBA\u7269\u6216\u5730\u70B9\uFF1B\u5DF2\u6709\u6761\u76EE\u7528 target \u586B\u5199 id \u6216\u540D\u79F0\u66F4\u65B0\uFF0C\u4E0D\u8981\u91CD\u590D create\u3002
+   - \u4EBA\u7269\u6761\u76EE\uFF08kind="character"\uFF09\u7684 body \u4E25\u7981\u5199\u6210\u201C\u5267\u60C5\u7ECF\u5386\u6D41\u6C34\u8D26\u201D\uFF08\u7ECF\u5386\u5DF2\u7531\u5267\u60C5\u603B\u7ED3\u4E0E\u65F6\u75D5\u8D1F\u8D23\uFF09\uFF0C\u53EA\u8BB0\u5F55\u89D2\u8272\u5361/\u4E16\u754C\u4E66\u91CC\u539F\u672C\u6CA1\u6709\u7684**\u65B0\u589E\u7279\u8D28\u3001\u5916\u4F24/\u5916\u8C8C\u53D8\u5316\u3001\u65B0\u83B7\u5F97\u7684\u5173\u952E\u7269\u54C1/\u5E95\u724C\u6216\u56FA\u5B9A\u4E60\u60EF**\u3002
 5. \u65E0\u5B9E\u8D28\u8BBE\u5B9A\u65B0\u589E\u6216\u72B6\u6001\u53D8\u5316\u65F6\uFF0C\u8FD4\u56DE {"summary":"\u672C\u6BB5\u65E0\u8BBE\u5B9A\u53D8\u66F4","ops":[]}\u3002
 
 \u3010\u552F\u4E00\u8F93\u51FA\u683C\u5F0F\u3011
@@ -86123,7 +86153,7 @@ var init_storyBiblePrompts = __esm({
   "ops": [
     { "op": "create", "kind": "character|location|faction|item|lore|plot", "name": "\u540D\u79F0", "aliases": ["\u522B\u540D"], "state": "active", "statusLine": "\u226430\u5B57\u4E00\u53E5\u8BDD\u73B0\u72B6", "body": "100-300\u5B57\u5E72\u51C0\u8BBE\u5B9A\u6B63\u6587", "tags": ["\u5173\u952E\u8BCD"], "links": ["\u5173\u8054\u6761\u76EE\u540D\u6216id"], "knows": ["\u4EBA\u7269\u521D\u59CB\u5DF2\u77E5"], "blindSpots": ["\u4EBA\u7269\u521D\u59CB\u76F2\u533A"], "belief": "\u4EBA\u7269\u5F53\u524D\u8BA4\u77E5\u6216\u8BEF\u533A" },
     { "op": "update_status", "target": "\u5DF2\u6709\u6761\u76EEid\u6216\u540D\u79F0", "state": "active|ended|archived", "statusLine": "\u8986\u5199\u540E\u7684\u6700\u65B0\u4E00\u53E5\u8BDD\u73B0\u72B6", "note": "\u672C\u697C\u53D1\u751F\u7684\u5177\u4F53\u53D8\u5316\u539F\u56E0", "links": ["\u65B0\u589E\u5173\u8054"] },
-    { "op": "epistemic_update", "target": "\u4EBA\u7269id\u6216\u540D\u79F0", "add_knows": ["\u65B0\u83B7\u77E5\u4E8B\u5B9E"], "remove_knows": [], "add_blind_spots": ["\u65B0\u589E\u4E0D\u77E5\u60C5\u7684\u79D8\u5BC6"], "remove_blind_spots": [], "belief": "\u5F53\u524D\u5408\u7406\u8BA4\u77E5\u6216\u8BEF\u533A\uFF08\u226480\u5B57\uFF09", "reason": "\u77E5\u60C5\u8FB9\u754C\u53D8\u5316\u539F\u56E0" },
+    { "op": "epistemic_update", "target": "\u4EBA\u7269id\u6216\u540D\u79F0", "set_blind_spots": ["\u8986\u5199\u540E\u7684\u6700\u65B0\u672A\u63ED\u6653\u6838\u5FC3\u76F2\u533A\uFF08\u6700\u591A5\u6761\uFF0C\u5DF2\u63ED\u6653\u7684\u52A1\u5FC5\u5220\u6389\uFF09"], "set_knows": ["\u53EF\u9009\uFF1A\u5173\u952E\u5DF2\u83B7\u77E5\u8F6C\u6298\uFF08\u6700\u591A5\u6761\uFF09"], "belief": "\u5F53\u524D\u5408\u7406\u8BA4\u77E5\u6216\u8BEF\u533A\uFF08\u226460\u5B57\uFF09", "reason": "\u77E5\u60C5\u8FB9\u754C\u53D8\u5316\u539F\u56E0" },
     { "op": "merge_body", "target": "\u5DF2\u6709\u6761\u76EEid\u6216\u540D\u79F0", "body": "\u8865\u5145\u7684\u8BBE\u5B9A\u7EC6\u8282", "statusLine": "\u53EF\u9009\u66F4\u65B0\u73B0\u72B6", "aliases": [], "tags": [], "links": [] },
     { "op": "resolve_plot", "target": "\u5DF2\u6709\u4E3B\u7EBF/\u4F0F\u7B14id\u6216\u540D\u79F0", "statusLine": "\u5DF2\u56DE\u6536/\u5DF2\u5B8C\u6210\u7ED3\u8BBA", "note": "\u56DE\u6536\u7ECF\u8FC7" }
   ]
@@ -86199,8 +86229,8 @@ function runBibleRetrieval(rawBible, chat2 = [], {
   }
   const responder = findRespondingCharacter(bible, respondingName);
   const blindSpots = responder?.blindSpots || [];
-  const rawHits = recallBibleCards(bible, queryText, { enabled: true, max_cards: maxCards });
-  const cards = rawHits.map((hit) => ({
+  const rawHits = recallBibleCards(bible, queryText, { enabled: true, max_cards: maxCards + 4 });
+  const cards = rawHits.filter((hit) => hit.entry.kind !== "character").slice(0, maxCards).map((hit) => ({
     ...hit,
     isBlindSpot: overlapsBlindSpot(hit.entry, blindSpots)
   }));
@@ -86212,7 +86242,7 @@ function runBibleRetrieval(rawBible, chat2 = [], {
   }
   const recentVisibleCutoff = visibleIndices.length > 4 ? visibleIndices[visibleIndices.length - 4] : 0;
   const anchorFloors = /* @__PURE__ */ new Map();
-  for (const hit of cards) {
+  for (const hit of rawHits) {
     for (const rev of hit.entry.revisions || []) {
       if (Number.isInteger(rev.floor) && rev.floor >= 0) {
         anchorFloors.set(rev.floor, hit.entry.name);
@@ -86427,7 +86457,13 @@ function getStoryBibleInjectionPreview() {
   const config2 = getStoryBibleConfig();
   const bible = readBible(ctx2);
   const index2 = composeBibleIndex(bible, config2, estimateTokens, { endedRelations: collectTimetraceEndedRelations() });
-  const knowledge = composeBibleKnowledge(bible, config2, estimateTokens);
+  const chatList = Array.isArray(ctx2?.chat) ? ctx2.chat : [];
+  const recentText = chatList.slice(-8).map((m) => extractFloorText(m)).join("\n");
+  const knowledge = composeBibleKnowledge(bible, config2, estimateTokens, {
+    recentText,
+    respondingName: ctx2?.name2 || "",
+    currentFloor: Math.max(0, chatList.length - 1)
+  });
   const query = buildCurrentRecallQuery(ctx2);
   const retrieval = runBibleRetrieval(bible, ctx2?.chat || [], {
     query,
@@ -86857,7 +86893,7 @@ function renderStoryBibleOverviewCard(view2) {
   return `<section class="t-bible-overview-card">
         <div class="t-bible-overview-head">
             <strong>\u6D3B\u6001\u72B6\u6001\u4E0E\u786C\u7EA6\u675F\u901F\u89C8</strong>
-            <span class="t-bible-pill">\u6D3B\u8DC3 ${activeCount} \xB7 \u5DF2\u7ED3\u675F ${endedCount} \xB7 \u7EA6 ${view2.injection?.index?.tokens || 0} tok</span>
+            <span class="t-bible-pill">\u6D3B\u8DC3 ${activeCount} \xB7 \u5DF2\u7ED3\u675F ${endedCount}${view2.injection?.index?.tokens ? ` \xB7 \u7EA6 ${view2.injection.index.tokens} tok` : ""}</span>
         </div>
         <ul class="t-bible-overview-list">${itemsHtml}</ul>
     </section>`;
@@ -86979,6 +87015,21 @@ function renderStoryBibleGrid(view2, ui = {}) {
             </article>`;
   }).join("") : `<p class="t-memory-hint t-bible-empty">\u5C1A\u65E0\u5339\u914D\u7684\u6D3B\u6001\u8BBE\u5B9A\u6761\u76EE\u3002\u70B9\u51FB\u300C\u7ACB\u5373\u5BA1\u7A3F\u300D\u4ECE\u804A\u5929\u4E2D\u6C89\u6DC0\u8BBE\u5B9A\uFF0C\u6216\u4ECE\u53F3\u4E0A\u89D2\u300C\u22EF\u300D\u65B0\u5EFA / \u5BFC\u5165\u4E16\u754C\u4E66\u3002</p>`;
 }
+function renderBatchesView(bible) {
+  const batches = [...bible?.batches || []].reverse();
+  const listHtml = batches.length ? `<ul class="t-bible-revs">${batches.map((b) => `<li><span class="t-bible-rev-floor">\u7B2C ${b.startFloor}\uFF5E${b.endFloor} \u697C</span><span><strong>\u53D8\u66F4 ${b.opsCount} \u9879</strong> \xB7 ${escape6(b.summary || "\u5DF2\u540C\u6B65\u8BBE\u5B9A\u53D8\u5316")}</span></li>`).join("")}</ul>` : `<p class="t-memory-hint">\u5F53\u524D\u8FD8\u6CA1\u6709\u7EF4\u57FA\u5BA1\u7A3F\u8BB0\u5F55\u3002</p>`;
+  return `<section class="t-bible-detail-view" aria-label="\u7EF4\u57FA\u5BA1\u7A3F\u8BB0\u5F55">
+        <div class="t-bible-detail-top">
+            <button type="button" class="t-btn" data-bible-action="close-batches">\u2190 \u8FD4\u56DE\u8BBE\u5B9A\u7EF4\u57FA</button>
+            ${batches.length ? `<button type="button" class="t-btn" data-bible-action="undo-batch">\u21BA \u64A4\u9500\u4E0A\u6B21\u5BA1\u7A3F</button>` : ""}
+        </div>
+        <article class="t-bible-detail-card">
+            <h2 class="t-bible-detail-title">\u7EF4\u57FA\u5BA1\u7A3F\u8BB0\u5F55</h2>
+            <p class="t-bible-meta">\u5171 ${batches.length} \u6B21\u5BA1\u7A3F\u6279\u6B21\uFF08\u6700\u65B0\u5728\u524D\uFF09\uFF0C\u6309\u697C\u5C42\u533A\u95F4\u8BB0\u5F55\u6BCF\u6B21 Wiki Diff \u53D8\u66F4\u3002</p>
+            <div class="t-bible-detail-block">${listHtml}</div>
+        </article>
+    </section>`;
+}
 function renderStoryBiblePanel(view2, ui = {}) {
   const bible = view2?.bible || { entries: [], batches: [], lastReviewedFloor: -1 };
   const entries = bible.entries || [];
@@ -87030,6 +87081,7 @@ function renderStoryBiblePanel(view2, ui = {}) {
                 </div>
             </article>`;
   }).join("") : `<p class="t-memory-hint t-bible-empty">\u5C1A\u65E0\u5339\u914D\u7684\u6D3B\u6001\u8BBE\u5B9A\u6761\u76EE\u3002\u70B9\u51FB\u300C\u7ACB\u5373\u5BA1\u7A3F\u300D\u4ECE\u804A\u5929\u4E2D\u6C89\u6DC0\u8BBE\u5B9A\uFF0C\u6216\u4ECE\u53F3\u4E0A\u89D2\u300C\u22EF\u300D\u65B0\u5EFA / \u5BFC\u5165\u4E16\u754C\u4E66\u3002</p>`;
+  if (ui.showBatches && !ui.editing) return renderBatchesView(bible);
   const detailEntry = ui.detailId ? byId2.get(ui.detailId) : null;
   if (detailEntry && !ui.editing) return renderDetailModal(detailEntry, entries);
   return `<section class="t-bible-panel" aria-label="\u8BBE\u5B9A\u7EF4\u57FA">
@@ -87047,6 +87099,7 @@ function renderStoryBiblePanel(view2, ui = {}) {
                         <button type="button" class="t-bible-more-item" data-bible-action="new-entry">\uFF0B \u65B0\u5EFA\u8BBE\u5B9A\u6761\u76EE</button>
                         <button type="button" class="t-bible-more-item" data-bible-action="import-wb">\u2193 \u4ECE\u4E16\u754C\u4E66\u5BFC\u5165\u5E95\u7A3F</button>
                         <button type="button" class="t-bible-more-item" data-bible-action="export-wb" ${entries.length ? "" : "disabled"}>\u2191 \u5BFC\u51FA\u4E3A\u6807\u51C6\u4E16\u754C\u4E66</button>
+                        <button type="button" class="t-bible-more-item" data-bible-action="show-batches">\u2630 \u5BA1\u7A3F\u8BB0\u5F55\uFF08${bible.batches?.length || 0}\u6B21\uFF09</button>
                         <button type="button" class="t-bible-more-item" data-bible-action="re-review-all" ${view2?.busy ? "disabled" : ""}>\u21BB \u91CD\u65B0\u5BA1\u5168\u90E8\u5185\u5BB9</button>
                         ${bible.batches?.length ? `<button type="button" class="t-bible-more-item" data-bible-action="undo-batch">\u21BA \u64A4\u9500\u4E0A\u6B21\u5BA1\u7A3F</button>` : ""}
                         ${bible.batches?.length || entries.length ? `<button type="button" class="t-bible-more-item" data-bible-action="undo-all">\u232B \u4E00\u952E\u64A4\u9500\u5168\u90E8\u5BA1\u7A3F</button>` : ""}
@@ -89523,7 +89576,7 @@ function openStoryMemoryWindow(options2 = {}) {
   root.querySelector(".t-memory-header-actions").insertBefore(help.root, root.querySelector('[data-action="close"]'));
   const requestedTab = options2.tab === "facts" ? "bible" : options2.tab;
   let tab = TABS.some(([key]) => key === requestedTab) ? requestedTab : "current";
-  let bibleUi = { kind: "all", search: "", editing: null, detailId: null };
+  let bibleUi = { kind: "all", search: "", editing: null, detailId: null, showBatches: false };
   let unsubscribeBible = null;
   let timeQuery = "", timeSearchOpen = false, timeFilter = "all", timeFocus = null;
   let factQuery = "", factFilter = "current", factEditing = null;
@@ -89637,25 +89690,19 @@ function openStoryMemoryWindow(options2 = {}) {
     const visible = memory.segments.filter((segment) => !segment.mergedInto);
     const recapChars = String(memory.recap || "").replace(/\s+/g, "").length;
     const recapHint = recapChars ? `<p class="t-memory-hint">\u5168\u7A0B\u6897\u6982\u53EA\u5728\u6574\u4F53\u5386\u53F2\u8109\u7EDC\u6709\u5B9E\u8D28\u53D8\u5316\u65F6\u66F4\u65B0\uFF1B\u5B8F\u89C2\u7ECF\u8FC7\u89C1\u9636\u6BB5\uFF0C\u5177\u4F53\u7EC6\u8282\u89C1\u5206\u6BB5\u6458\u8981\u3002\u73B0\u5728\u7EA6 ${recapChars} \u5B57\u3002</p>` : "";
-    return `<div class="t-memory-cover"><div>${heading}<p class="t-memory-cover-serial">${memory.segments.length ? `\u7B2C ${archived} \u6B21\u5F52\u6863` : "\u7B49\u5F85\u6545\u4E8B\u7559\u4E0B\u7B2C\u4E00\u9053\u8F68\u8FF9"} \xB7 NARRATIVE ATLAS</p></div><div class="t-memory-cover-art">${astrolabe}</div></div><div class="t-memory-reading-grid"><article class="t-memory-narrative"><h3><span>I.</span> \u6545\u4E8B\u8D70\u5230\u8FD9\u91CC</h3>${textBlock(memory.recap, "", "\u5F00\u542F\u540E\u53F0\u81EA\u52A8\u6574\u7406\u540E\uFF0C\u8F83\u65E9\u6B63\u6587\u4F1A\u5728\u8FD9\u91CC\u5F62\u6210\u5168\u7A0B\u6897\u6982\u3002", true)}${recapHint}${renderStages(view2)}${last ? `<div class="t-memory-ribbon">${visible.slice(-3).map((segment) => `<button type="button" data-jump-tab="records">\u7B2C ${segment.start}\uFF5E${segment.end} \u697C<small>${escape9(segment.summary)}</small></button>`).join("")}</div>` : ""}</article><aside>${renderTimetraceCurrent(view2.timetrace, true)}${renderStoryBibleOverviewCard(getStoryBibleView({ withInjection: true }))}<button type="button" class="t-memory-margin-link" data-jump-tab="records"><span>\u25F7 \u5267\u60C5\u7F16\u5E74\u53F2</span><strong>${visible.length} \u2197</strong></button></aside></div>`;
+    return `<div class="t-memory-cover"><div>${heading}<p class="t-memory-cover-serial">${memory.segments.length ? `\u7B2C ${archived} \u6B21\u5F52\u6863` : "\u7B49\u5F85\u6545\u4E8B\u7559\u4E0B\u7B2C\u4E00\u9053\u8F68\u8FF9"} \xB7 NARRATIVE ATLAS</p></div><div class="t-memory-cover-art">${astrolabe}</div></div><div class="t-memory-reading-grid"><article class="t-memory-narrative"><h3><span>I.</span> \u6545\u4E8B\u8D70\u5230\u8FD9\u91CC</h3>${textBlock(memory.recap, "", "\u5F00\u542F\u540E\u53F0\u81EA\u52A8\u6574\u7406\u540E\uFF0C\u8F83\u65E9\u6B63\u6587\u4F1A\u5728\u8FD9\u91CC\u5F62\u6210\u5168\u7A0B\u6897\u6982\u3002", true)}${recapHint}${renderStages(view2)}${last ? `<div class="t-memory-ribbon">${visible.slice(-3).map((segment) => `<button type="button" data-jump-tab="records">\u7B2C ${segment.start}\uFF5E${segment.end} \u697C<small>${escape9(segment.summary)}</small></button>`).join("")}</div>` : ""}</article><aside>${renderTimetraceCurrent(view2.timetrace, true)}${renderStoryBibleOverviewCard(getStoryBibleView())}<button type="button" class="t-memory-margin-link" data-jump-tab="records"><span>\u25F7 \u5267\u60C5\u7F16\u5E74\u53F2</span><strong>${visible.length} \u2197</strong></button></aside></div>`;
   }
   function rangeTime(record2) {
     if (!record2.timeRange) return "";
     const range3 = record2.timeRange;
     return `<button type="button" class="t-memory-time-range" data-action="time-range" data-start="${record2.start}" data-end="${record2.end}">${escape9(range3.start)}${range3.end !== range3.start ? ` \uFF5E ${escape9(range3.end)}` : ""}<small>${record2.timeBinding?.source === "timetrace" ? "\u5DF2\u7ED1\u5B9A\u65F6\u75D5 \xB7 " : ""}${escape9(TIMETRACE_BASES[range3.basis])} \u2197</small></button>`;
   }
-  function renderBibleBatchesSection() {
-    const bibleView = getStoryBibleView();
-    const batches = [...bibleView.bible?.batches || []].reverse().slice(0, 12);
-    if (!batches.length) return "";
-    return '<section class="t-bible-overview-card"><div class="t-bible-overview-head"><strong>\u6D3B\u6001\u7EF4\u57FA\u5BA1\u7A3F\u8BB0\u5F55\uFF08Wiki Diff\uFF09</strong><button type="button" class="t-btn" data-bible-action="undo-batch">\u64A4\u9500\u6700\u8FD1\u4E00\u6B21\u5BA1\u7A3F</button></div><ul class="t-bible-overview-list">' + batches.map((b) => "<li><strong>\u7B2C " + b.startFloor + "\uFF5E" + b.endFloor + " \u697C</strong>\uFF08\u53D8\u66F4 " + b.opsCount + " \u9879\uFF09\uFF1A" + escape9(b.summary) + "</li>").join("") + "</ul></section>";
-  }
   function renderRecords(memory, undo = { available: false, labels: [] }) {
     const newestFirst = (a, b) => b.end - a.end || b.start - a.start;
     const top = memory.segments.filter((segment) => !segment.mergedInto).sort(newestFirst);
     const mergedAway = memory.segments.length - top.length;
     const summary2 = !top.length && undo.available ? `\u6682\u65E0\u5206\u6BB5\u603B\u7ED3\uFF1B\u5DF2\u6709${undo.labels.join("\u3001")}\u6570\u636E\uFF0C\u53EF\u5728\u8FD9\u91CC\u64A4\u9500\u3002` : mergedAway ? `\u6700\u65B0\u5386\u53F2\u5728\u524D\uFF0C\u5171 ${top.length} \u6BB5\uFF0C\u5176\u4E2D ${mergedAway} \u6BB5\u5DF2\u5408\u5E76\u3002` : `\u6700\u65B0\u5386\u53F2\u5728\u524D\uFF0C\u5171 ${top.length} \u6BB5\u3002`;
-    return renderBibleBatchesSection() + pageHeading(
+    return pageHeading(
       "\u5267\u60C5\u7F16\u5E74\u53F2",
       summary2,
       button7("undo", undo.available && !undo.latest ? "\u64A4\u9500\u65E0\u6765\u6E90\u6570\u636E" : "\u64A4\u9500\u6700\u8FD1\u6570\u636E", undo.available ? "" : "disabled") + button7("undo-all", "\u64A4\u9500\u5168\u90E8\u6570\u636E", undo.available ? "" : "disabled")
@@ -89709,7 +89756,10 @@ function openStoryMemoryWindow(options2 = {}) {
             ${view2.injection.recent?.length ? `<p class="t-memory-hint">\u672C\u8F6E\u76F4\u63A5\u6CE8\u5165\u6700\u8FD1\u6574\u7406\u7684\u5206\u6BB5\uFF1A${escape9(view2.injection.recent.map((entry) => entry.title).join("\u3001"))}\u3002\u8FD9\u4E9B\u6458\u8981\u53EA\u538B\u7F29\u8FC7\u4E00\u6B21\uFF0C\u6BD4\u5168\u7A0B\u6897\u6982\u4E0E\u9636\u6BB5\u66F4\u7EC6\u3002</p>` : ""}
             ${view2.injection.recentOmitted?.length ? `<p class="t-memory-error">\u6700\u8FD1\u5206\u6BB5\u9884\u7B97\u672A\u5BB9\u7EB3\uFF1A${escape9(view2.injection.recentOmitted.join("\u3001"))}\u3002\u672C\u8F6E\u6574\u6BB5\u7701\u7565\uFF0C\u6863\u6848\u4ECD\u4FDD\u7559\uFF1B\u53EF\u63D0\u9AD8\u300C\u6700\u8FD1\u5206\u6BB5\u6458\u8981\u6700\u591A\u5360\u591A\u5C11 token\u300D\u6216\u51CF\u5C11\u6CE8\u5165\u6BB5\u6570\u3002</p>` : ""}
             <p class="t-memory-hint">\u672C\u9875\u4EC5\u9884\u89C8\u6545\u4E8B\u8BB0\u5FC6\u4E0E\u65F6\u75D5\uFF1B\u56DE\u58F0\u53EC\u56DE\u7684\u539F\u6587\u91C7\u7528\u60C5\u51B5\u5728\u804A\u5929\u53D1\u9001\u533A\u53CD\u9988\u6761\u4E2D\u67E5\u770B\u3002</p>
-            <pre class="t-memory-source">${escape9(view2.injection.text || (view2.sourcePending ? "\u6765\u6E90\u5F85\u6838\u5BF9\uFF1A\u5DF2\u6709\u6863\u6848\u5DF2\u4FDD\u7559\uFF0C\u63D0\u793A\u8BCD\u6CE8\u5165\u6682\u7F13\u3002" : "\u5C1A\u672A\u5EFA\u7ACB\u8BB0\u5FC6\u3002"))}</pre><h3>\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55 \xB7 \u5E38\u9A7B\u6CE8\u5165\uFF08\u7EA6 ${getStoryBibleView({ withInjection: true }).injection.index.tokens} token\uFF09</h3><pre class="t-memory-source">${escape9(getStoryBibleView({ withInjection: true }).injection.index.text || "\u5F53\u524D\u5C1A\u672A\u5EFA\u7ACB\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55\u3002")}</pre><h3>\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8868 \xB7 \u9632\u795E\u673A\u5999\u7B97\u5E38\u9A7B\u6CE8\u5165\uFF08\u7EA6 ${getStoryBibleView({ withInjection: true }).injection.knowledge.tokens} token\uFF09</h3><pre class="t-memory-source">${escape9(getStoryBibleView({ withInjection: true }).injection.knowledge.text || "\u5C1A\u672A\u8BB0\u5F55\u4EBA\u7269\u5DF2\u77E5/\u76F2\u533A\u8FB9\u754C\u3002")}</pre><h3>\u56DE\u58F0\u53EC\u56DE \xB7 \u7EF4\u57FA\u8BE6\u60C5\u4E0E\u9690\u85CF\u539F\u6587\uFF08\u7EA6 ${getStoryBibleView({ withInjection: true }).injection.retrieval?.tokens || 0} token\uFF09</h3><pre class="t-memory-source">${escape9(getStoryBibleView({ withInjection: true }).injection.retrieval?.text || "\u672C\u8F6E\u672A\u547D\u4E2D\u989D\u5916\u7EF4\u57FA\u5361\u7247\u6216\u9690\u85CF\u539F\u6587\u3002")}</pre><h3>\u6545\u4E8B\u65F6\u95F4 \xB7 \u5B8C\u6574\u6CE8\u5165</h3><pre class="t-memory-source">${escape9(view2.timetrace.injection || "\u5F53\u524D\u672A\u6CE8\u5165\u6545\u4E8B\u65F6\u95F4\u3002")}</pre>`;
+            <pre class="t-memory-source">${escape9(view2.injection.text || (view2.sourcePending ? "\u6765\u6E90\u5F85\u6838\u5BF9\uFF1A\u5DF2\u6709\u6863\u6848\u5DF2\u4FDD\u7559\uFF0C\u63D0\u793A\u8BCD\u6CE8\u5165\u6682\u7F13\u3002" : "\u5C1A\u672A\u5EFA\u7ACB\u8BB0\u5FC6\u3002"))}</pre>${(() => {
+      const bi = getStoryBibleView({ withInjection: true }).injection;
+      return `<h3>\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55 \xB7 \u5E38\u9A7B\u6CE8\u5165\uFF08\u7EA6 ${bi.index.tokens} token\uFF09</h3><pre class="t-memory-source">${escape9(bi.index.text || "\u5F53\u524D\u5C1A\u672A\u5EFA\u7ACB\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55\u3002")}</pre><h3>\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8868 \xB7 \u9632\u795E\u673A\u5999\u7B97\u5E38\u9A7B\u6CE8\u5165\uFF08\u7EA6 ${bi.knowledge.tokens} token\uFF09</h3><pre class="t-memory-source">${escape9(bi.knowledge.text || "\u5C1A\u672A\u8BB0\u5F55\u4EBA\u7269\u5DF2\u77E5/\u76F2\u533A\u8FB9\u754C\u3002")}</pre><h3>\u56DE\u58F0\u53EC\u56DE \xB7 \u7EF4\u57FA\u8BE6\u60C5\u4E0E\u9690\u85CF\u539F\u6587\uFF08\u7EA6 ${bi.retrieval?.tokens || 0} token\uFF09</h3><pre class="t-memory-source">${escape9(bi.retrieval?.text || "\u672C\u8F6E\u672A\u547D\u4E2D\u989D\u5916\u7EF4\u57FA\u5361\u7247\u6216\u9690\u85CF\u539F\u6587\u3002")}</pre>`;
+    })()}<h3>\u6545\u4E8B\u65F6\u95F4 \xB7 \u5B8C\u6574\u6CE8\u5165</h3><pre class="t-memory-source">${escape9(view2.timetrace.injection || "\u5F53\u524D\u672A\u6CE8\u5165\u6545\u4E8B\u65F6\u95F4\u3002")}</pre>`;
     if (tab === "current") return renderCurrent(view2);
     return renderRecords(memory, view2.undo);
   }
@@ -90285,8 +90335,21 @@ function openStoryMemoryWindow(options2 = {}) {
         render2();
         return;
       }
+      if (bAct === "show-batches") {
+        bibleUi.showBatches = true;
+        bibleUi.detailId = null;
+        bibleUi.editing = null;
+        render2();
+        return;
+      }
+      if (bAct === "close-batches") {
+        bibleUi.showBatches = false;
+        render2();
+        return;
+      }
       if (bAct === "new-entry") {
         bibleUi.detailId = null;
+        bibleUi.showBatches = false;
         bibleUi.editing = { kind: "lore", state: "active", name: "", aliases: [], statusLine: "", body: "", tags: [], links: [] };
         render2();
         return;
@@ -90352,6 +90415,7 @@ function openStoryMemoryWindow(options2 = {}) {
         if (typeof window === "undefined" || window.confirm("\u786E\u8BA4\u64A4\u9500\u5168\u90E8\u5BA1\u7A3F\u5E76\u6E05\u7A7A\u5F53\u524D\u804A\u5929\u7684\u6D3B\u6001\u8BBE\u5B9A\u7EF4\u57FA\u5417\uFF1F\uFF08\u4E0D\u5F71\u54CD\u804A\u5929\u6B63\u6587\uFF09")) {
           bibleUi.detailId = null;
           bibleUi.editing = null;
+          bibleUi.showBatches = false;
           void clearStoryBible();
         }
         return;
@@ -90360,6 +90424,7 @@ function openStoryMemoryWindow(options2 = {}) {
         if (typeof window === "undefined" || window.confirm("\u5C06\u6E05\u7A7A\u5F53\u524D\u804A\u5929\u7684\u5DF2\u6709\u7EF4\u57FA\u5BA1\u7A3F\u8BB0\u5F55\uFF0C\u5E76\u4ECE\u7B2C 0 \u697C\u5F00\u59CB\u81EA\u52A8\u5206\u6279\u91CD\u65B0\u5BA1\u7A3F\u5168\u90E8\u5185\u5BB9\uFF0C\u662F\u5426\u7EE7\u7EED\uFF1F")) {
           bibleUi.detailId = null;
           bibleUi.editing = null;
+          bibleUi.showBatches = false;
           void reReviewAllStoryBible().catch((err) => {
             localError = err?.message || String(err);
             render2();
