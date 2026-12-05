@@ -37050,7 +37050,7 @@ orientation \u4EC5\u52A0\u5230 frames \u4E2D\u7684\u5404\u4E2A\u5BF9\u8C61\uFF0C
   return { available, fixed, content };
 }
 function continuousSelection(unitIds, source2, frameId) {
-  if (!Array.isArray(unitIds) || !unitIds.length || unitIds.length > MAX_PREPARATION_UNITS) throw invalidReply("AI \u753B\u9762\u7684\u539F\u6587\u8303\u56F4\u4E3A\u7A7A\u6216\u8FC7\u5927\u3002");
+  if (!Array.isArray(unitIds) || !unitIds.length) throw invalidReply("AI \u753B\u9762\u7684\u539F\u6587\u8303\u56F4\u4E3A\u7A7A\u3002");
   const start = source2.units.findIndex((unit) => unit.id === unitIds[0]);
   if (start < 0 || unitIds.some((id4, offset) => typeof id4 !== "string" || source2.units[start + offset]?.id !== id4)) {
     throw invalidReply("AI \u8FD4\u56DE\u4E86\u4E0D\u5B58\u5728\u3001\u91CD\u590D\u3001\u8DF3\u6BB5\u6216\u9006\u5E8F\u7684 unitIds\u3002");
