@@ -67620,9 +67620,12 @@ function normalizeBibleEntry(raw = {}, fallbackIndex = 0) {
   const aliases = cleanList(raw.aliases, 12).filter((a) => a.toLocaleLowerCase() !== name.toLocaleLowerCase());
   const tags = cleanList(raw.tags, 16);
   const links = cleanList(raw.links, 20);
-  const knows = cleanList(raw.knows, 16);
-  const blindSpots = cleanList(raw.blindSpots || raw.blind_spots, 16);
-  const belief = cleanText(raw.belief || raw.currentBelief || "", 180);
+  const knows = cleanEpistemicList(raw.knows, 16);
+  const blindSpots = cleanEpistemicList(raw.blindSpots || raw.blind_spots, 16);
+  const belief = cleanEpistemicBelief(raw.belief || raw.currentBelief || "", 180);
+  const createdFloor = Number.isInteger(raw.createdFloor) ? raw.createdFloor : 0;
+  const updatedFloor = Number.isInteger(raw.updatedFloor) ? raw.updatedFloor : 0;
+  const epistemicFloor = Number.isInteger(raw.epistemicFloor) ? raw.epistemicFloor : updatedFloor;
   const relations = Array.isArray(raw.relations) ? raw.relations.filter(isObj).map((r) => ({
     targetId: cleanText(r.targetId || r.target_id, 64),
     targetName: cleanText(r.targetName || r.target_name, 60),
@@ -67644,6 +67647,7 @@ function normalizeBibleEntry(raw = {}, fallbackIndex = 0) {
     prevKnows: Array.isArray(rev.prevKnows) ? rev.prevKnows : null,
     prevBlindSpots: Array.isArray(rev.prevBlindSpots) ? rev.prevBlindSpots : null,
     prevBelief: typeof rev.prevBelief === "string" ? rev.prevBelief : null,
+    prevEpistemicFloor: Number.isInteger(rev.prevEpistemicFloor) ? rev.prevEpistemicFloor : null,
     at: cleanText(rev.at, 40)
   })) : [];
   return {
@@ -67660,8 +67664,9 @@ function normalizeBibleEntry(raw = {}, fallbackIndex = 0) {
     knows,
     blindSpots,
     belief,
-    createdFloor: Number.isInteger(raw.createdFloor) ? raw.createdFloor : 0,
-    updatedFloor: Number.isInteger(raw.updatedFloor) ? raw.updatedFloor : 0,
+    createdFloor,
+    updatedFloor,
+    epistemicFloor,
     revisions
   };
 }
@@ -67763,6 +67768,7 @@ ${extraBody}` : extraBody;
         belief: opItem.belief,
         createdFloor: startFloor,
         updatedFloor: endFloor,
+        epistemicFloor: endFloor,
         revisions: [{ batchId: id3, floor: startFloor, endFloor, op: "create", summary: cleanText(opItem.reason || opItem.statusLine || `\u65B0\u589E${BIBLE_KIND_LABELS[kind]}`, 140), prevState: null, prevStatusLine: null, prevBody: null, at: now }]
       }, bible.entries.length);
       bible.entries.push(entry);
@@ -67810,18 +67816,24 @@ ${nextBody}` : nextBody;
         prevBody: target.body,
         prevKnows: [...target.knows || []],
         prevBlindSpots: [...target.blindSpots || []],
-        prevBelief: target.belief || ""
+        prevBelief: target.belief || "",
+        prevEpistemicFloor: target.epistemicFloor
       };
       const replaceKnows = Array.isArray(opItem.set_knows) ? opItem.set_knows : Array.isArray(opItem.replace_knows) ? opItem.replace_knows : null;
-      const replaceBlind = Array.isArray(opItem.set_blind_spots) ? opItem.set_blind_spots : Array.isArray(opItem.replace_blind_spots) ? opItem.replace_blind_spots : null;
-      const addKnows = cleanList(opItem.add_knows || (!replaceKnows && Array.isArray(opItem.knows) ? opItem.knows : []), 8);
-      const removeKnows = new Set(cleanList(opItem.remove_knows || [], 8).map((x) => x.toLocaleLowerCase()));
-      const addBlind = cleanList(opItem.add_blind_spots || (!replaceBlind ? opItem.blindSpots || opItem.blind_spots || [] : []), 8);
-      const removeBlind = new Set(cleanList(opItem.remove_blind_spots || [], 8).map((x) => x.toLocaleLowerCase()));
+      const replaceBlind = opItem.clear_blind_spots === true ? [] : Array.isArray(opItem.set_blind_spots) ? opItem.set_blind_spots : Array.isArray(opItem.replace_blind_spots) ? opItem.replace_blind_spots : null;
+      const addKnows = cleanEpistemicList(opItem.add_knows || (!replaceKnows && Array.isArray(opItem.knows) ? opItem.knows : []), 8);
+      const removeKnows = new Set(cleanEpistemicList(opItem.remove_knows || [], 8).map((x) => x.toLocaleLowerCase()));
+      const addBlind = cleanEpistemicList(opItem.add_blind_spots || (!replaceBlind ? opItem.blindSpots || opItem.blind_spots || [] : []), 8);
+      const removeBlind = new Set(cleanEpistemicList(opItem.remove_blind_spots || [], 8).map((x) => x.toLocaleLowerCase()));
       for (const k of addKnows) removeBlind.add(k.toLocaleLowerCase());
-      target.knows = replaceKnows ? cleanList(replaceKnows, 8) : cleanList([...(target.knows || []).filter((x) => !removeKnows.has(x.toLocaleLowerCase())), ...addKnows], 8);
-      target.blindSpots = replaceBlind ? cleanList(replaceBlind, 5) : cleanList([...(target.blindSpots || []).filter((x) => !removeBlind.has(x.toLocaleLowerCase())), ...addBlind], 5);
-      if (typeof opItem.belief === "string") target.belief = cleanText(opItem.belief, 180);
+      target.knows = replaceKnows ? cleanEpistemicList(replaceKnows, 8) : cleanEpistemicList([...(target.knows || []).filter((x) => !removeKnows.has(x.toLocaleLowerCase())), ...addKnows], 8);
+      target.blindSpots = replaceBlind ? cleanEpistemicList(replaceBlind, 5) : cleanEpistemicList([...(target.blindSpots || []).filter((x) => !removeBlind.has(x.toLocaleLowerCase())), ...addBlind], 5);
+      if (opItem.clear_belief === true || opItem.belief === null) {
+        target.belief = "";
+      } else if (typeof opItem.belief === "string") {
+        target.belief = cleanEpistemicBelief(opItem.belief, 180);
+      }
+      target.epistemicFloor = endFloor;
       target.updatedFloor = endFloor;
       target.revisions.push({ batchId: id3, floor: startFloor, endFloor, op: "epistemic_update", summary: cleanText(opItem.reason || "\u66F4\u65B0\u4EBA\u7269\u77E5\u60C5\u8FB9\u754C", 140), ...prev, at: now });
       applied.push({ op: "epistemic_update", id: target.id, name: target.name });
@@ -67878,10 +67890,16 @@ function rollbackBibleFromFloor(rawBible, floor2) {
       if (first.prevState) entry.state = first.prevState;
       if (typeof first.prevStatusLine === "string") entry.statusLine = first.prevStatusLine;
       if (typeof first.prevBody === "string") entry.body = first.prevBody;
-      if (Array.isArray(first.prevRelations)) entry.relations = first.prevRelations;
-      if (Array.isArray(first.prevKnows)) entry.knows = first.prevKnows;
-      if (Array.isArray(first.prevBlindSpots)) entry.blindSpots = first.prevBlindSpots;
-      if (typeof first.prevBelief === "string") entry.belief = first.prevBelief;
+      const firstRel = undone.find((r) => Array.isArray(r.prevRelations));
+      if (firstRel) entry.relations = firstRel.prevRelations;
+      const firstKnows = undone.find((r) => Array.isArray(r.prevKnows));
+      if (firstKnows) entry.knows = firstKnows.prevKnows;
+      const firstBlind = undone.find((r) => Array.isArray(r.prevBlindSpots));
+      if (firstBlind) entry.blindSpots = firstBlind.prevBlindSpots;
+      const firstBelief = undone.find((r) => typeof r.prevBelief === "string");
+      if (firstBelief) entry.belief = firstBelief.prevBelief;
+      const firstEpFloor = undone.find((r) => Number.isInteger(r.prevEpistemicFloor));
+      if (firstEpFloor) entry.epistemicFloor = firstEpFloor.prevEpistemicFloor;
       entry.revisions = entry.revisions.filter((r) => r.floor < cut);
       entry.updatedFloor = entry.revisions.at(-1)?.endFloor ?? entry.createdFloor;
     }
@@ -67942,27 +67960,45 @@ function composeBibleKnowledge(rawBible, rawConfig = {}, estimate = (s) => Math.
     if (recentText && validAliases.some((a) => recentText.includes(a))) return 1;
     return 0;
   };
-  const scoped = bible.entries.filter((e) => e.kind === "character" && e.state === "active" && (e.blindSpots.length || e.belief)).map((entry) => ({ entry, tier: matchSceneTier(entry) })).filter((item2) => item2.tier >= 1).sort((a, b) => b.tier - a.tier || b.entry.updatedFloor - a.entry.updatedFloor);
+  const currentFloor = Number.isInteger(options2?.currentFloor) ? Math.max(0, options2.currentFloor) : 0;
+  const getSyncFloor = (entry) => Number.isInteger(entry.epistemicFloor) ? entry.epistemicFloor : entry.updatedFloor || 0;
+  const scoped = bible.entries.filter((e) => e.kind === "character" && e.state === "active" && (e.blindSpots.length || e.belief)).map((entry) => ({ entry, tier: matchSceneTier(entry), syncFloor: getSyncFloor(entry) })).filter((item2) => item2.tier >= 1).sort((a, b) => b.tier - a.tier || b.syncFloor - a.syncFloor);
   if (!scoped.length) return { text: "", tokens: 0, count: 0 };
-  const header = `<\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8868>
-\u4EE5\u4E0B\u4EC5\u5217\u51FA\u5F53\u524D\u573A\u666F\u76F8\u5173\u4EBA\u7269\u7684\u300C\u672A\u63ED\u6653\u76F2\u533A\u300D\u4E0E\u300C\u5F53\u524D\u8BEF\u533A\u300D\uFF1A
-1. \u672A\u7ECF\u5267\u60C5\u660E\u786E\u544A\u77E5\u6216\u4EB2\u773C\u76EE\u7779\u7684\u300C\u8BA4\u77E5\u76F2\u533A\u300D\u5185\u5BB9\uFF0C\u89D2\u8272\u7EDD\u5BF9\u4E0D\u77E5\u60C5\uFF1B
-2. \u7981\u6B62\u8BA9\u89D2\u8272\u4EC5\u51ED\u5FAE\u5F31\u7EBF\u7D22\u3001\u76F4\u89C9\u6216\u5DE7\u5408\u201C\u795E\u673A\u5999\u7B97\u201D\u731C\u4E2D\u76F2\u533A\u771F\u76F8\uFF1B
-3. \u9762\u5BF9\u5C40\u90E8\u7EBF\u7D22\u65F6\uFF0C\u5FC5\u987B\u4F18\u5148\u6309\u5176\u300C\u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\u300D\u8FDB\u884C\u5408\u4E4E\u4EBA\u8BBE\u7684\u53CD\u5E94\u4E0E\u8BEF\u5224\u3002`;
+  const buildHeader = (withStaleRule) => {
+    const rules = [
+      "<\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8868>",
+      "\u4EE5\u4E0B\u4EC5\u5217\u51FA\u5F53\u524D\u573A\u666F\u76F8\u5173\u4EBA\u7269\u7684\u300C\u672A\u63ED\u6653\u76F2\u533A\u300D\u4E0E\u300C\u5F53\u524D\u8BEF\u533A\u300D\uFF1A",
+      "1. \u672A\u7ECF\u5267\u60C5\u660E\u786E\u544A\u77E5\u6216\u4EB2\u773C\u76EE\u7779\u7684\u300C\u8BA4\u77E5\u76F2\u533A\u300D\u5185\u5BB9\uFF0C\u89D2\u8272\u7EDD\u5BF9\u4E0D\u77E5\u60C5\uFF1B",
+      "2. \u7981\u6B62\u8BA9\u89D2\u8272\u4EC5\u51ED\u5FAE\u5F31\u7EBF\u7D22\u3001\u76F4\u89C9\u6216\u5DE7\u5408\u201C\u795E\u673A\u5999\u7B97\u201D\u731C\u4E2D\u76F2\u533A\u771F\u76F8\uFF1B",
+      withStaleRule ? "3. \u9762\u5BF9\u5C40\u90E8\u7EBF\u7D22\u65F6\uFF0C\u5FC5\u987B\u4F18\u5148\u6309\u5176\u300C\u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\u300D\u8FDB\u884C\u5408\u4E4E\u4EBA\u8BBE\u7684\u53CD\u5E94\u4E0E\u8BEF\u5224\uFF1B" : "3. \u9762\u5BF9\u5C40\u90E8\u7EBF\u7D22\u65F6\uFF0C\u5FC5\u987B\u4F18\u5148\u6309\u5176\u300C\u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\u300D\u8FDB\u884C\u5408\u4E4E\u4EBA\u8BBE\u7684\u53CD\u5E94\u4E0E\u8BEF\u5224\u3002"
+    ];
+    if (withStaleRule) {
+      rules.push("4. \u6807\u6709\u300C\u622A\u81F3\u7B2C X \u697C\u79BB\u573A\u524D\u7684\u65E7\u8BB0\u5F55\u300D\u7684\u4EBA\u7269\u4E3A\u4E45\u8FDD\u91CD\u9022\u6216\u8FD1\u671F\u672A\u540C\u6B65\u89D2\u8272\uFF1A\u5176\u79C1\u5BC6\u76F2\u533A\u5728\u672A\u88AB\u544A\u77E5\u524D\u4F9D\u7136\u4E0D\u77E5\u60C5\uFF1B\u4F46\u5176\u300C\u79BB\u573A\u524D\u65E7\u8BA4\u77E5\u300D\u4EC5\u4EE3\u8868\u4E0A\u6B21\u9732\u9762\u65F6\u7684\u5370\u8C61\u2014\u2014\u82E5\u671F\u95F4\u4E8B\u6001\u5DF2\u6210\u4E3A\u516C\u5F00\u6D88\u606F/\u5E38\u8BC6\uFF0C\u6216\u672C\u573A\u6709\u4EBA\u5F53\u9762\u544A\u77E5\u3001\u4EB2\u773C\u76EE\u7779\u65B0\u53D8\u5316\uFF0C\u5E94\u81EA\u7136\u5199\u51FA\u201C\u6D88\u606F\u6EDE\u540E\u2192\u5F53\u573A\u83B7\u77E5\u66F4\u65B0\u201D\u7684\u5408\u7406\u8FC7\u6E21\uFF0C\u5207\u52FF\u6B7B\u677F\u786C\u5957\u8FC7\u671F\u65E7\u6001\u3002");
+    }
+    return rules.join("\n");
+  };
   const footer = "</\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8868>";
   const budget = config2.knowledge_tokens || config2.cards_tokens || 1200;
   const blocks = [];
-  for (const { entry: c } of scoped) {
-    const lines = [`\u3010${c.name}\u3011`];
-    if (c.blindSpots.length) lines.push(`- \u76F2\u533A\uFF08\u4E0D\u77E5\u60C5/\u7981\u731C\uFF09\uFF1A${c.blindSpots.slice(-5).join("\uFF1B")}`);
-    if (c.belief) lines.push(`- \u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\uFF1A${c.belief}`);
+  let hasStale = false;
+  for (const { entry: c, syncFloor } of scoped) {
+    const isStale = currentFloor > 0 && currentFloor - syncFloor > EPISTEMIC_STALE_FLOOR_GAP;
+    const lines = [isStale ? `\u3010${c.name}\uFF08\u622A\u81F3\u7B2C ${syncFloor} \u697C\u79BB\u573A\u524D\u7684\u65E7\u8BB0\u5F55\uFF09\u3011` : `\u3010${c.name}\u3011`];
+    if (c.blindSpots.length) {
+      lines.push(isStale ? `- \u672A\u83B7\u77E5\u79C1\u5BC6\u76F2\u533A\uFF08\u672A\u4EB2\u5386/\u672A\u88AB\u544A\u77E5\u524D\u4ECD\u4E0D\u77E5\u60C5\uFF09\uFF1A${c.blindSpots.slice(-5).join("\uFF1B")}` : `- \u76F2\u533A\uFF08\u4E0D\u77E5\u60C5/\u7981\u731C\uFF09\uFF1A${c.blindSpots.slice(-5).join("\uFF1B")}`);
+    }
+    if (c.belief) {
+      lines.push(isStale ? `- \u79BB\u573A\u524D\u65E7\u8BA4\u77E5\uFF08\u6CE8\u610F\u65F6\u6548\uFF1A\u82E5\u4E8B\u6001\u5DF2\u516C\u5F00\u6216\u5F53\u573A\u83B7\u77E5\u5E94\u81EA\u7136\u8FC7\u6E21\u66F4\u65B0\uFF09\uFF1A${c.belief}` : `- \u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\uFF1A${c.belief}`);
+    }
     const block = lines.join("\n");
-    const candidate = [header, ...blocks, block, footer].join("\n\n");
+    const nextHasStale = hasStale || isStale;
+    const candidate = [buildHeader(nextHasStale), ...blocks, block, footer].join("\n\n");
     if (estimate(candidate) > budget && blocks.length > 0) break;
     blocks.push(block);
+    hasStale = nextHasStale;
   }
   if (!blocks.length) return { text: "", tokens: 0, count: 0 };
-  const text9 = [header, ...blocks, footer].join("\n\n");
+  const text9 = [buildHeader(hasStale), ...blocks, footer].join("\n\n");
   return { text: text9, tokens: estimate(text9), count: blocks.length };
 }
 function tokenizeSimple(text9) {
@@ -68086,7 +68122,7 @@ function exportBibleToWorldbook(rawBible, name = "\u6D3B\u6001\u8BBE\u5B9A\u7EF4
   });
   return { name, entries };
 }
-var STORY_BIBLE_KEY, STORY_BIBLE_VERSION, BIBLE_KINDS, BIBLE_KIND_LABELS, BIBLE_STATES, BIBLE_STATE_LABELS, BIBLE_DEFAULTS, isObj, cleanText, cleanList, GENERIC_ROLE_ALIASES;
+var STORY_BIBLE_KEY, STORY_BIBLE_VERSION, BIBLE_KINDS, BIBLE_KIND_LABELS, BIBLE_STATES, BIBLE_STATE_LABELS, BIBLE_DEFAULTS, isObj, cleanText, cleanList, EMPTY_EPISTEMIC_RE, cleanEpistemicBelief, cleanEpistemicList, EPISTEMIC_STALE_FLOOR_GAP, GENERIC_ROLE_ALIASES;
 var init_storyBibleData = __esm({
   "src/core/storyBibleData.js"() {
     STORY_BIBLE_KEY = "titania_story_bible";
@@ -68137,6 +68173,13 @@ var init_storyBibleData = __esm({
       }
       return out;
     };
+    EMPTY_EPISTEMIC_RE = /^(?:无|暂无|没有|无盲区|暂无盲区|无未揭晓盲区|无误区|暂无误区|无特殊误区|已消除|已解除|已澄清|已获知真相|none|null|n\/a|-|—)$/iu;
+    cleanEpistemicBelief = (v, limit = 180) => {
+      const s = cleanText(v, limit);
+      return EMPTY_EPISTEMIC_RE.test(s) ? "" : s;
+    };
+    cleanEpistemicList = (arr, limit = 16) => cleanList(arr, limit).filter((item2) => !EMPTY_EPISTEMIC_RE.test(item2));
+    EPISTEMIC_STALE_FLOOR_GAP = 15;
     GENERIC_ROLE_ALIASES = /^(?:老板|店长|掌柜|会长|副会|族长|村长|镇长|城主|团长|队长|组长|科长|部长|局长|校长|学姐|学长|学妹|学弟|前辈|老师|导师|教授|医生|大夫|护士|管家|女仆|侍女|丫鬟|护卫|守卫|卫兵|保安|司机|将军|统领|大人|先生|小姐|夫人|太太|少爷|公子|姑娘|少女|少年|青年|男人|女人|老人|老者|母亲|父亲|妈妈|爸爸|哥哥|姐姐|弟弟|妹妹|师父|师傅|师姐|师兄|师妹|师弟|陛下|殿下|王爷|公主|皇后)$/u;
   }
 });
@@ -68144,11 +68187,25 @@ var init_storyBibleData = __esm({
 // src/core/storyBiblePrompts.js
 function buildBibleEditorMessages(bible, batchText, startFloor, endFloor) {
   const indexLines = bible.entries.length ? bible.entries.map((e) => `${e.id} | ${BIBLE_KIND_LABELS[e.kind]} | ${e.name}${e.aliases.length ? `(${e.aliases.join("/")})` : ""} | ${BIBLE_STATE_LABELS[e.state]} | ${e.statusLine || "\u65E0\u73B0\u72B6"}`).join("\n") : "\uFF08\u5C1A\u65E0\u65E2\u6709\u6761\u76EE\uFF09";
+  const epistemicRoster = bible.entries.filter(
+    (e) => e.kind === "character" && e.state === "active" && (e.blindSpots?.length || e.belief)
+  );
+  const epistemicRosterBlock = epistemicRoster.length ? epistemicRoster.map((e) => {
+    const syncFloor = Number.isInteger(e.epistemicFloor) ? e.epistemicFloor : e.updatedFloor || 0;
+    const segs = [`[${e.id}] ${e.name}\uFF08\u77E5\u60C5\u540C\u6B65\u4E8E\u7B2C ${syncFloor} \u697C\uFF09`];
+    if (e.blindSpots?.length) segs.push(`\u76F2\u533A\uFF1A${e.blindSpots.join("\uFF1B")}`);
+    if (e.belief) segs.push(`\u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\uFF1A${e.belief}`);
+    return segs.join("\uFF5C");
+  }).join("\n") : "\uFF08\u5F53\u524D\u65E0\u4EFB\u4F55\u6D3B\u8DC3\u4EBA\u7269\u5B58\u5728\u672A\u63ED\u6653\u76F2\u533A\u6216\u8BEF\u533A\uFF09";
   const related = recallBibleCards(bible, batchText, { enabled: true, max_cards: 6 });
   const activeChars = bible.entries.filter((e) => e.kind === "character" && e.state === "active" && !related.some((r) => r.entry.id === e.id));
   const detailEntries = [...related.map((r) => r.entry), ...activeChars.slice(0, 4)];
   const relatedBlock = detailEntries.length ? detailEntries.map((entry) => {
+    const syncFloor = Number.isInteger(entry.epistemicFloor) ? entry.epistemicFloor : entry.updatedFloor || 0;
     const parts = [`[${entry.id}] ${entry.name}\uFF08${BIBLE_STATE_LABELS[entry.state]}\uFF09`, `\u73B0\u72B6\uFF1A${entry.statusLine}`];
+    if (entry.knows?.length || entry.blindSpots?.length || entry.belief) {
+      parts.push(`\u77E5\u60C5\u540C\u6B65\u4E8E\uFF1A\u7B2C ${syncFloor} \u697C`);
+    }
     if (entry.knows?.length) parts.push(`\u5DF2\u77E5\uFF1A${entry.knows.join("\uFF1B")}`);
     if (entry.blindSpots?.length) parts.push(`\u76F2\u533A\uFF1A${entry.blindSpots.join("\uFF1B")}`);
     if (entry.belief) parts.push(`\u5F53\u524D\u8BA4\u77E5\uFF1A${entry.belief}`);
@@ -68158,7 +68215,9 @@ function buildBibleEditorMessages(bible, batchText, startFloor, endFloor) {
   const userContent = [
     `\u3010\u73B0\u6709\u8BBE\u5B9A\u603B\u76EE\u5F55\uFF08\u5171 ${bible.entries.length} \u6761\uFF09\u3011
 ${indexLines}`,
-    `\u3010\u5DF2\u6709\u5361\u7247\u4E0E\u4EBA\u7269\u77E5\u60C5\u8FB9\u754C\uFF08\u4EC5\u4F9B\u5BF9\u7167\u4FEE\u8BA2\uFF09\u3011
+    `\u3010\u5168\u5458\u73B0\u5B58\u76F2\u533A\u4E0E\u8BEF\u533A\u901F\u89C8\uFF08\u4F9B\u8DE8\u573A\u666F\u6838\u9500\u5DF2\u516C\u5F00\u6216\u5DF2\u5B8C\u7ED3\u7684\u8FC7\u671F\u9879\uFF09\u3011
+${epistemicRosterBlock}`,
+    `\u3010\u672C\u6279\u76F8\u5173\u5361\u7247\u8BE6\u60C5\uFF08\u4EC5\u4F9B\u5BF9\u7167\u4FEE\u8BA2\uFF09\u3011
 ${relatedBlock}`,
     `\u3010\u5F85\u5BA1\u7A3F\u7684\u65B0\u589E\u5267\u60C5\u6B63\u6587\uFF08\u7B2C ${startFloor}\uFF5E${endFloor} \u697C\uFF09\u3011
 ${batchText}`
@@ -68180,10 +68239,10 @@ var init_storyBiblePrompts = __esm({
 2. \u5E38\u9A7B\u4E0E\u9000\u573A\u5206\u5DE5\uFF08\u539F\u5730\u8986\u5199\u6700\u65B0\u73B0\u72B6\uFF09\uFF1A
    - \u5E38\u9A7B\u300A\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55\u300B**\u53EA\u5C55\u793A state="active"\uFF08\u5F53\u524D\u6D3B\u8DC3\uFF09**\u7684\u6761\u76EE\uFF1B\u51E1\u5DF2\u5B8C\u7ED3\u7684\u652F\u7EBF/\u4F0F\u7B14\u3001\u5DF2\u6B7B\u4EA1/\u5F7B\u5E95\u79BB\u573A\u7684\u9636\u6BB5\u6027 NPC\u3001\u5DF2\u635F\u6BC1/\u5931\u6548\u7684\u65E7\u7269\u54C1\uFF0C\u5FC5\u987B\u7528 update_status \u6216 resolve_plot \u5C06 state \u6539\u4E3A "ended" \u5E76\u5199\u6E05\u7ED3\u5C40\u73B0\u72B6\uFF08\u81EA\u52A8\u9000\u5C45\u5B58\u6863\uFF0C\u4E0D\u518D\u5360\u7528\u5E38\u9A7B\u76EE\u5F55\uFF09\u3002
    - \u82E5**\u4ECD\u5728\u573A\u7684\u6D3B\u8DC3\u4E3B\u89D2\u6216\u5E38\u9A7B\u89D2\u8272**\u63A8\u7FFB\u4E86\u521D\u59CB\u8BBE\u5B9A\uFF08\u5982\u79BB\u804C\u3001\u5206\u624B\u3001\u642C\u8FC1\u3001\u8EAB\u4EFD\u8F6C\u53D8\u3001\u5173\u7CFB\u51B3\u88C2\uFF09\uFF0C\u8BF7\u4FDD\u6301\u8BE5\u89D2\u8272 state="active"\uFF0C\u76F4\u63A5\u5C06\u5176 statusLine \u539F\u5730\u8986\u5199\u4E3A**\u5F53\u524D\u6700\u65B0\u8EAB\u4EFD\u4E0E\u5904\u5883**\uFF08\u5982\u300C\u73B0\u5DF2\u8F9E\u53BB\u516C\u804C\u72EC\u5C45\u57CE\u5357\uFF0C\u4E0E\u67D0\u4EBA\u5DF2\u65AD\u7EDD\u5F80\u6765\u300D\uFF09\uFF0C\u7528\u6700\u65B0\u73B0\u72B6\u76F4\u63A5\u8986\u76D6\u65E7\u8BBE\u5B9A\u3002
-3. \u7CBE\u70BC\u8FFD\u8E2A\u4EBA\u7269\u77E5\u60C5\u8FB9\u754C\uFF08\u9632\u795E\u673A\u5999\u7B97\uFF0C\u4E25\u7981\u6D41\u6C34\u8D26\u5806\u79EF\uFF09\uFF1A
-   - \u53EA\u8BB0\u5F55**\u6709\u4FE1\u606F\u5DEE\u6216\u60AC\u5FF5\u4EF7\u503C\u7684\u91CD\u5927\u79D8\u5BC6\u4E0E\u8BEF\u533A**\uFF0C\u65E5\u5E38\u5BF9\u8BDD\u3001\u516C\u5F00\u5E38\u8BC6\u3001\u5DF2\u89E3\u51B3\u65E7\u4E8B\u4E0D\u8981\u5199\u5165\u77E5\u60C5\u8868\uFF1B
-   - \u66F4\u65B0\u76F2\u533A\u65F6\u4F18\u5148\u4F7F\u7528 set_blind_spots **\u6574\u7EC4\u7CBE\u70BC\u8986\u5199**\u4E3A\u8BE5\u4EBA\u7269\u5F53\u524D\u4ECD\u672A\u63ED\u6653\u7684\u6838\u5FC3\u76F2\u533A\uFF08\u6BCF\u4EBA\u6700\u591A 5 \u6761\uFF09\uFF0C\u4E00\u65E6\u67D0\u79D8\u5BC6\u5DF2\u88AB\u63ED\u6653\u6216\u4E0D\u518D\u5F71\u54CD\u5F53\u524D\u5267\u60C5\uFF0C\u5FC5\u987B\u4ECE set_blind_spots \u4E2D\u79FB\u9664\uFF0C\u907F\u514D\u65B0\u65E7\u76F2\u533A\u91CD\u53E0\uFF1B
-   - \u5982\u679C\u4EBA\u7269\u53EA\u63A5\u89E6\u5230\u5FAE\u5F31\u6216\u5C40\u90E8\u7EBF\u7D22\uFF0C\u7528 belief \u5199\u660E\u5176\u5F53\u524D\u5408\u7406\u8BA4\u77E5/\u8BEF\u533A\uFF08\u226460\u5B57\uFF09\uFF0C\u907F\u514D\u6B63\u6587\u6A21\u578B\u66FF\u5979\u79D2\u731C\u771F\u76F8\u3002
+3. \u7CBE\u70BC\u8FFD\u8E2A\u4EBA\u7269\u77E5\u60C5\u8FB9\u754C\u4E0E\u4E0D\u5728\u573A\u81EA\u52A8\u9500\u8D26\uFF08\u9632\u795E\u673A\u5999\u7B97\uFF0C\u4E5F\u9632\u914D\u89D2\u5361\u5728\u8001\u9EC4\u5386\uFF09\uFF1A
+   - \u3010\u7981\u8BB0\u5355\u573A\u666F\u4E34\u65F6\u7410\u4E8B\u3011\u5F53\u4E0B\u51E0\u53E5\u5BF9\u8BDD\u6216\u540C\u4E00\u573A\u666F\u5185\u5C31\u4F1A\u8BF4\u7834\u7684\u4E34\u65F6\u72B6\u6001\uFF08\u5982\u201C\u4E0D\u77E5\u95E8\u5916\u662F\u8C01\u201D\u201C\u4EE5\u4E3A\u4ECA\u665A\u805A\u4F1A\u7167\u65E7\u201D\u201C\u6682\u672A\u53D1\u73B0\u684C\u4E0A\u7684\u4FE1\u201D\uFF09\u4E25\u7981\u5199\u5165\u77E5\u60C5\u8868\uFF1B\u53EA\u51C6\u8BB0\u5F55**\u8DE8\u7AE0\u8282\u4F9D\u7136\u6210\u7ACB\u7684\u6838\u5FC3\u79D8\u5BC6\u3001\u9690\u85CF\u8EAB\u4EFD\u3001\u5E55\u540E\u771F\u76F8\u3001\u79C1\u5BC6\u5951\u7EA6/\u80CC\u53DB\u6216\u91CD\u5927\u957F\u671F\u8BEF\u89E3**\uFF1B
+   - \u3010\u4E0D\u5728\u573A\u81EA\u52A8\u9500\u8D26\u3011\u6BCF\u6B21\u5BA1\u7A3F\u5FC5\u987B\u5BF9\u7167\u4E0B\u65B9\u3010\u5168\u5458\u73B0\u5B58\u76F2\u533A\u4E0E\u8BEF\u533A\u901F\u89C8\u3011\u9010\u6761\u6838\u67E5\uFF1A\u51E1\u67D0\u79D8\u5BC6\u5DF2\u5F7B\u5E95\u5B8C\u7ED3\u7FFB\u7BC7\u5931\u53BB\u60AC\u5FF5\uFF0C\u6216\u5DF2\u6F14\u53D8\u4E3A\u516C\u5F00\u6D88\u606F/\u4F17\u4EBA\u7686\u77E5\u7684\u65E2\u6210\u4E8B\u5B9E\uFF0C**\u5373\u4F7F\u5BF9\u5E94\u914D\u89D2\u5728\u672C\u6279\u6B63\u6587\u4E2D\u5E76\u672A\u51FA\u573A**\uFF0C\u4E5F\u5FC5\u987B\u987A\u624B\u5BF9\u5176\u8F93\u51FA epistemic_update \u4E88\u4EE5\u6E05\u7406\uFF08\u5728 set_blind_spots \u4E2D\u79FB\u9664\u8FC7\u671F\u9879\uFF0C\u5168\u90E8\u6D88\u9664\u4F20 []\uFF1B\u8FC7\u65F6\u7684 belief \u4F20 "" \u6E05\u7A7A\uFF09\u3002\u53EA\u6709\u5916\u4EBA\u786E\u5B9E\u65E0\u4ECE\u5F97\u77E5\u7684\u79C1\u5BC6\u6838\u5FC3\u4FE1\u606F\u5DEE\u624D\u7EE7\u7EED\u4FDD\u7559\uFF1B
+   - \u3010\u539F\u5730\u6574\u7EC4\u8986\u5199\u3011\u66F4\u65B0\u76F2\u533A\u65F6\u4E00\u5F8B\u4F7F\u7528 set_blind_spots **\u6574\u7EC4\u7CBE\u70BC\u8986\u5199**\u4E3A\u8BE5\u4EBA\u7269\u5F53\u524D\u4ECD\u6210\u7ACB\u7684\u6838\u5FC3\u76F2\u533A\uFF08\u6BCF\u4EBA\u6700\u591A 5 \u6761\uFF09\uFF1B\u82E5\u4EBA\u7269\u53EA\u63A5\u89E6\u5230\u5C40\u90E8\u7EBF\u7D22\u4EA7\u751F\u8DE8\u573A\u666F\u8BEF\u5224\uFF0C\u7528 belief \u5199\u660E\u5176\u5F53\u524D\u5408\u7406\u8BA4\u77E5/\u8BEF\u533A\uFF08\u226460\u5B57\uFF0C\u65E0\u8BEF\u533A\u65F6\u4F20 ""\uFF09\u3002
 4. \u968F\u53E3\u7F16\u51FA\u7684\u65B0\u8BBE\u5B9A\u7528 create \u5EFA\u5361\uFF0C\u5E76\u586B\u5199 links \u5173\u8054\u5230\u76F8\u5173\u4EBA\u7269\u6216\u5730\u70B9\uFF1B\u5DF2\u6709\u6761\u76EE\u7528 target \u586B\u5199 id \u6216\u540D\u79F0\u66F4\u65B0\uFF0C\u4E0D\u8981\u91CD\u590D create\u3002
    - \u4EBA\u7269\u6761\u76EE\uFF08kind="character"\uFF09\u7684 body \u4E25\u7981\u5199\u6210\u201C\u5267\u60C5\u7ECF\u5386\u6D41\u6C34\u8D26\u201D\uFF08\u7ECF\u5386\u5DF2\u7531\u5267\u60C5\u603B\u7ED3\u4E0E\u65F6\u75D5\u8D1F\u8D23\uFF09\uFF0C\u53EA\u8BB0\u5F55\u89D2\u8272\u5361/\u4E16\u754C\u4E66\u91CC\u539F\u672C\u6CA1\u6709\u7684**\u65B0\u589E\u7279\u8D28\u3001\u5916\u4F24/\u5916\u8C8C\u53D8\u5316\u3001\u65B0\u83B7\u5F97\u7684\u5173\u952E\u7269\u54C1/\u5E95\u724C\u6216\u56FA\u5B9A\u4E60\u60EF**\u3002
 5. \u65E0\u5B9E\u8D28\u8BBE\u5B9A\u65B0\u589E\u6216\u72B6\u6001\u53D8\u5316\u65F6\uFF0C\u8FD4\u56DE {"summary":"\u672C\u6BB5\u65E0\u8BBE\u5B9A\u53D8\u66F4","ops":[]}\u3002
@@ -68195,7 +68254,7 @@ var init_storyBiblePrompts = __esm({
   "ops": [
     { "op": "create", "kind": "character|location|faction|item|lore|plot", "name": "\u540D\u79F0", "aliases": ["\u522B\u540D"], "state": "active", "statusLine": "\u226430\u5B57\u4E00\u53E5\u8BDD\u73B0\u72B6", "body": "100-300\u5B57\u5E72\u51C0\u8BBE\u5B9A\u6B63\u6587", "tags": ["\u5173\u952E\u8BCD"], "links": ["\u5173\u8054\u6761\u76EE\u540D\u6216id"], "knows": ["\u4EBA\u7269\u521D\u59CB\u5DF2\u77E5"], "blindSpots": ["\u4EBA\u7269\u521D\u59CB\u76F2\u533A"], "belief": "\u4EBA\u7269\u5F53\u524D\u8BA4\u77E5\u6216\u8BEF\u533A" },
     { "op": "update_status", "target": "\u5DF2\u6709\u6761\u76EEid\u6216\u540D\u79F0", "state": "active|ended|archived", "statusLine": "\u8986\u5199\u540E\u7684\u6700\u65B0\u4E00\u53E5\u8BDD\u73B0\u72B6", "note": "\u672C\u697C\u53D1\u751F\u7684\u5177\u4F53\u53D8\u5316\u539F\u56E0", "links": ["\u65B0\u589E\u5173\u8054"] },
-    { "op": "epistemic_update", "target": "\u4EBA\u7269id\u6216\u540D\u79F0", "set_blind_spots": ["\u8986\u5199\u540E\u7684\u6700\u65B0\u672A\u63ED\u6653\u6838\u5FC3\u76F2\u533A\uFF08\u6700\u591A5\u6761\uFF0C\u5DF2\u63ED\u6653\u7684\u52A1\u5FC5\u5220\u6389\uFF09"], "set_knows": ["\u53EF\u9009\uFF1A\u5173\u952E\u5DF2\u83B7\u77E5\u8F6C\u6298\uFF08\u6700\u591A5\u6761\uFF09"], "belief": "\u5F53\u524D\u5408\u7406\u8BA4\u77E5\u6216\u8BEF\u533A\uFF08\u226460\u5B57\uFF09", "reason": "\u77E5\u60C5\u8FB9\u754C\u53D8\u5316\u539F\u56E0" },
+    { "op": "epistemic_update", "target": "\u4EBA\u7269id\u6216\u540D\u79F0\uFF08\u542B\u672C\u6279\u672A\u51FA\u573A\u4F46\u9700\u6838\u9500\u8FC7\u671F\u76F2\u533A/\u8BEF\u533A\u7684\u4EBA\u7269\uFF09", "set_blind_spots": ["\u8986\u5199\u540E\u7684\u6700\u65B0\u672A\u63ED\u6653\u6838\u5FC3\u76F2\u533A\uFF08\u6700\u591A5\u6761\uFF0C\u5168\u90E8\u6D88\u9664\u4F20 []\uFF09"], "set_knows": ["\u53EF\u9009\uFF1A\u5173\u952E\u5DF2\u83B7\u77E5\u8F6C\u6298\uFF08\u6700\u591A5\u6761\uFF09"], "belief": "\u5F53\u524D\u8DE8\u573A\u666F\u5408\u7406\u8BA4\u77E5\u6216\u8BEF\u533A\uFF08\u226460\u5B57\uFF0C\u5DF2\u6D88\u9664\u6216\u65E0\u8BEF\u533A\u4F20 ""\uFF09", "reason": "\u77E5\u60C5\u8FB9\u754C\u53D8\u5316\u6216\u8DE8\u573A\u666F\u9500\u8D26\u539F\u56E0" },
     { "op": "merge_body", "target": "\u5DF2\u6709\u6761\u76EEid\u6216\u540D\u79F0", "body": "\u8865\u5145\u7684\u8BBE\u5B9A\u7EC6\u8282", "statusLine": "\u53EF\u9009\u66F4\u65B0\u73B0\u72B6", "aliases": [], "tags": [], "links": [] },
     { "op": "resolve_plot", "target": "\u5DF2\u6709\u4E3B\u7EBF/\u4F0F\u7B14id\u6216\u540D\u79F0", "statusLine": "\u5DF2\u56DE\u6536/\u5DF2\u5B8C\u6210\u7ED3\u8BBA", "note": "\u56DE\u6536\u7ECF\u8FC7" }
   ]
@@ -70320,12 +70379,22 @@ async function upsertStoryBibleEntry(draft2 = {}) {
   const now = (/* @__PURE__ */ new Date()).toISOString();
   const floor2 = Math.max(0, ctx2.chat.length - 1);
   if (existing) {
-    const prev = { prevState: existing.state, prevStatusLine: existing.statusLine, prevBody: existing.body };
+    const prev = {
+      prevState: existing.state,
+      prevStatusLine: existing.statusLine,
+      prevBody: existing.body,
+      prevKnows: [...existing.knows || []],
+      prevBlindSpots: [...existing.blindSpots || []],
+      prevBelief: existing.belief || "",
+      prevEpistemicFloor: existing.epistemicFloor
+    };
     const normalized = normalizeBibleEntry({ ...existing, ...draft2, id: existing.id, updatedFloor: floor2 }, 0);
+    const epistemicChanged = normalized.belief !== (existing.belief || "") || JSON.stringify(normalized.blindSpots) !== JSON.stringify(existing.blindSpots || []) || JSON.stringify(normalized.knows) !== JSON.stringify(existing.knows || []);
+    normalized.epistemicFloor = epistemicChanged ? floor2 : existing.epistemicFloor;
     Object.assign(existing, normalized);
     existing.revisions.push({ batchId: "manual_edit", floor: floor2, endFloor: floor2, op: "manual_edit", summary: "\u624B\u52A8\u7F16\u8F91\u8BBE\u5B9A", ...prev, at: now });
   } else {
-    const entry = normalizeBibleEntry({ ...draft2, createdFloor: floor2, updatedFloor: floor2 }, bible.entries.length);
+    const entry = normalizeBibleEntry({ ...draft2, createdFloor: floor2, updatedFloor: floor2, epistemicFloor: floor2 }, bible.entries.length);
     entry.revisions.push({ batchId: "manual_create", floor: floor2, endFloor: floor2, op: "create", summary: "\u624B\u52A8\u65B0\u5EFA\u6761\u76EE", prevState: null, prevStatusLine: null, prevBody: null, at: now });
     bible.entries.push(entry);
   }
@@ -90557,12 +90626,12 @@ function renderStoryBibleEditorForm(editing) {
             <label>\u5173\u952E\u8BCD\u6807\u7B7E\uFF08\u9017\u53F7\u5206\u9694\uFF09<input class="t-input" data-bible-field="tags" value="${escape6((editing.tags || []).join("\uFF0C"))}" placeholder="\u516C\u4F1A\uFF0C\u7BA1\u5BB6"></label>
             <label>\u5173\u8054\u6761\u76EE ID \u6216\u540D\u79F0\uFF08\u9017\u53F7\u5206\u9694\uFF09<input class="t-input" data-bible-field="links" value="${escape6((editing.links || []).join("\uFF0C"))}" placeholder="\u94F6\u94C3\u516C\u4F1A"></label>
         </div>
-        <label>\u5F53\u524D\u8BA4\u77E5 / \u5408\u7406\u8BEF\u533A\uFF08\u4EBA\u7269\u4E13\u5C5E \xB7 \u9632\u795E\u673A\u5999\u7B97\uFF09
+        <label>\u5F53\u524D\u8BA4\u77E5 / \u5408\u7406\u8BEF\u533A\uFF08\u4EBA\u7269\u4E13\u5C5E \xB7 \u4EC5\u8BB0\u8DE8\u7AE0\u8282\u8BEF\u89E3\uFF0C\u7559\u7A7A\u5373\u65E0\u8BEF\u533A\uFF09
             <input class="t-input" data-bible-field="belief" value="${escape6(editing.belief || "")}" placeholder="\u5982\uFF1A\u4EE5\u4E3A\u8D26\u76EE\u77ED\u7F3A\u53EA\u662F\u666E\u901A\u5546\u961F\u62A5\u635F\uFF0C\u672A\u8054\u60F3\u5230\u5185\u9B3C">
         </label>
         <div class="t-bible-editor-grid">
-            <label>\u5DF2\u77E5\u4E8B\u5B9E\uFF08\u9017\u53F7\u6216\u6362\u884C\u5206\u9694\uFF09<textarea class="t-input" data-bible-field="knows" rows="2" placeholder="\u4EB2\u773C\u6240\u89C1\u6216\u88AB\u660E\u786E\u544A\u77E5\u7684\u4E8B\u5B9E">${escape6((editing.knows || []).join("\n"))}</textarea></label>
-            <label>\u8BA4\u77E5\u76F2\u533A / \u7981\u731C\u771F\u76F8\uFF08\u9017\u53F7\u6216\u6362\u884C\u5206\u9694\uFF09<textarea class="t-input" data-bible-field="blindSpots" rows="2" placeholder="\u4E0D\u5728\u573A\u4E14\u7981\u6B62\u51ED\u5FAE\u5F31\u7EBF\u7D22\u79D2\u731C\u7684\u5185\u5BB9">${escape6((editing.blindSpots || []).join("\n"))}</textarea></label>
+            <label>\u5DF2\u77E5\u4E8B\u5B9E\uFF08\u9017\u53F7\u6216\u6362\u884C\u5206\u9694\uFF09<textarea class="t-input" data-bible-field="knows" rows="2" placeholder="\u4EB2\u773C\u6240\u89C1\u6216\u88AB\u660E\u786E\u544A\u77E5\u7684\u5173\u952E\u8F6C\u6298">${escape6((editing.knows || []).join("\n"))}</textarea></label>
+            <label>\u8BA4\u77E5\u76F2\u533A / \u7981\u731C\u771F\u76F8\uFF08\u8DE8\u7AE0\u8282\u672A\u63ED\u6653\u79D8\u5BC6\uFF0C\u9017\u53F7\u6216\u6362\u884C\u5206\u9694\uFF09<textarea class="t-input" data-bible-field="blindSpots" rows="2" placeholder="\u4E0D\u5728\u573A\u4E14\u7981\u6B62\u51ED\u5FAE\u5F31\u7EBF\u7D22\u79D2\u731C\u7684\u6838\u5FC3\u79D8\u5BC6">${escape6((editing.blindSpots || []).join("\n"))}</textarea></label>
         </div>
         <div class="t-bible-editor-actions">
             <button type="button" class="t-btn t-bible-btn-gold" data-bible-action="save-entry" data-id="${escape6(editing.id || "")}">\u4FDD\u5B58\u6761\u76EE</button>
@@ -90601,7 +90670,7 @@ function renderDetailModal(entry, entries) {
                 <p class="t-bible-prose">${entry.body ? escape6(entry.body).replace(/\n/g, "<br>") : "\u6682\u65E0\u8BE6\u7EC6\u6B63\u6587\u3002"}</p>
             </div>
             ${entry.knows?.length || entry.blindSpots?.length || entry.belief ? `<div class="t-bible-epistemic-box">
-                <div class="t-bible-detail-label">\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8FB9\u754C\uFF08\u9632\u5168\u77E5\u6CC4\u6F0F\uFF09</div>
+                <div class="t-bible-detail-label">\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8FB9\u754C\uFF08\u9632\u5168\u77E5\u6CC4\u6F0F \xB7 \u540C\u6B65\u4E8E\u7B2C ${Number.isInteger(entry.epistemicFloor) ? entry.epistemicFloor : entry.updatedFloor || 0} \u697C\uFF09</div>
                 ${entry.belief ? `<p class="t-bible-ep-row"><strong>\u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\uFF1A</strong>${escape6(entry.belief)}</p>` : ""}
                 ${entry.knows?.length ? `<p class="t-bible-ep-row"><strong>\u5DF2\u77E5\uFF1A</strong>${escape6(entry.knows.join("\uFF1B"))}</p>` : ""}
                 ${entry.blindSpots?.length ? `<p class="t-bible-ep-row is-blind"><strong>\u76F2\u533A\uFF08\u7981\u731C\uFF09\uFF1A</strong>${escape6(entry.blindSpots.join("\uFF1B"))}</p>` : ""}
