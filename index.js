@@ -29211,385 +29211,918 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 /* === 04-features/retrieval.css === */
-/* \u72EC\u7ACB\u56DE\u58F0\u53EC\u56DE\u7A97\u53E3\u4E0E\u53D1\u9001\u533A\u53CD\u9988\u6761\uFF1A\u6CBF\u7528\u6545\u4E8B\u8BB0\u5FC6\u5178\u7C4D\u6DF1\u6D45\u4E3B\u9898\u8272\u677F\u3002 */
+/* \u56DE\u58F0\u53EC\u56DE \xB7 \u661F\u76D8\u5178\u7C4D\u4E66\u5377\u98CE\uFF08\u4E0E\u6545\u4E8B\u8BB0\u5FC6\u540C\u6E90\u89C6\u89C9\u8BED\u8A00\uFF0C\u624B\u673A\u7AEF\u4F18\u5148\u5927\u7559\u767D\u4E0E\u6574\u5C4F\u539F\u8BDD\u4E66\u9875\uFF09\u3002 */
 .t-retrieval-window {
+    position: relative;
     display: flex;
     flex-direction: column;
-    box-sizing: border-box;
-    width: min(880px, calc(100vw - 24px));
-    max-width: 880px;
-    height: min(840px, 90dvh);
-    max-height: 90dvh;
-    overflow: hidden;
-    background: var(--t-memory-shell);
-    color: var(--t-memory-text);
-    border: 1px solid var(--t-memory-border);
-    border-radius: 18px;
+    width: min(1080px, 95vw);
+    max-width: 1080px;
+    height: min(860px, 92dvh);
+    max-height: 92dvh;
 }
 /* \u5BF9\u6297\u5BBF\u4E3B\u5E03\u5C40\u6837\u5F0F\u8986\u76D6\u539F\u751F hidden \u5C5E\u6027 */
 .t-retrieval-window [hidden] { display: none !important; }
-.t-retrieval-window .t-memory-header { gap: 12px; padding: 16px 20px; }
-.t-retrieval-window :is(button, input, select, summary):focus-visible { outline: 2px solid var(--t-memory-gold); outline-offset: 2px; }
 
-.t-retrieval-body {
-    flex: 1;
-    min-height: 0;
-    padding: 16px 20px 24px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    overflow-wrap: anywhere;
+.t-retrieval-window .t-memory-header [data-role="settings-btn"].is-active {
+    color: var(--t-memory-gold);
+    border-color: var(--t-memory-gold);
+    background: var(--t-memory-gold-soft);
 }
 
-.t-recall-card {
-    border: 1px solid var(--t-memory-border);
-    border-radius: 14px;
-    padding: 15px 16px;
-    background: var(--t-memory-surface);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+.t-recall-body {
+    scroll-behavior: smooth;
 }
-.t-recall-hero-card { background: var(--t-memory-raised); }
-.t-recall-settings-card { border-color: var(--t-memory-gold); }
-.t-recall-pin-tray { border-color: var(--t-memory-gold); background: var(--t-memory-raised); }
 
-.t-recall-card-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
+/* \u901A\u7528\u63CF\u7EBF\u91D1\u8FB9\u52A8\u4F5C\u6309\u94AE\u6269\u5C55\uFF08\u590D\u7528 .t-memory-action \u57FA\u7840\u9020\u578B\uFF09 */
+.t-retrieval-window .t-memory-action {
+    transition: border-color .16s ease, color .16s ease, background-color .16s ease;
 }
-.t-recall-card-head h3 {
-    margin: 0;
-    font-family: var(--t-memory-serif);
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--t-memory-text);
-    line-height: 1.4;
-}
-.t-recall-card-head h3 small {
-    font-family: var(--t-font-global);
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--t-memory-muted);
-    margin-left: 6px;
-}
-.t-recall-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.t-recall-sub { margin: 2px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--t-memory-muted); }
-
-.t-recall-hero-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-.t-recall-master-toggle {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    cursor: pointer;
-    flex: 1;
-    min-width: 220px;
-}
-.t-recall-master-toggle input {
-    margin-top: 4px;
-    width: 16px;
-    height: 16px;
-    accent-color: var(--t-memory-gold);
-    flex: 0 0 auto;
-}
-.t-recall-master-toggle strong { display: block; font-size: 15px; color: var(--t-memory-text); }
-.t-recall-master-toggle small { display: block; margin-top: 3px; font-size: 12px; color: var(--t-memory-muted); line-height: 1.5; }
-
-.t-recall-stat-pills { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.t-recall-tag {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 9px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    color: var(--t-memory-muted);
-    background: var(--t-memory-shell);
-    border: 1px solid var(--t-memory-line);
-    white-space: nowrap;
-}
-.t-recall-tag.is-gold, .t-recall-saved-pill, .t-recall-count-badge {
+.t-retrieval-window .t-memory-action.is-gold {
+    border-color: var(--t-memory-gold);
     color: var(--t-memory-gold);
     background: var(--t-memory-gold-soft);
-    border: 1px solid var(--t-memory-border);
 }
-.t-recall-saved-pill, .t-recall-count-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 9px;
-    border-radius: 999px;
-    font-size: 11.5px;
-}
-
-.t-recall-mode-bar {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-}
-.t-recall-mode-pill {
-    appearance: none;
-    text-align: left;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--t-memory-border);
-    background: var(--t-memory-surface);
-    color: var(--t-memory-text);
-    font: inherit;
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.t-recall-mode-pill:hover { border-color: var(--t-memory-gold); }
-.t-recall-mode-pill.is-active {
-    border-color: var(--t-memory-gold);
-    background: var(--t-memory-gold-soft);
-}
-.t-recall-mode-pill strong { display: block; font-size: 13px; line-height: 1.4; }
-.t-recall-mode-pill.is-active strong { color: var(--t-memory-gold); }
-.t-recall-mode-pill small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--t-memory-muted); line-height: 1.4; }
-
-.t-recall-conn-bar {
-    margin: 0;
-    padding-top: 8px;
-    border-top: 1px solid var(--t-memory-line);
-    font-size: 12px;
-    color: var(--t-memory-muted);
-}
-.t-recall-conn-bar strong { color: var(--t-memory-gold); font-weight: 500; }
-
-/* \u6309\u94AE\u4E0E\u884C\u5E03\u5C40 */
-.t-recall-btn {
-    appearance: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 999px;
-    border: 1px solid var(--t-memory-border);
+.t-retrieval-window .t-memory-action.is-gold:hover:not(:disabled) {
     background: var(--t-memory-raised);
-    color: var(--t-memory-text);
-    font: inherit;
-    font-size: 12.5px;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.t-recall-btn:hover:not(:disabled) { border-color: var(--t-memory-gold); color: var(--t-memory-gold); }
-.t-recall-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.t-recall-btn.is-gold {
-    border-color: var(--t-memory-gold);
-    background: var(--t-memory-gold-soft);
-    font-weight: 600;
-}
-.t-recall-btn.is-active-pin {
+.t-retrieval-window .t-memory-action.is-pinned-btn {
     border-color: var(--t-memory-teal);
     color: var(--t-memory-teal);
-    background: var(--t-memory-shell);
+    background: var(--t-memory-surface);
 }
-.t-recall-btn.is-danger:hover:not(:disabled) {
+.t-retrieval-window .t-memory-action.is-danger:hover:not(:disabled) {
     border-color: var(--t-color-warning);
     color: var(--t-color-warning);
 }
-.t-recall-link-btn {
-    appearance: none;
+
+/* \u8003\u636E\u5377\u6249\u9875 */
+.t-recall-cover {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 170px;
+    align-items: center;
+    gap: 20px;
+    padding: 2px 4px 24px;
+    border-bottom: 1px solid var(--t-memory-line);
+}
+.t-recall-cover-main {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+}
+.t-recall-display-title {
+    margin: 4px 0 10px;
+    font: 2.2em/1.35 var(--t-memory-serif);
+    font-weight: 400;
+    letter-spacing: .12em;
+    color: var(--t-memory-text);
+}
+.t-recall-cover-desc {
+    margin: 0;
+    color: var(--t-memory-muted);
+    font-size: .86em;
+    line-height: 1.8;
+}
+.t-recall-cover-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+.t-recall-cover-art {
+    display: grid;
+    place-items: center;
+    color: var(--t-memory-gold);
+    background: radial-gradient(ellipse, var(--t-memory-glow), transparent 68%);
+    pointer-events: none;
+}
+.t-recall-cover-svg {
+    width: 156px;
+    height: 156px;
+}
+
+/* \u4F4E\u9891\u5377\u76EE\u7EF4\u62A4\u8F7B\u5F39\u51FA\u83DC\u5355 */
+.t-recall-maintenance {
+    position: relative;
+}
+.t-recall-maintenance > summary {
+    list-style: none;
+}
+.t-recall-maintenance > summary::-webkit-details-marker { display: none; }
+.t-recall-maintenance[open] > summary {
+    border-color: var(--t-memory-gold);
+    color: var(--t-memory-gold);
+}
+.t-recall-maintenance-popover {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 8px);
+    z-index: var(--t-z-sticky);
+    width: min(310px, calc(100vw - 44px));
+    padding: 15px 16px;
+    border: 1px solid var(--t-memory-border);
+    border-radius: 12px;
+    background: var(--t-memory-raised);
+    box-shadow: var(--t-shadow-xl);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+.t-recall-maintenance-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--t-memory-line);
+}
+
+.t-recall-check-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: .84em;
+    line-height: 1.65;
+    color: var(--t-memory-text);
+    cursor: pointer;
+}
+.t-recall-check-line input {
+    margin-top: 3px;
+    flex: 0 0 auto;
+    accent-color: var(--t-memory-gold);
+}
+
+/* \u8F7B\u63D0\u793A\u6761\uFF08\u5F52\u6863\u8FDB\u5EA6\u6216\u9519\u8BEF\uFF09 */
+.t-recall-notice {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 16px 0 0;
+    padding: 10px 14px;
+    border-left: 2px solid var(--t-memory-border);
+    background: var(--t-memory-surface);
+    color: var(--t-memory-muted);
+    font-size: .84em;
+    line-height: 1.65;
+}
+.t-recall-notice.is-active {
+    border-left-color: var(--t-memory-gold);
+    background: var(--t-memory-gold-soft);
+    color: var(--t-memory-gold);
+}
+.t-recall-notice.is-error {
+    border-left-color: var(--t-color-warning);
+    color: var(--t-color-warning);
+}
+
+/* \u65E0\u8FB9\u6846\u58A8\u7EBF\u5BFB\u8BBF\u8F93\u5165 */
+.t-recall-ink-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 22px 0 20px;
+    padding: 6px 2px 9px;
+    border-bottom: 1px solid var(--t-memory-border);
+    transition: border-color .16s ease;
+}
+.t-recall-ink-search:focus-within {
+    border-bottom-color: var(--t-memory-gold);
+}
+.t-recall-ink-icon {
+    color: var(--t-memory-gold);
+    font-size: 1.05em;
+    line-height: 1;
+    opacity: .85;
+}
+.t-recall-ink-input {
+    flex: 1;
+    min-width: 0;
     border: 0;
-    padding: 0;
+    background: transparent;
+    color: var(--t-memory-text);
+    font: inherit;
+    font-size: .92em;
+    padding: 2px 0;
+}
+.t-recall-ink-input::placeholder {
+    color: var(--t-memory-faint);
+}
+.t-recall-ink-input:focus {
+    outline: none;
+}
+.t-recall-ink-clear {
+    border: 0;
     background: transparent;
     color: var(--t-memory-gold);
     font: inherit;
-    font-size: 12px;
+    font-size: .8em;
+    padding: 2px 6px;
     cursor: pointer;
+    white-space: nowrap;
+}
+.t-recall-ink-clear:hover {
     text-decoration: underline;
-    align-self: flex-start;
 }
 
-.t-recall-inline-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-.t-recall-inline-row > input { flex: 1; min-width: 0; }
-
-/* \u8BBE\u7F6E\u5206\u7EC4 */
-.t-recall-settings-section {
-    padding-top: 10px;
-    border-top: 1px solid var(--t-memory-line);
+/* \u4E03\u5927\u8003\u636E\u7AE0\u8282\uFF1A\u5EF6\u7EED\u6545\u4E8B\u8BB0\u5FC6\u661F\u8F68\u7AD6\u7EBF\uFF0B\u83F1\u5F62\u8282\u70B9 */
+.t-recall-chapters {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    margin-top: 8px;
 }
-.t-recall-settings-section h4 {
+.t-recall-chapter {
+    position: relative;
+    margin-left: 10px;
+    padding: 0 0 8px 22px;
+    border-left: 1px solid var(--t-memory-border);
+}
+.t-recall-chapter::before {
+    content: "";
+    position: absolute;
+    top: 23px;
+    left: -4px;
+    width: 7px;
+    height: 7px;
+    border: 1px solid var(--t-memory-gold);
+    background: var(--t-memory-shell);
+    transform: rotate(45deg);
+}
+.t-recall-chapter[open]::before {
+    background: var(--t-memory-gold);
+}
+.t-recall-chapter-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 2px;
+    list-style: none;
+    cursor: pointer;
+}
+.t-recall-chapter-head::-webkit-details-marker { display: none; }
+.t-recall-chapter-num {
+    font: 1.15em/1 Georgia, var(--t-memory-serif);
+    color: var(--t-memory-gold);
+    min-width: 20px;
+}
+.t-recall-chapter-title {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+.t-recall-chapter-title strong {
+    font: 1.14em/1.4 var(--t-memory-serif);
+    font-weight: 400;
+    letter-spacing: .08em;
+    color: var(--t-memory-text);
+}
+.t-recall-chapter-title small {
+    font-size: .64em;
+    letter-spacing: .18em;
+    color: var(--t-memory-faint);
+}
+.t-recall-chapter-line {
+    flex: 1;
+    min-width: 16px;
+    height: 1px;
+    background: var(--t-memory-line);
+}
+.t-recall-chapter-count {
+    font: .92em/1 Georgia, serif;
+    color: var(--t-memory-gold);
+    font-variant-numeric: tabular-nums;
+}
+.t-recall-chevron {
+    width: 7px;
+    height: 7px;
+    border-right: 1.4px solid var(--t-memory-muted);
+    border-bottom: 1.4px solid var(--t-memory-muted);
+    transform: rotate(45deg);
+    transition: transform .16s ease;
+    margin-right: 3px;
+}
+.t-recall-chapter[open] .t-recall-chevron {
+    border-color: var(--t-memory-gold);
+    transform: rotate(225deg);
+}
+
+.t-recall-chapter-body {
+    padding: 2px 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.t-recall-topic-block {
+    min-width: 0;
+}
+.t-recall-topic-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+.t-recall-topic-heading h4 {
     margin: 0;
-    font-size: 13px;
+    font: .98em/1.5 var(--t-memory-serif);
+    font-weight: 600;
+    letter-spacing: .04em;
     color: var(--t-memory-gold);
 }
-.t-recall-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.t-recall-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.t-recall-field {
+.t-recall-topic-heading span {
+    font-size: .72em;
+    color: var(--t-memory-faint);
+    white-space: nowrap;
+}
+
+.t-recall-entry-list {
+    display: flex;
+    flex-direction: column;
+}
+.t-recall-entry-row {
+    appearance: none;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 6px;
+    border: 0;
+    border-bottom: 1px solid var(--t-memory-line);
+    background: transparent;
+    color: var(--t-memory-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .15s ease;
+}
+.t-recall-entry-row:hover {
+    background: var(--t-memory-gold-soft);
+}
+.t-recall-entry-row.is-pinned {
+    background: var(--t-memory-gold-soft);
+}
+.t-recall-entry-coord {
+    font-size: .76em;
+    color: var(--t-memory-faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.t-recall-entry-summary {
+    font-size: .9em;
+    line-height: 1.65;
+    color: var(--t-memory-text);
+    overflow-wrap: anywhere;
+}
+.t-recall-entry-trail {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+.t-recall-entry-trail small {
+    font-size: .72em;
+    color: var(--t-memory-faint);
+}
+.t-recall-pin-mark {
+    font-style: normal;
+    font-size: .76em;
+    color: var(--t-memory-teal);
+}
+.t-recall-arrow {
+    color: var(--t-memory-gold);
+    font-size: 1.05em;
+    line-height: 1;
+    opacity: .75;
+}
+
+/* \u7B2C\u4E8C\u5377\uFF1A\u5BFB\u65E7\u4E0E\u8BD5\u8DD1 \u9875\u7709\u4E0E\u4E0B\u5212\u7EBF\u5206\u5377\u5207\u6362 */
+.t-recall-page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--t-memory-line);
+}
+.t-recall-subnav {
+    display: inline-flex;
+    align-items: center;
+    gap: 20px;
+}
+.t-recall-subnav-item {
+    appearance: none;
+    padding: 8px 2px;
+    border: 0;
+    border-bottom: 1.5px solid transparent;
+    background: transparent;
+    color: var(--t-memory-muted);
+    font: inherit;
+    font-size: .88em;
+    letter-spacing: .05em;
+    cursor: pointer;
+    transition: color .15s ease, border-color .15s ease;
+}
+.t-recall-subnav-item:hover {
+    color: var(--t-memory-text);
+}
+.t-recall-subnav-item.is-active {
+    color: var(--t-memory-gold);
+    border-bottom-color: var(--t-memory-gold);
+}
+
+.t-recall-scope-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: -6px 0 18px;
+    font-size: .8em;
+    color: var(--t-memory-faint);
+}
+.t-recall-text-tab {
+    appearance: none;
+    border: 0;
+    padding: 2px 0;
+    background: transparent;
+    color: var(--t-memory-muted);
+    font: inherit;
+    cursor: pointer;
+}
+.t-recall-text-tab:hover {
+    color: var(--t-memory-text);
+}
+.t-recall-text-tab.is-active {
+    color: var(--t-memory-gold);
+    border-bottom: 1px solid var(--t-memory-gold);
+}
+
+/* \u65E7\u697C\u7F16\u5E74\u540D\u5F55\uFF08\u65E0\u6846\u6A2A\u7EBF\u540D\u518C\uFF09 */
+.t-recall-floor-ledger {
+    display: flex;
+    flex-direction: column;
+}
+.t-recall-floor-row {
+    appearance: none;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 14px;
+    width: 100%;
+    padding: 16px 6px;
+    border: 0;
+    border-bottom: 1px solid var(--t-memory-line);
+    background: transparent;
+    color: var(--t-memory-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .15s ease;
+}
+.t-recall-floor-row:hover,
+.t-recall-floor-row.is-pinned {
+    background: var(--t-memory-gold-soft);
+}
+.t-recall-floor-num {
+    font: 1.15em/1.2 Georgia, var(--t-memory-serif);
+    color: var(--t-memory-gold);
+    font-variant-numeric: tabular-nums;
+}
+.t-recall-floor-main {
     display: flex;
     flex-direction: column;
     gap: 5px;
     min-width: 0;
-    font-size: 12.5px;
 }
-.t-recall-field > span { color: var(--t-memory-text); font-weight: 500; }
-.t-recall-field > small { color: var(--t-memory-muted); font-size: 11.5px; line-height: 1.5; }
-.t-recall-checks { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-.t-recall-checks label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; line-height: 1.55; }
-.t-recall-checks input { margin-top: 3px; accent-color: var(--t-memory-gold); }
+.t-recall-floor-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.t-recall-floor-head strong {
+    font-weight: 500;
+    color: var(--t-memory-text);
+}
+.t-recall-floor-head small {
+    font-size: .76em;
+    color: var(--t-memory-faint);
+}
+.t-recall-floor-excerpt {
+    font-size: .86em;
+    line-height: 1.7;
+    color: var(--t-memory-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
 
-/* \u5F85\u5E26\u5165\u6E05\u5355 */
-.t-recall-pin-list { display: flex; flex-direction: column; gap: 8px; }
-.t-recall-pin-item {
+/* \u5BFC\u6F14\u6307\u4EE4\u8BD5\u8DD1\u4E66\u7B3A */
+.t-recall-rehearsal-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+.t-recall-rehearsal-label {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+.t-recall-rehearsal-label > span {
+    font-size: .84em;
+    color: var(--t-memory-muted);
+}
+.t-recall-paper-input {
+    width: 100%;
+    min-height: 96px;
+    padding: 14px 16px;
+    border: 1px solid var(--t-memory-border);
+    border-radius: 10px;
+    background: var(--t-memory-surface);
+    color: var(--t-memory-text);
+    font: inherit;
+    font-size: .92em;
+    line-height: 1.8;
+    resize: vertical;
+}
+.t-recall-paper-input::placeholder {
+    color: var(--t-memory-faint);
+}
+.t-recall-paper-input:focus {
+    outline: none;
+    border-color: var(--t-memory-gold);
+}
+.t-recall-rehearsal-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.t-recall-rehearsal-hint {
+    font-size: .78em;
+    color: var(--t-memory-faint);
+}
+.t-recall-rehearsal-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* \u8BD5\u8DD1 / \u4E0A\u8F6E\u8BB0\u5F55\u4E66\u7A3F\u9875 */
+.t-recall-manuscript {
+    padding: 20px 0 8px;
+    border-top: 1px solid var(--t-memory-border);
+}
+.t-recall-manuscript-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--t-memory-line);
-    background: var(--t-memory-surface);
 }
-.t-recall-pin-main { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.t-recall-pin-main strong { font-size: 13px; color: var(--t-memory-text); }
-.t-recall-pin-main p {
-    flex-basis: 100%;
-    margin: 4px 0 0;
-    font-size: 12.5px;
-    color: var(--t-memory-muted);
-    line-height: 1.6;
-    white-space: pre-wrap;
-}
-.t-recall-pin-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-
-/* \u8BD5\u8DD1\u4E0E\u6700\u8FD1\u7ED3\u679C */
-.t-recall-alert {
+.t-recall-manuscript-head h3 {
     margin: 0;
-    padding: 8px 12px;
-    border-left: 2px solid var(--t-memory-gold);
-    background: var(--t-memory-gold-soft);
-    color: var(--t-memory-gold);
-    font-size: 12.5px;
-    border-radius: 0 8px 8px 0;
+    font: 1.2em/1.45 var(--t-memory-serif);
+    font-weight: 400;
+    color: var(--t-memory-text);
 }
-.t-recall-dryrun-box {
-    padding: 12px;
-    border-radius: 10px;
-    border: 1px solid var(--t-memory-border);
-    background: var(--t-memory-raised);
+.t-recall-manuscript-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 10px;
+    font-size: .78em;
+    color: var(--t-memory-gold);
+}
+.t-recall-manuscript-reason {
+    margin: 0 0 16px;
+    font-size: .86em;
+    line-height: 1.75;
+    color: var(--t-memory-muted);
+}
+.t-recall-manuscript-pre {
+    margin: 0;
+    padding: 16px 18px;
+    border-left: 2px solid var(--t-memory-gold);
+    background: var(--t-memory-surface);
+    color: var(--t-memory-text);
+    font: inherit;
+    font-size: .88em;
+    line-height: 1.95;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.t-recall-manuscript-empty {
+    margin: 0;
+    color: var(--t-memory-muted);
+    font-size: .88em;
+}
+
+/* \u8FD0\u884C\u8BBE\u7F6E\uFF08\u590D\u7528 .t-memory-settings-group \u6298\u53E0\u5377\uFF09 */
+.t-recall-settings-groups {
+    max-width: 760px;
+}
+.t-recall-mode-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
-.t-recall-dryrun-meta {
+.t-recall-mode-option {
+    appearance: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid var(--t-memory-border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--t-memory-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+.t-recall-mode-option:hover {
+    border-color: var(--t-memory-gold);
+}
+.t-recall-mode-option.is-active {
+    border-color: var(--t-memory-gold);
+    background: var(--t-memory-gold-soft);
+}
+.t-recall-mode-dot {
+    width: 14px;
+    height: 14px;
+    margin-top: 3px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    border: 1.5px solid var(--t-memory-muted);
+}
+.t-recall-mode-option.is-active .t-recall-mode-dot {
+    border-color: var(--t-memory-gold);
+    background: var(--t-memory-gold);
+    box-shadow: inset 0 0 0 3px var(--t-memory-shell);
+}
+.t-recall-mode-option strong {
+    display: block;
+    font-size: .92em;
+    font-weight: 600;
+    margin-bottom: 3px;
+}
+.t-recall-mode-option.is-active strong {
+    color: var(--t-memory-gold);
+}
+.t-recall-mode-option small {
+    display: block;
+    font-size: .8em;
+    line-height: 1.55;
+    color: var(--t-memory-muted);
+}
+.t-recall-field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.t-recall-field-row .t-input {
+    flex: 1;
+    min-width: 0;
+}
+.t-recall-settings-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.t-recall-hairline {
+    border: 0;
+    border-top: 1px solid var(--t-memory-line);
+    margin: 4px 0;
+}
+
+/* \u6C89\u6D78\u5F0F\u539F\u8BDD\u9605\u8BFB\u4E66\u9875\u62BD\u5C49\uFF08\u57FA\u4E8E .t-memory-source-drawer\uFF09 */
+.t-retrieval-window .t-recall-drawer {
+    width: min(560px, 92%);
+}
+.t-recall-drawer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--t-memory-line);
+    background: var(--t-memory-raised);
+    flex-shrink: 0;
+}
+.t-recall-back-link {
+    appearance: none;
+    border: 0;
+    padding: 4px 0;
+    background: transparent;
+    color: var(--t-memory-gold);
+    font: inherit;
+    font-size: .88em;
+    letter-spacing: .04em;
+    cursor: pointer;
+}
+.t-recall-back-link:hover {
+    text-decoration: underline;
+}
+.t-recall-drawer-coord {
+    font-size: .78em;
+    color: var(--t-memory-faint);
+    font-variant-numeric: tabular-nums;
+}
+.t-recall-drawer-body {
+    padding: 26px 28px 32px;
+}
+.t-recall-sheet-title {
+    margin: 4px 0 8px;
+    font: 1.6em/1.4 var(--t-memory-serif);
+    font-weight: 400;
+    letter-spacing: .06em;
+    color: var(--t-memory-text);
+    overflow-wrap: anywhere;
+}
+.t-recall-sheet-lead {
+    margin: 0 0 12px;
+    font-size: .88em;
+    line-height: 1.75;
+    color: var(--t-memory-muted);
+}
+.t-recall-sheet-keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: .76em;
+    color: var(--t-memory-gold);
+}
+.t-recall-prose-sheet {
+    margin: 22px 0;
+    padding: 4px 0 4px 18px;
+    border-left: 2px solid var(--t-memory-gold);
+    color: var(--t-memory-text);
+    font-size: 1.02em;
+    line-height: 2.15;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.t-recall-sheet-meta-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
-    font-size: 13px;
-}
-.t-recall-code-details > summary, .t-recall-last-turn > summary {
-    cursor: pointer;
-    font-size: 12.5px;
-    color: var(--t-memory-gold);
-    line-height: 1.6;
-}
-.t-recall-last-turn {
-    padding-top: 8px;
+    gap: 12px;
+    padding-top: 14px;
     border-top: 1px solid var(--t-memory-line);
+    font-size: .84em;
 }
-.t-recall-pre {
-    margin: 8px 0 0;
-    padding: 10px 12px;
-    border-radius: 8px;
-    background: var(--t-memory-shell);
-    border: 1px solid var(--t-memory-line);
-    color: var(--t-memory-text);
+.t-recall-delete-link {
+    appearance: none;
+    border: 0;
+    padding: 4px 0;
+    background: transparent;
+    color: var(--t-memory-faint);
     font: inherit;
-    font-size: 12px;
-    line-height: 1.7;
-    white-space: pre-wrap;
-    max-height: 260px;
-    overflow-y: auto;
+    font-size: .84em;
+    cursor: pointer;
+}
+.t-recall-delete-link:hover {
+    color: var(--t-color-warning);
+    text-decoration: underline;
+}
+.t-recall-drawer-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 24px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--t-memory-line);
+    background: var(--t-memory-raised);
+    flex-shrink: 0;
 }
 
-/* \u641C\u7D22\u5217\u8868 */
-.t-recall-scope-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.t-recall-scope-chip {
-    appearance: none;
-    height: 28px;
-    padding: 0 11px;
-    border-radius: 999px;
-    border: 1px solid var(--t-memory-border);
-    background: transparent;
-    color: var(--t-memory-muted);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-}
-.t-recall-scope-chip.is-active {
-    border-color: var(--t-memory-gold);
-    background: var(--t-memory-gold-soft);
-    color: var(--t-memory-gold);
-    font-weight: 600;
-}
-.t-recall-results-list {
+/* \u5F85\u5E26\u8003\u636E\u5939\u62BD\u5C49\u5185\u4E66\u53F6 */
+.t-recall-pinned-stack {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    margin-top: 16px;
 }
-.t-recall-hit-card {
-    padding: 12px 14px;
-    border-radius: 11px;
-    border: 1px solid var(--t-memory-line);
-    background: var(--t-memory-raised);
+.t-recall-pinned-leaf {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--t-memory-line);
     display: flex;
     flex-direction: column;
     gap: 7px;
 }
-.t-recall-hit-card.is-pinned { border-color: var(--t-memory-teal); }
-.t-recall-hit-head {
+.t-recall-pinned-head {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 8px;
 }
-.t-recall-hit-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.t-recall-hit-meta strong { font-size: 13.5px; color: var(--t-memory-text); }
-.t-recall-hit-overview {
-    margin: 0;
-    font-size: 12px;
-    color: var(--t-memory-gold);
-    line-height: 1.5;
-}
-.t-recall-hit-text {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.72;
+.t-recall-pinned-head strong {
+    font: 1em/1.4 var(--t-memory-serif);
     color: var(--t-memory-text);
-    white-space: pre-wrap;
 }
-.t-recall-empty-state, .t-recall-empty-inline {
+.t-recall-pinned-head span {
+    font-size: .75em;
+    color: var(--t-memory-faint);
+}
+.t-recall-pinned-head em {
+    font-style: normal;
+    color: var(--t-memory-teal);
+}
+.t-recall-pinned-note {
     margin: 0;
-    padding: 18px 4px;
+    font-size: .82em;
+    color: var(--t-memory-gold);
+}
+.t-recall-pinned-quote {
+    margin: 0;
+    font-size: .86em;
+    line-height: 1.8;
     color: var(--t-memory-muted);
-    font-size: 13px;
-    line-height: 1.65;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+.t-recall-pinned-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 2px;
 }
 
-/* \u53D1\u9001\u6846\u4E0A\u65B9\u8F7B\u91CF\u72B6\u6001\u6A2A\u6761 */
+/* \u4EC5\u5728\u6709\u6302\u8D77\u4E66\u7B7E\u65F6\u6D6E\u73B0\u7684\u91D1\u8272\u7EC6\u6A2A\u6761 */
+.t-recall-pin-ribbon {
+    flex-shrink: 0;
+    border-top: 1px solid var(--t-memory-border);
+    background: linear-gradient(95deg, var(--t-memory-gold-soft), transparent 82%);
+}
+.t-recall-pin-ribbon-btn {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 26px;
+    border: 0;
+    background: transparent;
+    color: var(--t-memory-gold);
+    font: inherit;
+    font-size: .83em;
+    cursor: pointer;
+}
+.t-recall-pin-ribbon-lead strong {
+    font-weight: 600;
+}
+.t-recall-pin-ribbon-cta {
+    color: var(--t-memory-muted);
+    font-size: .92em;
+    white-space: nowrap;
+}
+.t-recall-pin-ribbon-btn:hover .t-recall-pin-ribbon-cta {
+    color: var(--t-memory-gold);
+}
+
+/* \u7A7A\u5377\u7559\u767D\u6392\u7248 */
+.t-recall-quiet-empty {
+    max-width: 46ch;
+    padding: 36px 4px;
+    color: var(--t-memory-muted);
+    line-height: 1.95;
+}
+.t-recall-empty-mark {
+    display: block;
+    margin-bottom: 10px;
+    font: 28px/1 Georgia, serif;
+    color: var(--t-memory-gold);
+}
+.t-recall-quiet-empty strong {
+    display: block;
+    margin-bottom: 8px;
+    font: 1.22em/1.45 var(--t-memory-serif);
+    color: var(--t-memory-text);
+}
+.t-recall-quiet-empty p {
+    margin: 0 0 10px;
+    font-size: .88em;
+}
+.t-recall-empty-actions {
+    margin-top: 18px;
+}
+
+/* \u53D1\u9001\u6846\u4E0A\u65B9\u8F7B\u91CF\u72B6\u6001\u6A2A\u6761\uFF08\u4F9B retrievalFeedback.js \u4F7F\u7528\uFF09 */
 .t-retrieval-feedback {
     flex: 0 0 auto;
     box-sizing: border-box;
@@ -29685,122 +30218,159 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
     overflow-y: auto;
 }
 
-/* \u539F\u6587\u6BB5\u843D\u8003\u636E\u76EE\u5F55 */
-.t-lore-dir-controls {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-.t-lore-dir-toggles {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 14px;
-    font-size: 12.5px;
-    color: var(--t-memory-muted);
-}
-.t-lore-dir-toggles label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-}
-.t-lore-dir-toggles input { accent-color: var(--t-memory-gold); }
-.t-lore-dir-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.t-lore-dir-banner {
-    margin: 0;
-    padding: 7px 11px;
-    border-radius: 8px;
-    border: 1px solid var(--t-memory-line);
-    background: var(--t-memory-raised);
-    color: var(--t-memory-muted);
-    font-size: 12.5px;
-    line-height: 1.5;
-}
-.t-lore-dir-banner.is-running { border-color: var(--t-memory-gold); color: var(--t-memory-gold); }
-.t-lore-dir-groups { display: flex; flex-direction: column; gap: 8px; }
-.t-lore-cat-details {
-    border: 1px solid var(--t-memory-line);
-    border-radius: 11px;
-    background: var(--t-memory-raised);
-    overflow: hidden;
-}
-.t-lore-cat-details > summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 9px 13px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--t-memory-text);
-    list-style: none;
-}
-.t-lore-cat-details > summary::-webkit-details-marker { display: none; }
-.t-lore-cat-details[open] > summary { border-bottom: 1px solid var(--t-memory-line); }
-.t-lore-cat-body {
-    padding: 10px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-.t-lore-topic-block { display: flex; flex-direction: column; gap: 6px; }
-.t-lore-topic-title {
-    margin: 0;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--t-memory-gold);
-}
-.t-lore-bm-item {
-    padding: 9px 11px;
-    border-radius: 9px;
-    border: 1px solid var(--t-memory-line);
-    background: var(--t-memory-surface);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-.t-lore-bm-item.is-pinned { border-color: var(--t-memory-teal); }
-.t-lore-bm-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-.t-lore-bm-meta {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    flex: 1;
-    min-width: 0;
-    font-size: 12.5px;
-}
-.t-lore-bm-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: 0 0 auto; }
-.t-lore-bm-preview {
-    margin: 2px 0 0;
-    padding: 8px 10px;
-    border-radius: 7px;
-    border: 1px solid var(--t-memory-line);
-    background: var(--t-memory-shell);
-    color: var(--t-memory-text);
-    font-size: 12.5px;
-    line-height: 1.7;
-    white-space: pre-wrap;
+/* \u624B\u673A\u4E0E\u7AD6\u5C4F\u5E73\u677F\uFF08<= 768px\uFF09\uFF1A\u5168\u5C4F\u4E66\u5377\u3001\u9876\u90E8\u7EA4\u7EC6\u53CC\u5377\u4E66\u7B7E\u6761\u3001\u6574\u5C4F\u539F\u8BDD\u9605\u8BFB\u9875 */
+@media (max-width: 768px) {
+    .t-retrieval-window {
+        width: 100vw;
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        border: 0;
+    }
+    .t-retrieval-window .t-memory-header {
+        padding: 12px 16px;
+        gap: 8px;
+    }
+    .t-retrieval-window .t-memory-title { gap: 8px; }
+    .t-retrieval-window .t-memory-title strong { font-size: 1.3em; }
+    .t-retrieval-window .t-memory-brand-mark { font-size: 34px; width: 28px; }
+    .t-retrieval-window .t-memory-chat-name { display: none; }
+    .t-retrieval-window .t-memory-header-actions { gap: 6px; }
+
+    .t-retrieval-window .t-memory-layout {
+        display: flex;
+        flex-direction: column;
+    }
+    .t-retrieval-window .t-memory-sidebar {
+        padding: 4px 16px;
+        border-right: 0;
+        border-bottom: 1px solid var(--t-memory-line);
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        flex-shrink: 0;
+    }
+    .t-retrieval-window .t-memory-tabs {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(84px, max-content);
+        gap: 12px;
+    }
+    .t-retrieval-window .t-memory-nav-item {
+        flex-direction: row;
+        min-height: 46px;
+        padding: 6px 10px;
+        gap: 8px;
+        border-radius: 0;
+        font-size: .86em;
+        letter-spacing: .06em;
+    }
+    .t-retrieval-window .t-memory-nav-icon {
+        width: 22px;
+        height: 22px;
+    }
+    .t-retrieval-window .t-memory-nav-item small,
+    .t-retrieval-window .t-memory-rail-tail {
+        display: none;
+    }
+    .t-retrieval-window .t-memory-nav-item.is-active {
+        background: transparent;
+        box-shadow: inset 0 -1.5px var(--t-memory-gold);
+    }
+
+    .t-retrieval-window .t-recall-body {
+        padding: 22px 18px 32px;
+        flex: 1;
+    }
+
+    .t-recall-cover {
+        display: block;
+        overflow: hidden;
+        padding-inline: 0;
+        padding-bottom: 20px;
+    }
+    .t-recall-cover-art {
+        position: absolute;
+        right: -34px;
+        top: -22px;
+        width: 170px;
+        opacity: .24;
+    }
+    .t-recall-display-title {
+        font-size: 1.95em;
+    }
+    .t-recall-cover-desc {
+        max-width: 88%;
+    }
+
+    .t-retrieval-window .t-recall-drawer {
+        width: 100%;
+        border: 0;
+    }
+    .t-recall-drawer-top {
+        padding: 14px 18px;
+    }
+    .t-recall-drawer-body {
+        padding: 20px 18px 28px;
+    }
+    .t-recall-drawer-foot {
+        padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .t-recall-pin-ribbon-btn {
+        padding: 9px 16px;
+    }
+    .t-retrieval-window .t-recall-footer {
+        padding: 9px 16px calc(9px + env(safe-area-inset-bottom, 0px));
+        gap: 6px 12px;
+        font-size: .8em;
+    }
+    .t-retrieval-window .t-recall-footer [data-role="metrics"] {
+        display: none;
+    }
+    .t-retrieval-window .t-memory-settings-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
+/* \u624B\u673A\u7A84\u5C4F\u7CBE\u8C03\uFF08<= 600px\uFF09\uFF1A\u8BCD\u6761\u5750\u6807\u4E0E\u6458\u8981\u4E0A\u4E0B\u8212\u5C55\uFF0C\u5F7B\u5E95\u907F\u514D\u7A84\u5217\u6324\u538B */
 @media (max-width: 600px) {
-    .t-retrieval-window .t-memory-header { padding: 13px 14px; }
-    .t-retrieval-body { padding: 12px 14px 20px; }
-    .t-recall-card { padding: 13px; }
-    .t-recall-mode-bar, .t-recall-grid-2, .t-recall-grid-3 { grid-template-columns: minmax(0, 1fr); }
-    .t-recall-pin-item { flex-direction: column; }
-    .t-recall-inline-row { flex-wrap: wrap; }
-    .t-recall-inline-row > input { flex-basis: 100%; }
+    .t-recall-chapter {
+        margin-left: 4px;
+        padding-left: 15px;
+    }
+    .t-recall-entry-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 3px 10px;
+        padding: 12px 4px;
+    }
+    .t-recall-entry-coord {
+        grid-column: 1;
+    }
+    .t-recall-entry-summary {
+        grid-column: 1;
+    }
+    .t-recall-entry-trail {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+    }
+    .t-recall-floor-row {
+        grid-template-columns: 30px minmax(0, 1fr) auto;
+        gap: 10px;
+        padding: 14px 2px;
+    }
+    .t-recall-page-head {
+        align-items: flex-start;
+    }
+    .t-recall-subnav {
+        width: 100%;
+        gap: 22px;
+    }
+    .t-recall-drawer-foot .t-memory-action {
+        flex: 1 1 auto;
+    }
 }
 
 
@@ -32851,7 +33421,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 `;
-    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 343769], "04-features/visual-selection.css": [343818, 349077], "04-features/storyboard.css": [349120, 366200], "04-features/echo-imaging.css": [366245, 442703], "04-features/settings-drawer.css": [442751, 460985], "04-features/settings.css": [461026, 489223], "04-features/manager.css": [489263, 502561], "04-features/workshop.css": [502602, 525384], "04-features/favs.css": [525421, 566905], "04-features/debug.css": [566943, 583708], "04-features/story-outline.css": [583754, 633984], "04-features/outline-entry-menu.css": [634035, 640788], "04-features/rewrite.css": [640828, 700342], "04-features/paragraph-editor.css": [700391, 704174], "04-features/reader.css": [704213, 713572], "04-features/chat-book.css": [713614, 720155], "04-features/story-memory.css": [720200, 764290], "04-features/story-character-atlas.css": [764344, 787156], "04-features/retrieval.css": [787198, 804144], "04-features/character-evolution.css": [804196, 838870], "04-features/story-memory-notifications.css": [838929, 842141], "04-features/story-timetrace.css": [842189, 866024], "04-features/tts.css": [866060, 901749], "04-features/confirm-dialog.css": [901796, 905794], "04-features/image-cropper.css": [905840, 910624], "04-features/st-embedded.css": [910668, 942350], "04-features/scene-advance.css": [942396, 975717], "04-features/theater-midnight.css": [975766, 1001094] };
+    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 343769], "04-features/visual-selection.css": [343818, 349077], "04-features/storyboard.css": [349120, 366200], "04-features/echo-imaging.css": [366245, 442703], "04-features/settings-drawer.css": [442751, 460985], "04-features/settings.css": [461026, 489223], "04-features/manager.css": [489263, 502561], "04-features/workshop.css": [502602, 525384], "04-features/favs.css": [525421, 566905], "04-features/debug.css": [566943, 583708], "04-features/story-outline.css": [583754, 633984], "04-features/outline-entry-menu.css": [634035, 640788], "04-features/rewrite.css": [640828, 700342], "04-features/paragraph-editor.css": [700391, 704174], "04-features/reader.css": [704213, 713572], "04-features/chat-book.css": [713614, 720155], "04-features/story-memory.css": [720200, 764290], "04-features/story-character-atlas.css": [764344, 787156], "04-features/retrieval.css": [787198, 814946], "04-features/character-evolution.css": [814998, 849672], "04-features/story-memory-notifications.css": [849731, 852943], "04-features/story-timetrace.css": [852991, 876826], "04-features/tts.css": [876862, 912551], "04-features/confirm-dialog.css": [912598, 916596], "04-features/image-cropper.css": [916642, 921426], "04-features/st-embedded.css": [921470, 953152], "04-features/scene-advance.css": [953198, 986519], "04-features/theater-midnight.css": [986568, 1011896] };
     CSS_FILES = Object.keys(CSS_RANGES);
   }
 });
@@ -94402,6 +94972,10 @@ __export(retrievalWindow_exports, {
   openRetrievalWindow: () => openRetrievalWindow
 });
 import { eventSource as eventSource16, event_types as event_types15 } from "../../../../script.js";
+function renderRecallNavIcon(id3) {
+  const paths2 = RECALL_NAV_ICONS[id3];
+  return paths2 ? `<svg class="t-memory-nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths2}</svg>` : "";
+}
 function openRetrievalWindow(options2 = {}) {
   closeActiveWindow?.();
   ensureFeatureCss("story-memory.css");
@@ -94411,21 +94985,38 @@ function openRetrievalWindow(options2 = {}) {
   const priorFocus = document.activeElement;
   const root = document.createElement("div");
   root.className = "t-overlay t-root t-memory-overlay t-retrieval-overlay";
+  let initialChapter = "directory";
+  let initialExploreSub = "search";
+  let initialSettingsOpen = Boolean(options2.openSettings || options2.tab === "settings");
+  let initialDrawer = null;
+  if (options2.tab === "search" || options2.tab === "explore") {
+    initialChapter = "explore";
+    initialExploreSub = "search";
+  } else if (options2.tab === "dryrun") {
+    initialChapter = "explore";
+    initialExploreSub = "rehearsal";
+  } else if (options2.tab === "pins") {
+    initialDrawer = { kind: "pins" };
+  }
   let closed = false;
-  let settingsOpen = Boolean(options2.openSettings);
+  let activeChapter = initialChapter;
+  let exploreSub = initialExploreSub;
+  let settingsOpen = initialSettingsOpen;
+  let drawer = initialDrawer;
+  let loreFilter = "";
+  let collapsedCategories = /* @__PURE__ */ new Set();
+  let openSettingsGroups = /* @__PURE__ */ new Set(["mode", "api"]);
   let searchQuery = "";
   let searchScope = "auto";
   let dryRunInput = "";
   let dryRunBusy = false;
   let dryRunResult = null;
   let dryRunError = "";
+  let previewSource = "dryrun";
   let fetchingModels = false;
   let fetchedModels = [];
   let statusToast = "";
   let composingInput = null;
-  const expandedFullFloors = /* @__PURE__ */ new Set();
-  const expandedBookmarks = /* @__PURE__ */ new Set();
-  const openCategories = /* @__PURE__ */ new Set();
   let unsubscribeInjection = () => {
   };
   let unsubscribeLore = () => {
@@ -94445,22 +95036,45 @@ function openRetrievalWindow(options2 = {}) {
   };
   closeActiveWindow = close;
   claimFloatingWindow(close);
-  root.innerHTML = `<section class="t-box t-retrieval-window" role="dialog" aria-modal="true" aria-labelledby="t-recall-window-title">
-        <header class="t-memory-header">
-            <div class="t-memory-title">
-                <span class="t-memory-brand-mark" aria-hidden="true">\u2727</span>
-                <div><strong id="t-recall-window-title">\u56DE\u58F0\u53EC\u56DE</strong><small>ECHO RECALL \xB7 \u67E5\u6863\u5C0F\u79D8\u4E66</small></div>
+  root.innerHTML = `<section class="t-box t-memory-window t-retrieval-window" role="dialog" aria-modal="true" aria-labelledby="t-recall-window-title">
+        <div class="t-memory-reading-shell" data-role="reading-shell">
+            <header class="t-memory-header">
+                <div class="t-memory-title">
+                    <span class="t-memory-brand-mark" aria-hidden="true">\u2727</span>
+                    <div><strong id="t-recall-window-title">\u56DE\u58F0\u53EC\u56DE</strong><small>ECHO ARCHIVE</small></div>
+                </div>
+                <span class="t-memory-chat-name" data-role="chat-name"></span>
+                <div class="t-memory-header-actions">
+                    <button type="button" class="t-icon-btn" data-recall-action="theme" title="\u5207\u6362\u6DF1\u6D45\u4E3B\u9898" aria-label="\u5207\u6362\u6DF1\u6D45\u4E3B\u9898"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i></button>
+                    <button type="button" class="t-icon-btn" data-role="settings-btn" data-recall-action="toggle-settings" title="\u8FD0\u884C\u8BBE\u7F6E" aria-label="\u6253\u5F00\u8FD0\u884C\u8BBE\u7F6E"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+                    <button type="button" class="t-icon-btn" data-recall-action="close" aria-label="\u5173\u95ED\u56DE\u58F0\u53EC\u56DE"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                </div>
+            </header>
+            <div class="t-memory-layout">
+                <aside class="t-memory-sidebar" aria-label="\u8003\u636E\u5377\u76EE">
+                    <nav class="t-memory-tabs" aria-label="\u56DE\u58F0\u53EC\u56DE\u5206\u9875">
+                        ${NAV_CHAPTERS.map(([id3, label3, shortLabel], idx) => `<button type="button" class="t-memory-nav-item" data-recall-action="set-chapter" data-chapter="${id3}" aria-label="${label3}" title="${label3}">${renderRecallNavIcon(id3)}<span>${shortLabel}</span><small>0${idx + 1}</small></button>`).join("")}
+                    </nav>
+                    <div class="t-memory-rail-tail" aria-hidden="true">\u2726<span>ECHO<br>IN THE<br>MARGINS</span></div>
+                </aside>
+                <main class="t-memory-body t-recall-body" data-role="body" tabindex="-1" aria-label="\u8003\u636E\u6B63\u6587"></main>
             </div>
-            <span class="t-memory-chat-name" data-role="chat-name"></span>
-            <div class="t-memory-header-actions">
-                <button type="button" class="t-icon-btn" data-recall-action="toggle-settings" title="\u53EC\u56DE\u8BBE\u7F6E" aria-label="\u5C55\u5F00\u6216\u6536\u8D77\u53EC\u56DE\u8BBE\u7F6E"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button>
-                <button type="button" class="t-icon-btn" data-recall-action="theme" title="\u5207\u6362\u6DF1\u6D45\u4E3B\u9898" aria-label="\u5207\u6362\u6DF1\u6D45\u4E3B\u9898"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i></button>
-                <button type="button" class="t-icon-btn" data-recall-action="close" aria-label="\u5173\u95ED\u56DE\u58F0\u53EC\u56DE"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-            </div>
-        </header>
-        <main class="t-retrieval-body" data-role="body" tabindex="-1"></main>
+            <div class="t-recall-pin-ribbon" data-role="pin-ribbon" hidden></div>
+            <footer class="t-memory-footer t-recall-footer" data-role="footer"></footer>
+        </div>
+        <div class="t-memory-source-layer" data-role="source-layer" hidden></div>
     </section>`;
-  const help = createHelpTip({ label: "\u56DE\u58F0\u53EC\u56DE\u4F7F\u7528\u8BF4\u660E", title: "\u56DE\u58F0\u53EC\u56DE \xB7 \u4F7F\u7528\u8BF4\u660E", sections: RECALL_HELP, action: "help" });
+  const help = createHelpTip({ label: "\u56DE\u58F0\u53EC\u56DE\u4F7F\u7528\u8BF4\u660E", title: "\u56DE\u58F0\u53EC\u56DE \xB7 \u4E66\u5377\u6307\u5357", sections: RECALL_HELP, action: "help" });
+  const helpButton = help.root.querySelector("button");
+  const helpPopover = help.root.querySelector(".t-help-popover");
+  if (helpPopover) {
+    helpPopover.tabIndex = 0;
+    helpPopover.setAttribute("role", "region");
+    helpPopover.setAttribute("aria-label", "\u56DE\u58F0\u53EC\u56DE\u4F7F\u7528\u8BF4\u660E");
+  }
+  helpButton?.addEventListener("click", () => {
+    if (helpPopover && !helpPopover.hidden) helpPopover.focus({ preventScroll: true });
+  });
   root.querySelector(".t-memory-header-actions").insertBefore(help.root, root.querySelector('[data-recall-action="close"]'));
   document.body.appendChild(root);
   function activeProfileForChoice(apiChoice) {
@@ -94471,8 +95085,278 @@ function openRetrievalWindow(options2 = {}) {
     else if (apiChoice.startsWith("profile:")) id3 = apiChoice.slice(8);
     return profiles.find((p) => p.id === (id3 || current2.config?.active_profile_id)) || profiles[0] || null;
   }
-  function renderSettingsDrawer(view) {
-    if (!settingsOpen) return "";
+  function filterLoreGroups(groups) {
+    const q = loreFilter.trim().toLocaleLowerCase();
+    const filtered = [];
+    for (const group2 of groups || []) {
+      const topics = [];
+      for (const t of group2.topics) {
+        const topicMatches = q && t.topic.toLocaleLowerCase().includes(q);
+        const bms = q ? t.bookmarks.filter(
+          (bm) => topicMatches || bm.label.toLocaleLowerCase().includes(q) || String(bm.floor) === q || (bm.keywords || []).some((k) => k.toLocaleLowerCase().includes(q))
+        ) : t.bookmarks;
+        if (bms.length) topics.push({ ...t, bookmarks: bms });
+      }
+      if (topics.length) {
+        filtered.push({
+          ...group2,
+          topics,
+          count: topics.reduce((sum, t) => sum + t.bookmarks.length, 0)
+        });
+      }
+    }
+    return filtered;
+  }
+  function findBookmarkById(view, id3) {
+    if (!id3) return null;
+    for (const g of view.loreGroups || []) {
+      for (const t of g.topics || []) {
+        for (const bm of t.bookmarks || []) {
+          if (bm.id === id3) return bm;
+        }
+      }
+    }
+    return null;
+  }
+  function findFloorItem(floor2) {
+    if (!Number.isInteger(floor2) || floor2 < 0) return null;
+    const fullView = getEchoRecallView({ searchQuery: String(floor2), searchScope: "all" });
+    return (fullView.searchResults || []).find((item2) => item2.floor === floor2) || null;
+  }
+  function renderLoreChaptersHtml(filteredGroups, loreView) {
+    if (!filteredGroups.length) {
+      if (loreFilter.trim()) {
+        return `<div class="t-recall-quiet-empty">
+                    <p>\u672A\u5BFB\u5F97\u4E0E\u300C${escapeHtml(loreFilter.trim())}\u300D\u76F8\u5408\u7684\u8003\u636E\u4E66\u7B7E\u3002</p>
+                    <button type="button" class="t-memory-action" data-recall-action="clear-lore-filter">\u62C2\u53BB\u7B5B\u9009\u8BCD</button>
+                </div>`;
+      }
+      return `<div class="t-recall-quiet-empty">
+                <span class="t-recall-empty-mark" aria-hidden="true">\u2727</span>
+                <strong>\u4E66\u5377\u5C1A\u5F85\u843D\u58A8\u5F52\u6863</strong>
+                <p>\u6574\u7406\u540E\uFF0CAI \u4F1A\u6309\u81EA\u7136\u6BB5\u5750\u6807\uFF08P1\u3001P2\u2026\uFF09\u628A\u4EBA\u7269\u5916\u8C8C\u3001\u98CE\u7269\u6784\u9020\u3001\u52BF\u529B\u89C4\u77E9\u3001\u5668\u7269\u7279\u5F81\u3001\u65E7\u7EA6\u5B9A\u4E0E\u6697\u7EBF\u4F0F\u7B14\u7F16\u5165\u4E03\u5927\u5377\u76EE\u2014\u2014\u53EA\u8BB0\u95E8\u724C\u5750\u6807\uFF0C\u4E0D\u91CD\u590D\u6284\u5F55\u539F\u6587\u3002</p>
+                <p>\u6B64\u540E\u54EA\u6015\u4F60\u53EA\u5199\u4E00\u53E5\u7B80\u77ED\u7684\u5BFC\u6F14\u5F0F\u60C5\u8282\u65B9\u5411\uFF0C\u67E5\u6863\u5C0F\u79D8\u4E66\u4E5F\u80FD\u987A\u7740\u5377\u76EE\u7CBE\u51C6\u7FFB\u51FA\u5F53\u5E74\u7684\u539F\u8BDD\u5207\u7247\u3002</p>
+                <div class="t-recall-empty-actions">
+                    <button type="button" class="t-memory-action is-gold" data-recall-action="lore-index" ${loreView.busy || loreView.pendingFloors <= 0 ? "disabled" : ""}>
+                        \u2727 ${loreView.pendingFloors > 0 ? `\u5F00\u59CB\u5F52\u6863\uFF08\u5F85\u6574\u7406 ${loreView.pendingFloors} \u697C\uFF09` : "\u5F53\u524D\u6682\u65E0\u5F85\u5F52\u7C7B\u697C\u5C42"}
+                    </button>
+                </div>
+            </div>`;
+    }
+    const forceOpen = Boolean(loreFilter.trim());
+    return `<div class="t-recall-chapters">
+            ${filteredGroups.map((group2, idx) => {
+      const [cnTitle, enTitle] = CHAPTER_TITLES[group2.category] || [group2.label, "ARCHIVE"];
+      const isOpen = forceOpen || !collapsedCategories.has(group2.category);
+      const numeral = CHAPTER_NUMERALS[idx] || String(idx + 1);
+      return `<details class="t-recall-chapter" data-lore-cat="${escapeHtml(group2.category)}" ${isOpen ? "open" : ""}>
+                    <summary class="t-recall-chapter-head">
+                        <span class="t-recall-chapter-num">${numeral}</span>
+                        <span class="t-recall-chapter-title">
+                            <strong>${escapeHtml(cnTitle)}</strong>
+                            <small>${enTitle}</small>
+                        </span>
+                        <span class="t-recall-chapter-line" aria-hidden="true"></span>
+                        <span class="t-recall-chapter-count">${group2.count}</span>
+                        <span class="t-recall-chevron" aria-hidden="true"></span>
+                    </summary>
+                    <div class="t-recall-chapter-body">
+                        ${group2.topics.map((topic) => `<div class="t-recall-topic-block">
+                            <div class="t-recall-topic-heading">
+                                <h4>${escapeHtml(topic.topic)}</h4>
+                                <span>${topic.bookmarks.length} \u5904\u8BB0\u8F7D</span>
+                            </div>
+                            <div class="t-recall-entry-list">
+                                ${topic.bookmarks.map((bm) => {
+        const pinned = Boolean(bm.pinMode);
+        return `<button type="button" class="t-recall-entry-row${pinned ? " is-pinned" : ""}" data-recall-action="open-bm" data-bookmark-id="${escapeHtml(bm.id)}">
+                                        <span class="t-recall-entry-coord">\u7B2C ${bm.floor} \u697C \xB7 ${fmtRange(bm)}</span>
+                                        <span class="t-recall-entry-summary">${escapeHtml(bm.label)}</span>
+                                        <span class="t-recall-entry-trail">
+                                            ${pinned ? `<em class="t-recall-pin-mark">\u2726 ${bm.pinMode === "keep" ? "\u5E38\u9A7B" : "\u5DF2\u5939"}</em>` : bm.isHidden ? "<small>\u65E7\u6863</small>" : ""}
+                                            <span class="t-recall-arrow" aria-hidden="true">\u203A</span>
+                                        </span>
+                                    </button>`;
+      }).join("")}
+                            </div>
+                        </div>`).join("")}
+                    </div>
+                </details>`;
+    }).join("")}
+        </div>`;
+  }
+  function renderDirectoryChapter(view, loreView) {
+    const allGroups = view.loreGroups || [];
+    const filteredGroups = filterLoreGroups(allGroups);
+    const statusBanner = loreView.error ? `<div class="t-recall-notice is-error">\u5F52\u6863\u672A\u5B8C\u6210\uFF1A${escapeHtml(loreView.error)}</div>` : loreView.busy || loreView.progress?.message ? `<div class="t-recall-notice is-active"><span aria-hidden="true">\u2727</span> <span>${escapeHtml(loreView.progress?.message || "\u6B63\u5728\u7814\u8BFB\u6BB5\u843D\u5E76\u7F16\u5165\u8003\u636E\u76EE\u5F55\u2026")}</span></div>` : loreView.status ? `<div class="t-recall-notice">${escapeHtml(loreView.status)}</div>` : "";
+    const metricsLine = loreView.totalBookmarks > 0 ? `\u5DF2\u6536\u5F55 ${loreView.totalBookmarks} \u5904\u539F\u6587\u5750\u6807 \xB7 \u5F52\u5165 ${allGroups.length} \u5377${loreView.pendingFloors > 0 ? ` \xB7 \u5C1A\u6709 ${loreView.pendingFloors} \u697C\u5F85\u5F52\u6863` : " \xB7 \u73B0\u884C\u697C\u5C42\u5747\u5DF2\u5165\u5377"}` : loreView.pendingFloors > 0 ? `\u5F53\u524D\u5171\u6709 ${loreView.pendingFloors} \u697C\u6B63\u6587\u53EF\u7F16\u5165\u8003\u636E\u76EE\u5F55` : "\u968F\u5BF9\u8BDD\u63A8\u8FDB\u81EA\u52A8\u8BB0\u5F55\u7EC6\u8282\u51FA\u5904";
+    return `
+            <section class="t-recall-cover">
+                <div class="t-recall-cover-main">
+                    <p class="t-memory-eyebrow">PARAGRAPH LORE INDEX \xB7 \u539F\u6587\u6BB5\u843D\u8003\u636E\u5377</p>
+                    <h2 class="t-recall-display-title">\u8003\u636E\u76EE\u5F55</h2>
+                    <p class="t-recall-cover-desc">${escapeHtml(metricsLine)}</p>
+                    <div class="t-recall-cover-actions">
+                        ${loreView.busy ? `<button type="button" class="t-memory-action is-danger" data-recall-action="lore-stop">\u505C\u6B62\u5F52\u6863</button>` : `<button type="button" class="t-memory-action${loreView.pendingFloors > 0 ? " is-gold" : ""}" data-recall-action="lore-index" ${loreView.pendingFloors <= 0 ? "disabled" : ""}>
+                                \u2727 ${loreView.pendingFloors > 0 ? `\u6574\u7406\u672A\u5F52\u6863\uFF08${loreView.pendingFloors} \u697C\uFF09` : "\u76EE\u5F55\u5DF2\u9F50\u5907"}
+                            </button>`}
+                        <details class="t-recall-maintenance">
+                            <summary class="t-memory-action">\u5377\u76EE\u7EF4\u62A4</summary>
+                            <div class="t-recall-maintenance-popover">
+                                <label class="t-recall-check-line">
+                                    <input type="checkbox" data-lore-config="auto_index" ${loreView.config.auto_index ? "checked" : ""}>
+                                    <span>\u65B0\u56DE\u590D\u540E\u53F0\u81EA\u52A8\u5F52\u6863\uFF08\u6BCF\u6512 ${loreView.config.index_interval} \u697C\uFF09</span>
+                                </label>
+                                <label class="t-recall-check-line">
+                                    <input type="checkbox" data-lore-config="include_user_floors" ${loreView.config.include_user_floors ? "checked" : ""}>
+                                    <span>\u6211\u7684\u53D1\u8A00\u697C\u5C42\u4E5F\u4E00\u5E76\u5F52\u6863</span>
+                                </label>
+                                <div class="t-recall-maintenance-btns">
+                                    <button type="button" class="t-memory-action" data-recall-action="lore-rebuild" ${loreView.busy || loreView.totalFloors <= 0 ? "disabled" : ""}>\u4ECE\u5934\u91CD\u4FEE\u6574\u5377</button>
+                                    <button type="button" class="t-memory-action is-danger" data-recall-action="lore-clear" ${loreView.busy || loreView.totalBookmarks <= 0 ? "disabled" : ""}>\u6E05\u7A7A\u672C\u5377</button>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+                <div class="t-recall-cover-art" aria-hidden="true">${COVER_ASTROLABE_SVG}</div>
+            </section>
+            ${statusBanner}
+            ${loreView.totalBookmarks > 0 ? `<div class="t-recall-ink-search">
+                <span class="t-recall-ink-icon" aria-hidden="true">\u2315</span>
+                <input type="search" class="t-recall-ink-input" data-recall-input="lore-filter" value="${escapeHtml(loreFilter)}" placeholder="\u5BFB\u8BBF\u4EBA\u7269\u3001\u5668\u7269\u3001\u5730\u70B9\u3001\u4F0F\u7B14\u6216\u697C\u5C42\u53F7\u2026" aria-label="\u7B5B\u9009\u8003\u636E\u4E66\u7B7E">
+                ${loreFilter ? `<button type="button" class="t-recall-ink-clear" data-recall-action="clear-lore-filter">\u62C2\u53BB</button>` : ""}
+            </div>` : ""}
+            <div data-role="lore-chapters-wrap">
+                ${renderLoreChaptersHtml(filteredGroups, loreView)}
+            </div>
+        `;
+  }
+  function renderSearchRowsHtml(list) {
+    if (!list.length) {
+      return `<div class="t-recall-quiet-empty">
+                <p>\u672A\u5BFB\u5F97\u76F8\u5408\u7684\u697C\u5C42\u8BB0\u5F55\uFF0C\u53EF\u6362\u4E2A\u8BCD\u6216\u5207\u81F3\u300C\u5168\u90E8\u5386\u53F2\u697C\u5C42\u300D\u518D\u8BD5\u3002</p>
+            </div>`;
+    }
+    return `<div class="t-recall-floor-ledger">
+            ${list.map((item2) => {
+      const pinned = Boolean(item2.pinMode);
+      return `<button type="button" class="t-recall-floor-row${pinned ? " is-pinned" : ""}" data-recall-action="open-floor" data-floor="${item2.floor}">
+                    <span class="t-recall-floor-num">${item2.floor}</span>
+                    <span class="t-recall-floor-main">
+                        <span class="t-recall-floor-head">
+                            <strong>${escapeHtml(item2.speaker)}</strong>
+                            <small>${item2.isHidden ? "\u5DF2\u9690\u85CF\u65E7\u697C" : "\u53EF\u89C1\u697C\u5C42"}${item2.time ? ` \xB7 ${escapeHtml(item2.time)}` : ""}</small>
+                        </span>
+                        <span class="t-recall-floor-excerpt">${escapeHtml(item2.overview || item2.excerpt)}</span>
+                    </span>
+                    <span class="t-recall-entry-trail">
+                        ${pinned ? `<em class="t-recall-pin-mark">\u2726 ${item2.pinMode === "keep" ? "\u5E38\u9A7B" : "\u5DF2\u5939"}</em>` : ""}
+                        <span class="t-recall-arrow" aria-hidden="true">\u203A</span>
+                    </span>
+                </button>`;
+    }).join("")}
+        </div>`;
+  }
+  function renderExploreChapter(view) {
+    const list = view.searchResults || [];
+    const scopeVal = view.effectiveSearchScope;
+    const fb = view.status?.feedback;
+    const hasLast = Boolean(fb && fb.phase !== "idle" && (fb.payload || fb.reason || fb.message));
+    const activeSource = previewSource === "last" && hasLast || !dryRunResult && hasLast ? "last" : "dryrun";
+    let subBody = "";
+    if (exploreSub === "search") {
+      subBody = `
+                <div class="t-recall-ink-search">
+                    <span class="t-recall-ink-icon" aria-hidden="true">\u2315</span>
+                    <input type="search" class="t-recall-ink-input" data-recall-input="search" value="${escapeHtml(searchQuery)}" placeholder="\u8F93\u5165\u539F\u8BDD\u8BCD\u53E5\uFF0C\u6216\u697C\u5C42\u53F7\uFF08\u5982 12\u300110-15\uFF09\u2026" aria-label="\u641C\u7D22\u65E7\u697C\u5C42\u539F\u6587">
+                    ${searchQuery ? `<button type="button" class="t-recall-ink-clear" data-recall-action="clear-search">\u62C2\u53BB</button>` : ""}
+                </div>
+                <div class="t-recall-scope-line" role="group" aria-label="\u67E5\u627E\u8303\u56F4">
+                    <span>\u7FFB\u9605\u8303\u56F4\uFF1A</span>
+                    <button type="button" class="t-recall-text-tab${scopeVal === "hidden" ? " is-active" : ""}" data-recall-action="set-scope" data-scope="hidden">\u5DF2\u9690\u85CF\u65E7\u697C\uFF08${view.counts.hiddenFloors}\uFF09</button>
+                    <span aria-hidden="true">\xB7</span>
+                    <button type="button" class="t-recall-text-tab${scopeVal === "all" ? " is-active" : ""}" data-recall-action="set-scope" data-scope="all">\u5168\u90E8\u5386\u53F2\u697C\u5C42\uFF08${view.counts.totalFloors}\uFF09</button>
+                </div>
+                <div data-role="search-ledger-wrap">
+                    ${renderSearchRowsHtml(list)}
+                </div>
+            `;
+    } else {
+      let manuscriptHtml = "";
+      if (activeSource === "dryrun" && dryRunResult) {
+        manuscriptHtml = `<article class="t-recall-manuscript">
+                    <header class="t-recall-manuscript-head">
+                        <div>
+                            <p class="t-memory-eyebrow">REHEARSAL SNAPSHOT \xB7 \u8BD5\u8DD1\u67E5\u6863\u7ED3\u679C</p>
+                            <h3>${escapeHtml(dryRunResult.summary)}</h3>
+                        </div>
+                        <button type="button" class="t-recall-ink-clear" data-recall-action="clear-dryrun">\u6E05\u7A7A\u8BD5\u8DD1</button>
+                    </header>
+                    <p class="t-recall-manuscript-meta">
+                        <span>\u7EA6 ${dryRunResult.packed?.tokens || 0} Token</span>
+                        ${dryRunResult.usingVisibleFallback ? "<span>\xB7 \u4EE5\u8F83\u65E9\u53EF\u89C1\u697C\u6F14\u793A</span>" : ""}
+                        ${dryRunResult.keywords?.length ? `<span>\xB7 \u68C0\u7D22\u8BCD\uFF1A${escapeHtml(dryRunResult.keywords.join("\u3001"))}</span>` : ""}
+                    </p>
+                    <p class="t-recall-manuscript-reason">\u67E5\u6863\u6279\u6CE8\uFF1A${escapeHtml(dryRunResult.reason)}</p>
+                    ${dryRunResult.packed?.text ? `<pre class="t-recall-manuscript-pre">${escapeHtml(dryRunResult.packed.text)}</pre>` : `<p class="t-recall-manuscript-empty">\u672C\u8F6E\u5224\u65AD\u65E0\u9700\u9644\u5165\u989D\u5916\u65E7\u6863\uFF08\u65E5\u5E38\u5BD2\u6684\u81EA\u52A8\u8DF3\u8FC7\uFF09\u3002</p>`}
+                </article>`;
+      } else if (activeSource === "last" && hasLast) {
+        manuscriptHtml = `<article class="t-recall-manuscript">
+                    <header class="t-recall-manuscript-head">
+                        <div>
+                            <p class="t-memory-eyebrow">LAST TURN RECORD \xB7 \u6700\u8FD1\u4E00\u8F6E\u5B9E\u9645\u53EC\u56DE</p>
+                            <h3>${escapeHtml(fb.message || "\u4E0A\u4E00\u8F6E\u672A\u6CE8\u5165\u989D\u5916\u65E7\u6863")}</h3>
+                        </div>
+                    </header>
+                    <p class="t-recall-manuscript-meta"><span>\u7EA6 ${fb.tokens || 0} Token</span></p>
+                    ${fb.reason ? `<p class="t-recall-manuscript-reason">\u67E5\u6863\u6279\u6CE8\uFF1A${escapeHtml(fb.reason)}</p>` : ""}
+                    ${fb.payload ? `<pre class="t-recall-manuscript-pre">${escapeHtml(fb.payload)}</pre>` : `<p class="t-recall-manuscript-empty">\u4E0A\u4E00\u8F6E\u672A\u9644\u5165\u989D\u5916\u53EC\u56DE\u6587\u672C\u3002</p>`}
+                </article>`;
+      } else {
+        manuscriptHtml = `<div class="t-recall-quiet-empty">
+                    <p>\u5199\u4E0B\u4E00\u53E5\u5BFC\u6F14\u6307\u4EE4\u6216\u7559\u7A7A\u6309\u5F53\u524D\u5BF9\u8BDD\u8BD5\u8DD1\uFF0C\u4E0B\u65B9\u4F1A\u4EE5\u4E66\u9875\u5448\u73B0\u5B9E\u9645\u9001\u5165\u6B63\u6587\u6A21\u578B\u7684 <code>&lt;\u56DE\u58F0\u53EC\u56DE&gt;</code> \u539F\u6587\u5207\u7247\u3002</p>
+                </div>`;
+      }
+      subBody = `
+                <div class="t-recall-rehearsal-box">
+                    <label class="t-recall-rehearsal-label">
+                        <span>\u6A21\u62DF\u4E0B\u4E00\u8F6E\u8F93\u5165\uFF08\u652F\u6301\u7B80\u77ED\u5BFC\u6F14\u5F0F\u60C5\u8282\u6307\u4EE4\uFF0C\u4E0D\u6539\u52A8\u804A\u5929\u8BB0\u5F55\uFF09</span>
+                        <textarea class="t-recall-paper-input" data-recall-input="dry-run" placeholder="\u4F8B\u5982\uFF1A\u201C\u63A8\u8FDB\u4E00\u4E0B\u53BB\u9ED1\u5E02\u9152\u9986\u6253\u542C\u6000\u8868\u4E0B\u843D\u201D\uFF0C\u6216\u7559\u7A7A\u76F4\u63A5\u6309\u6700\u65B0\u4E00\u8F6E\u5BF9\u8BDD\u8BD5\u8DD1\u2026">${escapeHtml(dryRunInput)}</textarea>
+                    </label>
+                    <div class="t-recall-rehearsal-bar">
+                        <span class="t-recall-rehearsal-hint">${escapeHtml(MODE_LABELS2[view.config.mode] || view.config.mode)} \xB7 \u4E66\u7B7E ${view.counts.loreBookmarks} / \u65E7\u697C ${view.counts.hiddenFloors} / \u7EF4\u57FA ${view.counts.bibleCards}</span>
+                        <div class="t-recall-rehearsal-btns">
+                            ${dryRunInput ? `<button type="button" class="t-memory-action" data-recall-action="clear-dryrun-input">\u6E05\u7A7A\u5B57\u53E5</button>` : ""}
+                            <button type="button" class="t-memory-action is-gold" data-recall-action="dry-run" ${dryRunBusy || !view.available ? "disabled" : ""}>\u2727 ${dryRunBusy ? "\u6B63\u5728\u7FFB\u68C0\u5377\u5B97\u2026" : "\u8BD5\u8DD1\u4E00\u6B21\u67E5\u6863"}</button>
+                        </div>
+                    </div>
+                    ${dryRunError ? `<div class="t-recall-notice is-error">${escapeHtml(dryRunError)}</div>` : ""}
+                </div>
+                ${dryRunResult && hasLast ? `<div class="t-recall-scope-line">
+                    <span>\u4E66\u9875\u9884\u89C8\uFF1A</span>
+                    <button type="button" class="t-recall-text-tab${activeSource === "dryrun" ? " is-active" : ""}" data-recall-action="set-preview-source" data-source="dryrun">\u672C\u6B21\u8BD5\u8DD1\u7ED3\u679C</button>
+                    <span aria-hidden="true">\xB7</span>
+                    <button type="button" class="t-recall-text-tab${activeSource === "last" ? " is-active" : ""}" data-recall-action="set-preview-source" data-source="last">\u6700\u8FD1\u4E00\u8F6E\u5B9E\u9645\u8BB0\u5F55</button>
+                </div>` : ""}
+                ${manuscriptHtml}
+            `;
+    }
+    return `
+            <section class="t-recall-page-head">
+                <div>
+                    <p class="t-memory-eyebrow">CHRONICLE SEARCH & REHEARSAL \xB7 \u5BFB\u65E7\u4E0E\u8BD5\u8DD1</p>
+                    <h2 class="t-recall-display-title">\u5BFB\u65E7\u697C</h2>
+                </div>
+                <nav class="t-recall-subnav" aria-label="\u5BFB\u65E7\u4E0E\u8BD5\u8DD1\u5207\u6362">
+                    <button type="button" class="t-recall-subnav-item${exploreSub === "search" ? " is-active" : ""}" data-recall-action="set-explore-sub" data-sub="search">\u5BFB\u8BBF\u65E7\u697C\u539F\u6587</button>
+                    <button type="button" class="t-recall-subnav-item${exploreSub === "rehearsal" ? " is-active" : ""}" data-recall-action="set-explore-sub" data-sub="rehearsal">\u5BFC\u6F14\u6307\u4EE4\u8BD5\u8DD1${hasLast ? " \u2726" : ""}</button>
+                </nav>
+            </section>
+            ${subBody}
+        `;
+  }
+  function renderSettingsView(view, loreView) {
     const cfg = view.config;
     const currentData = getExtData();
     const profiles = currentData.config?.profiles || [];
@@ -94484,230 +95368,264 @@ function openRetrievalWindow(options2 = {}) {
       ...profiles.map((p) => [`profile:${p.id}`, p.name || p.id])
     ];
     const modelCandidates = [...new Set([cfg.model_override, ...profile?.model_list || [], ...fetchedModels].filter(Boolean))];
-    return `<section class="t-recall-card t-recall-settings-card" aria-label="\u53EC\u56DE\u8FD0\u884C\u8BBE\u7F6E">
-            <div class="t-recall-card-head">
+    return `
+            <section class="t-recall-page-head">
                 <div>
-                    <h3>\u8FD0\u884C\u8BBE\u7F6E <small>\u8DE8\u804A\u5929\u5171\u7528 \xB7 \u4FEE\u6539\u5373\u81EA\u52A8\u4FDD\u5B58</small></h3>
+                    <p class="t-memory-eyebrow">ECHO CONFIGURATION \xB7 \u8FD0\u884C\u8BBE\u7F6E</p>
+                    <h2 class="t-recall-display-title">\u8FD0\u884C\u8BBE\u7F6E</h2>
+                    <p class="t-recall-cover-desc">\u4FEE\u6539\u540E\u5373\u523B\u4FDD\u5B58\u751F\u6548${statusToast ? ` \xB7 ${escapeHtml(statusToast)}` : ""}</p>
                 </div>
-                <div class="t-recall-head-right">
-                    ${statusToast ? `<span class="t-recall-saved-pill">${escapeHtml(statusToast)}</span>` : ""}
-                    <button type="button" class="t-recall-btn" data-recall-action="toggle-settings">\u6536\u8D77\u8BBE\u7F6E</button>
-                </div>
-            </div>
+                <button type="button" class="t-memory-action is-gold" data-recall-action="close-settings">\u2190 \u8FD4\u56DE\u4E66\u5377</button>
+            </section>
 
-            <div class="t-recall-settings-section">
-                <h4>\u67E5\u6863\u5C0F\u79D8\u4E66 API \u4E0E\u6A21\u578B\uFF08\u4EC5\u300CAI \u5C0F\u79D8\u4E66\u300D\u6A21\u5F0F\u4F7F\u7528\uFF09</h4>
-                <div class="t-recall-grid-2">
-                    <label class="t-recall-field">
-                        <span>\u4F7F\u7528\u7684 API \u65B9\u6848</span>
-                        <select class="t-input" data-recall-config="api_choice">
-                            ${apiOptions.map(([val, label3]) => `<option value="${escapeHtml(val)}"${cfg.api_choice === val ? " selected" : ""}>${escapeHtml(label3)}</option>`).join("")}
-                        </select>
-                        <small>\u5F53\u524D\u751F\u6548\uFF1A${escapeHtml(view.connectionLabel)}</small>
-                    </label>
-                    <div class="t-recall-field">
-                        <span>\u6307\u5B9A\u5FEB\u901F\u526F\u6A21\u578B ID\uFF08\u7559\u7A7A\u5219\u7528\u65B9\u6848\u9ED8\u8BA4\u6A21\u578B\uFF09</span>
-                        <div class="t-recall-inline-row">
-                            <input class="t-input" type="text" list="t-recall-model-datalist" data-recall-config="model_override" value="${escapeHtml(cfg.model_override)}" placeholder="\u7559\u7A7A\u8DDF\u968F\u65B9\u6848\uFF0C\u6216\u586B\u5982 gemini-2.5-flash">
-                            <button type="button" class="t-recall-btn" data-recall-action="fetch-models" ${!canFetch || fetchingModels ? "disabled" : ""}>${fetchingModels ? "\u83B7\u53D6\u4E2D\u2026" : "\u62C9\u53D6\u5217\u8868"}</button>
+            <div class="t-memory-settings-groups t-recall-settings-groups">
+                <details class="t-memory-settings-group" data-settings-group="mode" ${openSettingsGroups.has("mode") ? "open" : ""}>
+                    <summary>
+                        <span>
+                            <strong>\u81EA\u52A8\u53EC\u56DE\u65B9\u5F0F</strong>
+                            <small>\u5F53\u524D\uFF1A${escapeHtml(MODE_LABELS2[cfg.mode] || cfg.mode)}</small>
+                        </span>
+                        <span class="t-memory-settings-chevron" aria-hidden="true"></span>
+                    </summary>
+                    <div class="t-memory-settings-content">
+                        <div class="t-recall-mode-list" role="radiogroup" aria-label="\u81EA\u52A8\u53EC\u56DE\u65B9\u5F0F">
+                            ${MODE_OPTIONS.map(([val, title, desc]) => `<button type="button" class="t-recall-mode-option${cfg.mode === val ? " is-active" : ""}" data-recall-action="set-mode" data-mode="${val}" aria-pressed="${cfg.mode === val}">
+                                <span class="t-recall-mode-dot" aria-hidden="true"></span>
+                                <span>
+                                    <strong>${title}</strong>
+                                    <small>${desc}</small>
+                                </span>
+                            </button>`).join("")}
                         </div>
-                        <datalist id="t-recall-model-datalist">${modelCandidates.map((m) => `<option value="${escapeHtml(m)}"></option>`).join("")}</datalist>
-                        <small>\u63A8\u8350\u9009\u54CD\u5E94\u5FEB\u7684\u8F7B\u91CF\u6A21\u578B\uFF1B\u4E5F\u53EF\u70B9 <button type="button" class="t-recall-link-btn" data-recall-action="open-global-api">\u7BA1\u7406\u5168\u5C40 API \u65B9\u6848</button> \u65B0\u589E\u8FDE\u63A5\u3002</small>
                     </div>
-                </div>
-            </div>
+                </details>
 
-            <div class="t-recall-settings-section">
-                <h4>\u81EA\u52A8\u67E5\u9605\u8303\u56F4</h4>
-                <div class="t-recall-checks">
-                    <label><input type="checkbox" data-recall-config="include_lore_directory" ${cfg.include_lore_directory ? "checked" : ""}> <span>\u4F18\u5148\u67E5\u9605\u300C\u539F\u6587\u6BB5\u843D\u8003\u636E\u76EE\u5F55\u300D\uFF08\u6309\u5206\u7C7B\u4E66\u7B7E\u7CBE\u51C6\u62A0\u51FA\u5BF9\u5E94\u6BB5\u843D\uFF0C\u6700\u7701\u5B57\u6570\u4E14\u652F\u6301\u5BFC\u6F14\u5F0F\u6307\u4EE4\uFF09</span></label>
-                    <label><input type="checkbox" data-recall-config="include_history" ${cfg.include_history ? "checked" : ""}> <span>\u67E5\u9605\u88AB\u9690\u85CF\u7684\u65E9\u671F\u804A\u5929\u539F\u6587\uFF08\u515C\u5E95\u8865\u67E5\u5C1A\u672A\u5F52\u7C7B\u697C\u5C42\u3001\u539F\u8BDD\u4E0E\u65E7\u7EC6\u8282\uFF09</span></label>
-                    <label><input type="checkbox" data-recall-config="include_bible" ${cfg.include_bible ? "checked" : ""}> <span>\u67E5\u9605\u300C\u8BBE\u5B9A\u7EF4\u57FA\u300D\u8BE6\u7EC6\u5361\u7247\uFF08\u81EA\u52A8\u8BC6\u522B\u89D2\u8272\u77E5\u60C5\u76F2\u533A\u5E76\u52A0\u9632\u5267\u900F\u63D0\u9192\uFF09</span></label>
-                    <label><input type="checkbox" data-recall-config="include_world_info" ${cfg.include_world_info ? "checked" : ""}> <span>\u987A\u5E26\u8865\u67E5\u672A\u649E\u4E0A\u89E6\u53D1\u8BCD\u7684\u7EFF\u706F\u4E16\u754C\u4E66\u6761\u76EE</span></label>
-                </div>
-            </div>
+                <details class="t-memory-settings-group" data-settings-group="api" ${openSettingsGroups.has("api") ? "open" : ""}>
+                    <summary>
+                        <span>
+                            <strong>\u67E5\u6863\u526F\u6A21\u578B\u4E0E API \u8FDE\u63A5</strong>
+                            <small>${escapeHtml(view.connectionLabel)}\uFF08\u8D85\u65F6\u81EA\u52A8\u56DE\u9000\u672C\u5730\u5FEB\u67E5\uFF0C\u4E0D\u5361\u53D1\u9001\uFF09</small>
+                        </span>
+                        <span class="t-memory-settings-chevron" aria-hidden="true"></span>
+                    </summary>
+                    <div class="t-memory-settings-content">
+                        <div class="t-memory-settings-grid">
+                            <label class="t-memory-field">
+                                <span>\u4F7F\u7528\u7684 API \u65B9\u6848</span>
+                                <select class="t-input" data-recall-config="api_choice">
+                                    ${apiOptions.map(([val, label3]) => `<option value="${escapeHtml(val)}"${cfg.api_choice === val ? " selected" : ""}>${escapeHtml(label3)}</option>`).join("")}
+                                </select>
+                                <small>\u8003\u636E\u76EE\u5F55\u540E\u53F0\u5F52\u6863\u4E5F\u5171\u7528\u6B64\u8FDE\u63A5\u65B9\u6848\u3002</small>
+                            </label>
+                            <div class="t-memory-field">
+                                <span>\u6307\u5B9A\u8F7B\u91CF\u526F\u6A21\u578B ID\uFF08\u7559\u7A7A\u7528\u65B9\u6848\u9ED8\u8BA4\uFF09</span>
+                                <div class="t-recall-field-row">
+                                    <input class="t-input" type="text" list="t-recall-model-datalist" data-recall-config="model_override" value="${escapeHtml(cfg.model_override)}" placeholder="\u7559\u7A7A\u8DDF\u968F\u65B9\u6848\uFF0C\u6216\u586B\u5982 gemini-2.5-flash">
+                                    <button type="button" class="t-memory-action" data-recall-action="fetch-models" ${!canFetch || fetchingModels ? "disabled" : ""}>${fetchingModels ? "\u62C9\u53D6\u4E2D\u2026" : "\u62C9\u53D6\u5217\u8868"}</button>
+                                </div>
+                                <datalist id="t-recall-model-datalist">${modelCandidates.map((m) => `<option value="${escapeHtml(m)}"></option>`).join("")}</datalist>
+                                <small>\u9700\u8981\u65B0\u589E\u8FDE\u63A5\uFF1F\u70B9 <button type="button" class="t-memory-link" data-recall-action="open-global-api">\u7BA1\u7406\u5168\u5C40 API \u65B9\u6848</button></small>
+                            </div>
+                        </div>
+                    </div>
+                </details>
 
-            <div class="t-recall-settings-section">
-                <h4>\u5BB9\u91CF\u4E0E\u653E\u884C\u4FDD\u62A4</h4>
-                <div class="t-recall-grid-3">
-                    <label class="t-recall-field">
-                        <span>\u53EC\u56DE\u603B\u9884\u7B97\uFF08Token\uFF09</span>
-                        <input class="t-input" type="number" min="200" max="12000" step="100" data-recall-config="token_budget" value="${cfg.token_budget}">
-                        <small>\u9ED8\u8BA4 1400 Token</small>
-                    </label>
-                    <label class="t-recall-field">
-                        <span>\u6700\u591A\u5E26\u5165\u51E0\u6761\u8003\u636E\u6BB5\u843D</span>
-                        <input class="t-input" type="number" min="1" max="16" step="1" data-recall-config="max_bookmarks" value="${cfg.max_bookmarks}">
-                        <small>\u9ED8\u8BA4 6 \u6BB5\u7CBE\u51C6\u539F\u6587\u5207\u7247</small>
-                    </label>
-                    <label class="t-recall-field">
-                        <span>\u6700\u591A\u5E26\u5165\u51E0\u6BB5\u65E7\u697C\u5C42</span>
-                        <input class="t-input" type="number" min="1" max="12" step="1" data-recall-config="max_floors" value="${cfg.max_floors}">
-                        <small>\u9ED8\u8BA4 4 \u6BB5\uFF0C\u515C\u5E95\u6574\u697C\u53C2\u8003</small>
-                    </label>
-                    <label class="t-recall-field">
-                        <span>\u6700\u591A\u5E26\u5165\u51E0\u5F20\u8BBE\u5B9A\u5361</span>
-                        <input class="t-input" type="number" min="1" max="12" step="1" data-recall-config="max_cards" value="${cfg.max_cards}">
-                        <small>\u9ED8\u8BA4 4 \u5F20\uFF08\u7EF4\u57FA\uFF0B\u4E16\u754C\u4E66\uFF09</small>
-                    </label>
-                    <label class="t-recall-field">
-                        <span>\u8DF3\u8FC7\u6700\u8FD1\u51E0\u697C\u53EF\u89C1\u5BF9\u8BDD</span>
-                        <input class="t-input" type="number" min="1" max="20" step="1" data-recall-config="recent_skip_floors" value="${cfg.recent_skip_floors}">
-                        <small>\u6700\u8FD1\u5BF9\u8BDD\u5DF2\u5728\u6B63\u6587\u91CC\uFF0C\u4E0D\u91CD\u590D\u5E26</small>
-                    </label>
-                    <label class="t-recall-field">
-                        <span>\u6CE8\u5165\u6DF1\u5EA6\uFF080\uFF1D\u7D27\u8D34\u672B\u5C3E\uFF09</span>
-                        <input class="t-input" type="number" min="0" max="12" step="1" data-recall-config="inject_depth" value="${cfg.inject_depth}">
-                        <small>\u9ED8\u8BA4 1\uFF0C\u653E\u5728\u6700\u65B0\u8F93\u5165\u4E4B\u524D</small>
-                    </label>
-                    <label class="t-recall-field">
-                        <span>\u5C0F\u79D8\u4E66\u8D85\u65F6\u79D2\u6570</span>
-                        <input class="t-input" type="number" min="5" max="120" step="1" data-recall-config="timeout_seconds" value="${cfg.timeout_seconds}">
-                        <small>\u8D85\u65F6\u81EA\u52A8\u6539\u7528\u672C\u5730\u5FEB\u67E5\u5E76\u653E\u884C</small>
-                    </label>
-                </div>
+                <details class="t-memory-settings-group" data-settings-group="scope" ${openSettingsGroups.has("scope") ? "open" : ""}>
+                    <summary>
+                        <span>
+                            <strong>\u67E5\u9605\u8303\u56F4\u4E0E\u81EA\u52A8\u5F52\u6863</strong>
+                            <small>\u51B3\u5B9A\u53D1\u6D88\u606F\u524D\u7FFB\u9605\u54EA\u4E9B\u65E7\u6863\uFF0C\u4EE5\u53CA\u65B0\u697C\u5C42\u5982\u4F55\u81EA\u52A8\u5165\u5377</small>
+                        </span>
+                        <span class="t-memory-settings-chevron" aria-hidden="true"></span>
+                    </summary>
+                    <div class="t-memory-settings-content">
+                        <div class="t-recall-settings-checks">
+                            <label class="t-recall-check-line"><input type="checkbox" data-recall-config="include_lore_directory" ${cfg.include_lore_directory ? "checked" : ""}> <span>\u4F18\u5148\u67E5\u9605\u300C\u539F\u6587\u6BB5\u843D\u8003\u636E\u5377\u300D\uFF08\u6309\u5750\u6807\u62A0\u7CBE\u51C6\u81EA\u7136\u6BB5\uFF0C\u6700\u7701\u5B57\u6570\u4E14\u652F\u6301\u5BFC\u6F14\u5F0F\u6307\u4EE4\uFF09</span></label>
+                            <label class="t-recall-check-line"><input type="checkbox" data-recall-config="include_history" ${cfg.include_history ? "checked" : ""}> <span>\u67E5\u9605\u5DF2\u9690\u85CF\u7684\u65E9\u671F\u804A\u5929\u697C\u5C42\uFF08\u515C\u5E95\u8865\u67E5\u5C1A\u672A\u5F52\u6863\u7684\u539F\u8BDD\u7EC6\u8282\uFF09</span></label>
+                            <label class="t-recall-check-line"><input type="checkbox" data-recall-config="include_bible" ${cfg.include_bible ? "checked" : ""}> <span>\u67E5\u9605\u300C\u8BBE\u5B9A\u7EF4\u57FA\u300D\u8BE6\u7EC6\u5361\uFF08\u81EA\u52A8\u8BC6\u522B\u5728\u573A\u89D2\u8272\u77E5\u60C5\u76F2\u533A\uFF0C\u9632\u6B62\u672A\u535C\u5148\u77E5\uFF09</span></label>
+                            <label class="t-recall-check-line"><input type="checkbox" data-recall-config="include_world_info" ${cfg.include_world_info ? "checked" : ""}> <span>\u987A\u5E26\u8865\u67E5\u672A\u547D\u4E2D\u5173\u952E\u8BCD\u7684\u7EFF\u706F\u4E16\u754C\u4E66\u6761\u76EE</span></label>
+                            <hr class="t-recall-hairline">
+                            <label class="t-recall-check-line"><input type="checkbox" data-lore-config="auto_index" ${loreView.config.auto_index ? "checked" : ""}> <span>\u89D2\u8272\u56DE\u590D\u540E\u540E\u53F0\u81EA\u52A8\u5F52\u6863\u8003\u636E\u76EE\u5F55</span></label>
+                            <label class="t-recall-check-line"><input type="checkbox" data-lore-config="include_user_floors" ${loreView.config.include_user_floors ? "checked" : ""}> <span>\u5F52\u6863\u65F6\u4E5F\u7EB3\u5165\u6211\u7684\u53D1\u8A00\u697C\u5C42</span></label>
+                        </div>
+                    </div>
+                </details>
+
+                <details class="t-memory-settings-group" data-settings-group="budget" ${openSettingsGroups.has("budget") ? "open" : ""}>
+                    <summary>
+                        <span>
+                            <strong>\u5B57\u6570\u9884\u7B97\u4E0E\u653E\u884C\u4FDD\u62A4</strong>
+                            <small>\u603B\u9884\u7B97 ${cfg.token_budget} Token \xB7 \u6700\u591A ${cfg.max_bookmarks} \u5904\u6BB5\u843D\u5207\u7247 \xB7 \u6DF1\u5EA6 ${cfg.inject_depth}</small>
+                        </span>
+                        <span class="t-memory-settings-chevron" aria-hidden="true"></span>
+                    </summary>
+                    <div class="t-memory-settings-content">
+                        <div class="t-memory-settings-grid">
+                            <label class="t-memory-field">
+                                <span>\u53EC\u56DE\u603B\u9884\u7B97\uFF08Token\uFF09</span>
+                                <input class="t-input" type="number" min="200" max="12000" step="100" data-recall-config="token_budget" value="${cfg.token_budget}">
+                                <small>\u9ED8\u8BA4 1400 Token</small>
+                            </label>
+                            <label class="t-memory-field">
+                                <span>\u6700\u591A\u5E26\u5165\u51E0\u5904\u8003\u636E\u6BB5\u843D</span>
+                                <input class="t-input" type="number" min="1" max="16" step="1" data-recall-config="max_bookmarks" value="${cfg.max_bookmarks}">
+                                <small>\u9ED8\u8BA4 6 \u5904\u7CBE\u51C6\u539F\u6587\u5207\u7247</small>
+                            </label>
+                            <label class="t-memory-field">
+                                <span>\u6700\u591A\u5E26\u5165\u51E0\u5C42\u65E7\u697C\u5168\u6587</span>
+                                <input class="t-input" type="number" min="1" max="12" step="1" data-recall-config="max_floors" value="${cfg.max_floors}">
+                                <small>\u9ED8\u8BA4 4 \u5C42\uFF0C\u4EC5\u515C\u5E95\u8865\u5145</small>
+                            </label>
+                            <label class="t-memory-field">
+                                <span>\u6700\u591A\u5E26\u5165\u51E0\u5F20\u8BBE\u5B9A\u5361</span>
+                                <input class="t-input" type="number" min="1" max="12" step="1" data-recall-config="max_cards" value="${cfg.max_cards}">
+                                <small>\u9ED8\u8BA4 4 \u5F20\uFF08\u7EF4\u57FA\uFF0B\u4E16\u754C\u4E66\uFF09</small>
+                            </label>
+                            <label class="t-memory-field">
+                                <span>\u8DF3\u8FC7\u6700\u8FD1\u51E0\u697C\u53EF\u89C1\u5BF9\u8BDD</span>
+                                <input class="t-input" type="number" min="1" max="20" step="1" data-recall-config="recent_skip_floors" value="${cfg.recent_skip_floors}">
+                                <small>\u5DF2\u5728\u804A\u5929\u672B\u5C3E\u7684\u697C\u5C42\u4E0D\u91CD\u590D\u5E26</small>
+                            </label>
+                            <div class="t-memory-field">
+                                <span>\u6CE8\u5165\u6DF1\u5EA6 / \u5C0F\u79D8\u4E66\u8D85\u65F6\u79D2\u6570</span>
+                                <div class="t-recall-field-row">
+                                    <input class="t-input" type="number" min="0" max="12" step="1" data-recall-config="inject_depth" value="${cfg.inject_depth}" aria-label="\u6CE8\u5165\u6DF1\u5EA6">
+                                    <input class="t-input" type="number" min="5" max="120" step="1" data-recall-config="timeout_seconds" value="${cfg.timeout_seconds}" aria-label="\u5C0F\u79D8\u4E66\u8D85\u65F6\u79D2\u6570">
+                                </div>
+                                <small>\u5DE6\uFF1A\u6DF1\u5EA6\uFF08\u9ED8\u8BA4 1\uFF09\uFF5C\u53F3\uFF1A\u8D85\u65F6\u79D2\u6570\uFF08\u9ED8\u8BA4 25\uFF09</small>
+                            </div>
+                        </div>
+                    </div>
+                </details>
             </div>
-        </section>`;
+        `;
   }
-  function renderPinnedTray(view) {
-    const pins = view.pinnedDetails || [];
-    const bmPins = view.pinnedBookmarkDetails || [];
-    const total = pins.length + bmPins.length;
-    if (!total) return "";
-    const fmtRange = (b) => b.startP === b.endP ? `P${b.startP}` : `P${b.startP}-${b.endP}`;
-    return `<section class="t-recall-card t-recall-pin-tray" aria-label="\u4E0B\u4E00\u8F6E\u5F85\u5E26\u5165\u539F\u6587">
-            <div class="t-recall-card-head">
-                <div>
-                    <h3>\u{1F4CC} \u5DF2\u6311\u9009\u7684\u5F85\u5E26\u5165\u539F\u6587 <span class="t-recall-count-badge">${total}</span></h3>
-                    <p class="t-recall-sub">\u8FD9\u4E9B\u6BB5\u843D\u4F1A\u5728\u53D1\u6D88\u606F\u65F6\u4F18\u5148\u88C5\u5165\uFF0C\u4E0D\u53D7\u662F\u5426\u5F00\u542F\u81EA\u52A8\u67E5\u6863\u9650\u5236\u3002</p>
-                </div>
-                <button type="button" class="t-recall-btn" data-recall-action="clear-pins">\u6E05\u7A7A\u5168\u90E8</button>
-            </div>
-            <div class="t-recall-pin-list">
-                ${bmPins.map((pin) => `<div class="t-recall-pin-item">
-                    <div class="t-recall-pin-main">
-                        <strong>\u{1F516} ${escapeHtml(pin.categoryLabel)} \xB7 ${escapeHtml(pin.topic)}</strong>
-                        ${pin.floor >= 0 ? `<span class="t-recall-tag">\u7B2C ${pin.floor} \u697C ${fmtRange(pin)}</span>` : ""}
-                        <span class="t-recall-tag ${pin.mode === "keep" ? "is-gold" : ""}">${pin.mode === "keep" ? "\u5E38\u9A7B\u5E26\u7740" : "\u4EC5\u4E0B\u4E00\u8F6E"}</span>
-                        <p>${escapeHtml(pin.label ? `${pin.label}
-${pin.excerpt}` : pin.excerpt)}</p>
-                    </div>
-                    <div class="t-recall-pin-actions">
-                        <button type="button" class="t-recall-btn" data-recall-action="toggle-bm-pin-mode" data-bookmark-id="${escapeHtml(pin.id)}">${pin.mode === "keep" ? "\u6539\u4E3A\u4EC5\u4E0B\u4E00\u8F6E" : "\u6539\u4E3A\u5E38\u9A7B"}</button>
-                        <button type="button" class="t-recall-btn is-danger" data-recall-action="unpin-bm" data-bookmark-id="${escapeHtml(pin.id)}">\u79FB\u9664</button>
-                    </div>
-                </div>`).join("")}
-                ${pins.map((pin) => `<div class="t-recall-pin-item">
-                    <div class="t-recall-pin-main">
-                        <strong>\u7B2C ${pin.floor} \u697C \xB7 ${escapeHtml(pin.speaker)}</strong>
-                        ${pin.time ? `<span class="t-recall-tag">${escapeHtml(pin.time)}</span>` : ""}
-                        <span class="t-recall-tag ${pin.mode === "keep" ? "is-gold" : ""}">${pin.mode === "keep" ? "\u5E38\u9A7B\u5E26\u7740" : "\u4EC5\u4E0B\u4E00\u8F6E"}</span>
-                        <p>${escapeHtml(pin.excerpt)}</p>
-                    </div>
-                    <div class="t-recall-pin-actions">
-                        <button type="button" class="t-recall-btn" data-recall-action="toggle-pin-mode" data-floor="${pin.floor}">${pin.mode === "keep" ? "\u6539\u4E3A\u4EC5\u4E0B\u4E00\u8F6E" : "\u6539\u4E3A\u5E38\u9A7B"}</button>
-                        <button type="button" class="t-recall-btn is-danger" data-recall-action="unpin" data-floor="${pin.floor}">\u79FB\u9664</button>
-                    </div>
-                </div>`).join("")}
-            </div>
-        </section>`;
-  }
-  function renderLoreDirectoryCard(view, loreView) {
-    const groups = view.loreGroups || [];
-    const fmtRange = (bm) => bm.startP === bm.endP ? `P${bm.startP}` : `P${bm.startP}-${bm.endP}`;
-    return `<section class="t-recall-card" aria-label="\u539F\u6587\u6BB5\u843D\u8003\u636E\u76EE\u5F55">
-            <div class="t-recall-card-head">
-                <div>
-                    <h3>\u{1F5C2} \u539F\u6587\u6BB5\u843D\u8003\u636E\u76EE\u5F55 <small>\u6309\u81EA\u7136\u6BB5\u5EFA\u4E66\u7B7E \xB7 \u53EC\u56DE\u65F6\u7CBE\u51C6\u62A0\u539F\u6587</small></h3>
-                    <p class="t-recall-sub">\u53EA\u628A\u6BCF\u5C42\u542B\u8BBE\u5B9A\u7684\u81EA\u7136\u6BB5\u8BB0\u6210\u8F7B\u91CF\u4E66\u7B7E\uFF08\u4E0D\u590D\u5236\u539F\u6587\uFF09\u3002\u5199\u5BFC\u6F14\u6307\u4EE4\u65F6\uFF0C\u5C0F\u79D8\u4E66\u53EF\u76F4\u63A5\u987A\u7740\u76EE\u5F55\u6478\u5230\u539F\u8BDD\u7EC6\u8282\u3002</p>
-                </div>
-                <div class="t-recall-stat-pills">
-                    <span class="t-recall-tag is-gold">\u4E66\u7B7E ${loreView.totalBookmarks}</span>
-                    <span class="t-recall-tag">\u4E3B\u9898 ${loreView.totalTopics}</span>
-                    <span class="t-recall-tag">\u5F85\u5F52\u7C7B ${loreView.pendingFloors} \u697C</span>
-                </div>
-            </div>
-
-            <div class="t-lore-dir-controls">
-                <div class="t-lore-dir-toggles">
-                    <label><input type="checkbox" data-lore-config="auto_index" ${loreView.config.auto_index ? "checked" : ""}> <span>\u6536\u5230\u65B0\u56DE\u590D\u540E\u81EA\u52A8\u540E\u53F0\u5F52\u7C7B\uFF08\u6BCF ${loreView.config.index_interval} \u697C\uFF09</span></label>
-                    <label><input type="checkbox" data-lore-config="include_user_floors" ${loreView.config.include_user_floors ? "checked" : ""}> <span>\u4E5F\u5F52\u7C7B\u6211\u7684\u53D1\u8A00\u697C\u5C42</span></label>
-                </div>
-                <div class="t-lore-dir-actions">
-                    ${loreView.busy ? `<button type="button" class="t-recall-btn is-danger" data-recall-action="lore-stop">\u23F9 \u505C\u6B62\u5F52\u7C7B</button>` : `<button type="button" class="t-recall-btn is-gold" data-recall-action="lore-index" ${loreView.pendingFloors <= 0 ? "disabled" : ""}>\u2728 ${loreView.pendingFloors > 0 ? `\u6574\u7406\u672A\u5F52\u7C7B\u697C\u5C42\uFF08${loreView.pendingFloors} \u697C\uFF09` : "\u5DF2\u5168\u90E8\u5F52\u7C7B"}</button>`}
-                    <button type="button" class="t-recall-btn" data-recall-action="lore-rebuild" ${loreView.busy || loreView.totalFloors <= 0 ? "disabled" : ""}>\u91CD\u5EFA</button>
-                    <button type="button" class="t-recall-btn is-danger" data-recall-action="lore-clear" ${loreView.busy || loreView.totalBookmarks <= 0 ? "disabled" : ""}>\u6E05\u7A7A</button>
-                </div>
-            </div>
-
-            ${loreView.error ? `<p class="t-recall-alert">\u5F52\u7C7B\u51FA\u9519\uFF1A${escapeHtml(loreView.error)}</p>` : ""}
-            ${!loreView.error && loreView.progress?.message ? `<p class="t-lore-dir-banner${loreView.busy ? " is-running" : ""}">${escapeHtml(loreView.progress.message)}</p>` : ""}
-            ${!loreView.error && !loreView.progress?.message && loreView.status ? `<p class="t-lore-dir-banner">${escapeHtml(loreView.status)}</p>` : ""}
-
-            ${groups.length ? `<div class="t-lore-dir-groups">
-                    ${groups.map((group2) => `<details class="t-lore-cat-details" data-lore-cat="${escapeHtml(group2.category)}"${openCategories.has(group2.category) ? " open" : ""}>
-                        <summary>
-                            <span>${escapeHtml(group2.label)}</span>
-                            <span class="t-recall-count-badge">${group2.count} \u6761 \xB7 ${group2.topics.length} \u4E3B\u9898</span>
-                        </summary>
-                        <div class="t-lore-cat-body">
-                            ${group2.topics.map((t) => `<div class="t-lore-topic-block">
-                                <h4 class="t-lore-topic-title">${escapeHtml(t.topic)}</h4>
-                                ${t.bookmarks.map((bm) => {
+  function renderSourceDrawer(view) {
+    const layer = root.querySelector('[data-role="source-layer"]');
+    if (!layer) return;
+    if (!drawer || !view.available) {
+      layer.hidden = true;
+      layer.innerHTML = "";
+      return;
+    }
+    if (drawer.kind === "bookmark") {
+      const bm = findBookmarkById(view, drawer.id);
+      if (!bm) {
+        drawer = null;
+        layer.hidden = true;
+        layer.innerHTML = "";
+        return;
+      }
       const pinned = Boolean(bm.pinMode);
-      const previewOpen = expandedBookmarks.has(bm.id);
-      return `<div class="t-lore-bm-item${pinned ? " is-pinned" : ""}">
-                                        <div class="t-lore-bm-head">
-                                            <div class="t-lore-bm-meta">
-                                                <span class="t-recall-tag${bm.isHidden ? " is-gold" : ""}">\u7B2C ${bm.floor} \u697C ${fmtRange(bm)}</span>
-                                                <span>${escapeHtml(bm.label)}</span>
-                                                ${(bm.keywords || []).slice(0, 4).map((kw) => `<span class="t-recall-tag">${escapeHtml(kw)}</span>`).join("")}
-                                            </div>
-                                            <div class="t-lore-bm-actions">
-                                                <button type="button" class="t-recall-btn" data-recall-action="toggle-bm-preview" data-bookmark-id="${escapeHtml(bm.id)}">${previewOpen ? "\u6536\u8D77\u539F\u6587" : "\u770B\u539F\u6587\u5207\u7247"}</button>
-                                                <button type="button" class="t-recall-btn ${pinned ? "is-active-pin" : "is-gold"}" data-recall-action="${pinned ? "unpin-bm" : "pin-bm"}" data-bookmark-id="${escapeHtml(bm.id)}">${pinned ? `\u2713 \u5DF2\u9009\uFF08\u79FB\u9664\uFF09` : "\u{1F4CC} \u4E0B\u4E00\u8F6E\u5E26\u4E0A"}</button>
-                                                <button type="button" class="t-recall-btn is-danger" data-recall-action="delete-bm" data-bookmark-id="${escapeHtml(bm.id)}">\u5220\u9664</button>
-                                            </div>
-                                        </div>
-                                        ${previewOpen ? `<div class="t-lore-bm-preview">${escapeHtml(bm.excerpt)}</div>` : ""}
-                                    </div>`;
-    }).join("")}
-                            </div>`).join("")}
+      const fullFloor = drawer.showFullFloor ? findFloorItem(bm.floor) : null;
+      const proseText = fullFloor ? fullFloor.fullText : bm.excerpt;
+      layer.hidden = false;
+      layer.innerHTML = `<div class="t-memory-source-shade" data-recall-action="close-drawer"></div>
+                <aside class="t-memory-source-drawer t-recall-drawer" role="dialog" aria-modal="true" aria-label="\u8003\u636E\u539F\u6587\u4E66\u9875">
+                    <header class="t-recall-drawer-top">
+                        <button type="button" class="t-recall-back-link" data-recall-action="close-drawer">\u2190 \u5408\u4E0A\u4E66\u9875</button>
+                        <span class="t-recall-drawer-coord">${escapeHtml(bm.categoryLabel)} \xB7 \u7B2C ${bm.floor} \u697C ${fmtRange(bm)}</span>
+                    </header>
+                    <div class="t-memory-source-body t-recall-drawer-body">
+                        <p class="t-memory-eyebrow">${escapeHtml(bm.speaker)} \xB7 ${bm.isHidden ? "\u5DF2\u9690\u85CF\u65E7\u6863" : "\u53EF\u89C1\u697C\u5C42"}${fullFloor ? " \xB7 \u6574\u697C\u5168\u8C8C" : " \xB7 \u7CBE\u51C6\u6BB5\u843D\u5207\u7247"}</p>
+                        <h2 class="t-recall-sheet-title">${escapeHtml(bm.topic)}</h2>
+                        <p class="t-recall-sheet-lead">${escapeHtml(bm.label)}</p>
+                        ${(bm.keywords || []).length ? `<div class="t-recall-sheet-keywords">${bm.keywords.map((kw) => `<span>#${escapeHtml(kw)}</span>`).join("")}</div>` : ""}
+                        <div class="t-recall-prose-sheet">${escapeHtml(proseText)}</div>
+                        <div class="t-recall-sheet-meta-row">
+                            <button type="button" class="t-memory-link" data-recall-action="toggle-bm-full-floor">
+                                ${fullFloor ? `\u2190 \u56DE\u5230 ${fmtRange(bm)} \u7CBE\u51C6\u5207\u7247` : `\u9605\u8BFB\u7B2C ${bm.floor} \u697C\u5B8C\u6574\u4E0A\u4E0B\u6587 \u2197`}
+                            </button>
+                            <button type="button" class="t-recall-delete-link" data-recall-action="delete-bm" data-bookmark-id="${escapeHtml(bm.id)}">\u62B9\u53BB\u6B64\u6761\u4E66\u7B7E</button>
                         </div>
-                    </details>`).join("")}
-                </div>` : `<p class="t-recall-empty-inline">\u5F53\u524D\u804A\u5929\u8FD8\u6CA1\u6709\u5EFA\u7ACB\u8003\u636E\u4E66\u7B7E\u3002\u70B9\u51FB\u4E0A\u65B9\u300C\u6574\u7406\u672A\u5F52\u7C7B\u697C\u5C42\u300D\uFF0CAI \u4F1A\u628A\u5DF2\u6709\u7684\u804A\u5929\u8BB0\u5F55\u6309\u6BB5\u843D\u5F52\u6863\u5230 7 \u4E2A\u5206\u7C7B\u76EE\u5F55\u4E0B\uFF0C\u4E4B\u540E\u65E0\u8BBA\u662F\u9690\u85CF\u697C\u5C42\u8FD8\u662F\u53D1\u5BFC\u6F14\u5F0F\u6307\u4EE4\uFF0C\u90FD\u80FD\u7CBE\u51C6\u627E\u56DE\u539F\u8BDD\u7EC6\u8282\u3002</p>`}
-        </section>`;
-  }
-  function renderDryRunAndLastTurn(view) {
-    const fb = view.status?.feedback;
-    const hasLastTurn = fb && fb.phase !== "idle" && (fb.payload || fb.reason || fb.message);
-    return `<section class="t-recall-card" aria-label="\u67E5\u6863\u8BD5\u8DD1\u4E0E\u6700\u8FD1\u7ED3\u679C">
-            <div class="t-recall-card-head">
-                <div>
-                    <h3>\u{1F9EA} \u8BD5\u8DD1\u67E5\u6863 / \u67E5\u770B\u6548\u679C</h3>
-                    <p class="t-recall-sub">\u53EF\u6A21\u62DF\u8F93\u5165\u4E0B\u4E00\u53E5\u8BDD\u6216\u5BFC\u6F14\u5F0F\u60C5\u8282\u6307\u4EE4\uFF0C\u6D4B\u8BD5\u5C0F\u79D8\u4E66\u6216\u672C\u5730\u5FEB\u67E5\u4F1A\u62A0\u51FA\u54EA\u4E9B\u8003\u636E\u6BB5\u843D\uFF08\u4E0D\u4F1A\u4FEE\u6539\u804A\u5929\uFF09\u3002</p>
-                </div>
-            </div>
-            <div class="t-recall-inline-row">
-                <input class="t-input" type="text" data-recall-input="dry-run" value="${escapeHtml(dryRunInput)}" placeholder="\u53EF\u9009\uFF1A\u8F93\u5165\u4F60\u6253\u7B97\u53D1\u9001\u7684\u4E0B\u4E00\u53E5\u8BDD\u6216\u5BFC\u6F14\u6307\u4EE4\uFF08\u5982\u201C\u53BB\u516C\u4F1A\u67E5\u6848\u201D\uFF0C\u7559\u7A7A\u5219\u6309\u6700\u65B0\u5BF9\u8BDD\u8BD5\u8DD1\uFF09\u2026">
-                <button type="button" class="t-recall-btn is-gold" data-recall-action="dry-run" ${dryRunBusy || !view.available ? "disabled" : ""}>${dryRunBusy ? "\u6B63\u5728\u7FFB\u6863\u2026" : "\u{1F9EA} \u8BD5\u8DD1\u4E00\u6B21"}</button>
-            </div>
-            ${dryRunError ? `<p class="t-recall-alert">${escapeHtml(dryRunError)}</p>` : ""}
-            ${dryRunResult ? `<div class="t-recall-dryrun-box">
-                <div class="t-recall-dryrun-meta">
-                    <strong>\u8BD5\u8DD1\u7ED3\u679C\uFF1A${escapeHtml(dryRunResult.summary)}</strong>
-                    ${dryRunResult.usingVisibleFallback ? '<span class="t-recall-tag">\u5F53\u524D\u5C1A\u65E0\u9690\u85CF\u697C\u5C42\uFF0C\u5DF2\u7528\u8F83\u65E9\u53EF\u89C1\u697C\u5C42\u6F14\u793A</span>' : ""}
-                    <button type="button" class="t-recall-btn" data-recall-action="clear-dryrun">\u6536\u8D77</button>
-                </div>
-                <p class="t-recall-sub">\u5224\u65AD\u8BF4\u660E\uFF1A${escapeHtml(dryRunResult.reason)}${dryRunResult.keywords?.length ? ` \xB7 \u641C\u7D22\u8BCD\uFF1A${escapeHtml(dryRunResult.keywords.join("\u3001"))}` : ""}</p>
-                ${dryRunResult.packed?.text ? `<details open class="t-recall-code-details"><summary>\u5C55\u5F00\u67E5\u770B\u5B9E\u9645\u751F\u6210\u7684 &lt;\u56DE\u58F0\u53EC\u56DE&gt; \u6CE8\u5165\u6587\u672C\uFF08\u7EA6 ${dryRunResult.packed.tokens} Token\uFF09</summary><pre class="t-recall-pre">${escapeHtml(dryRunResult.packed.text)}</pre></details>` : '<p class="t-recall-sub">\u672C\u6B21\u5224\u65AD\u65E0\u9700\u6CE8\u5165\u989D\u5916\u65E7\u6863\u3002</p>'}
-            </div>` : ""}
-            ${hasLastTurn ? `<details class="t-recall-last-turn">
-                <summary>\u6700\u8FD1\u4E00\u8F6E\u5B9E\u9645\u53D1\u9001\u65F6\u7684\u53EC\u56DE\u8BB0\u5F55\uFF1A${escapeHtml(fb.message || "\u65E0\u989D\u5916\u53EC\u56DE")}</summary>
-                ${fb.reason ? `<p class="t-recall-sub">\u67E5\u6863\u8BF4\u660E\uFF1A${escapeHtml(fb.reason)}</p>` : ""}
-                ${fb.payload ? `<pre class="t-recall-pre">${escapeHtml(fb.payload)}</pre>` : '<p class="t-recall-sub">\u8BE5\u8F6E\u672A\u6CE8\u5165\u989D\u5916\u53EC\u56DE\u6587\u672C\u3002</p>'}
-            </details>` : ""}
-        </section>`;
+                    </div>
+                    <footer class="t-recall-drawer-foot">
+                        <button type="button" class="t-memory-action ${pinned ? "is-pinned-btn" : "is-gold"}" data-recall-action="${pinned ? "unpin-bm" : "pin-bm"}" data-bookmark-id="${escapeHtml(bm.id)}">
+                            \u2726 ${pinned ? `\u5DF2\u5939\u5165\u4E66\u7B7E\uFF08${bm.pinMode === "keep" ? "\u5E38\u9A7B" : "\u4EC5\u4E0B\u4E00\u8F6E"}\uFF09\xB7 \u53D6\u51FA` : "\u5939\u5165\u4E0B\u4E00\u8F6E\u4E66\u7B7E"}
+                        </button>
+                        ${pinned ? `<button type="button" class="t-memory-action" data-recall-action="toggle-bm-pin-mode" data-bookmark-id="${escapeHtml(bm.id)}">${bm.pinMode === "keep" ? "\u6539\u4E3A\u4EC5\u4E0B\u4E00\u8F6E" : "\u6539\u4E3A\u5E38\u9A7B\u5E26\u7740"}</button>` : ""}
+                    </footer>
+                </aside>`;
+      return;
+    }
+    if (drawer.kind === "floor") {
+      const item2 = findFloorItem(drawer.floor);
+      if (!item2) {
+        drawer = null;
+        layer.hidden = true;
+        layer.innerHTML = "";
+        return;
+      }
+      const pinned = Boolean(item2.pinMode);
+      layer.hidden = false;
+      layer.innerHTML = `<div class="t-memory-source-shade" data-recall-action="close-drawer"></div>
+                <aside class="t-memory-source-drawer t-recall-drawer" role="dialog" aria-modal="true" aria-label="\u65E7\u697C\u539F\u6587\u4E66\u9875">
+                    <header class="t-recall-drawer-top">
+                        <button type="button" class="t-recall-back-link" data-recall-action="close-drawer">\u2190 \u5408\u4E0A\u4E66\u9875</button>
+                        <span class="t-recall-drawer-coord">\u7B2C ${item2.floor} \u697C \xB7 \u5171 ${item2.fullText.length} \u5B57</span>
+                    </header>
+                    <div class="t-memory-source-body t-recall-drawer-body">
+                        <p class="t-memory-eyebrow">${item2.isHidden ? "HIDDEN CHRONICLE \xB7 \u5DF2\u9690\u85CF\u65E7\u697C" : "VISIBLE FLOOR \xB7 \u53EF\u89C1\u697C\u5C42"}${item2.time ? ` \xB7 ${escapeHtml(item2.time)}` : ""}${item2.location ? ` \xB7 ${escapeHtml(item2.location)}` : ""}</p>
+                        <h2 class="t-recall-sheet-title">\u7B2C ${item2.floor} \u697C \xB7 ${escapeHtml(item2.speaker)}</h2>
+                        ${item2.overview ? `<p class="t-recall-sheet-lead">\u65F6\u75D5\u7EAA\u8981\uFF1A${escapeHtml(item2.overview)}</p>` : ""}
+                        <div class="t-recall-prose-sheet">${escapeHtml(item2.fullText)}</div>
+                    </div>
+                    <footer class="t-recall-drawer-foot">
+                        <button type="button" class="t-memory-action ${pinned ? "is-pinned-btn" : "is-gold"}" data-recall-action="${pinned ? "unpin" : "pin"}" data-floor="${item2.floor}">
+                            \u2726 ${pinned ? `\u5DF2\u5939\u5165\u4E66\u7B7E\uFF08${item2.pinMode === "keep" ? "\u5E38\u9A7B" : "\u4EC5\u4E0B\u4E00\u8F6E"}\uFF09\xB7 \u53D6\u51FA` : "\u5939\u5165\u4E0B\u4E00\u8F6E\u4E66\u7B7E"}
+                        </button>
+                        ${pinned ? `<button type="button" class="t-memory-action" data-recall-action="toggle-pin-mode" data-floor="${item2.floor}">${item2.pinMode === "keep" ? "\u6539\u4E3A\u4EC5\u4E0B\u4E00\u8F6E" : "\u6539\u4E3A\u5E38\u9A7B\u5E26\u7740"}</button>` : ""}
+                    </footer>
+                </aside>`;
+      return;
+    }
+    if (drawer.kind === "pins") {
+      const bmPins = view.pinnedBookmarkDetails || [];
+      const floorPins = view.pinnedDetails || [];
+      const total = bmPins.length + floorPins.length;
+      layer.hidden = false;
+      layer.innerHTML = `<div class="t-memory-source-shade" data-recall-action="close-drawer"></div>
+                <aside class="t-memory-source-drawer t-recall-drawer" role="dialog" aria-modal="true" aria-label="\u5DF2\u5939\u5165\u7684\u5F85\u5E26\u4E66\u7B7E">
+                    <header class="t-recall-drawer-top">
+                        <button type="button" class="t-recall-back-link" data-recall-action="close-drawer">\u2190 \u8FD4\u56DE\u4E66\u5377</button>
+                        ${total > 0 ? `<button type="button" class="t-recall-delete-link" data-recall-action="clear-pins">\u5168\u90E8\u53D6\u51FA</button>` : ""}
+                    </header>
+                    <div class="t-memory-source-body t-recall-drawer-body">
+                        <p class="t-memory-eyebrow">PINNED BOOKMARKS \xB7 \u5F85\u5E26\u8003\u636E\u5939</p>
+                        <h2 class="t-recall-sheet-title">\u5DF2\u5939\u5165 ${total} \u679A\u4E66\u7B7E</h2>
+                        <p class="t-recall-sheet-lead">\u53D1\u9001\u6D88\u606F\u65F6\uFF0C\u8FD9\u91CC\u5939\u7740\u7684\u539F\u6587\u5207\u7247\u6216\u65E7\u697C\u4F1A\u4F18\u5148\u9644\u5165\u63D0\u793A\u8BCD\u3002\u300C\u4EC5\u4E0B\u4E00\u8F6E\u300D\u4F1A\u5728\u53D1\u9001\u4E00\u6B21\u540E\u81EA\u52A8\u6536\u56DE\u3002</p>
+                        ${total === 0 ? `<div class="t-recall-quiet-empty"><p>\u5F53\u524D\u5C1A\u672A\u5939\u5165\u4EFB\u4F55\u4E66\u7B7E\u3002\u5728\u4E66\u5377\u4E2D\u70B9\u5F00\u4EFB\u610F\u8BCD\u6761\u6216\u65E7\u697C\u5373\u53EF\u5939\u5165\u3002</p></div>` : `
+                            <div class="t-recall-pinned-stack">
+                                ${bmPins.map((pin) => `<div class="t-recall-pinned-leaf">
+                                    <div class="t-recall-pinned-head">
+                                        <strong>${escapeHtml(pin.categoryLabel)} \xB7 ${escapeHtml(pin.topic)}</strong>
+                                        <span>${pin.floor >= 0 ? `\u7B2C ${pin.floor} \u697C ${fmtRange(pin)} \xB7 ` : ""}<em>${pin.mode === "keep" ? "\u5E38\u9A7B\u5E26\u7740" : "\u4EC5\u4E0B\u4E00\u8F6E"}</em></span>
+                                    </div>
+                                    ${pin.label ? `<p class="t-recall-pinned-note">${escapeHtml(pin.label)}</p>` : ""}
+                                    <p class="t-recall-pinned-quote">${escapeHtml(pin.excerpt)}</p>
+                                    <div class="t-recall-pinned-actions">
+                                        <button type="button" class="t-memory-link" data-recall-action="open-bm" data-bookmark-id="${escapeHtml(pin.id)}">\u7FFB\u9605\u539F\u9875</button>
+                                        <button type="button" class="t-memory-link" data-recall-action="toggle-bm-pin-mode" data-bookmark-id="${escapeHtml(pin.id)}">${pin.mode === "keep" ? "\u6539\u4E3A\u4EC5\u4E0B\u4E00\u8F6E" : "\u6539\u4E3A\u5E38\u9A7B"}</button>
+                                        <button type="button" class="t-recall-delete-link" data-recall-action="unpin-bm" data-bookmark-id="${escapeHtml(pin.id)}">\u53D6\u51FA</button>
+                                    </div>
+                                </div>`).join("")}
+                                ${floorPins.map((pin) => `<div class="t-recall-pinned-leaf">
+                                    <div class="t-recall-pinned-head">
+                                        <strong>\u7B2C ${pin.floor} \u697C \xB7 ${escapeHtml(pin.speaker)}</strong>
+                                        <span><em>${pin.mode === "keep" ? "\u5E38\u9A7B\u5E26\u7740" : "\u4EC5\u4E0B\u4E00\u8F6E"}</em></span>
+                                    </div>
+                                    <p class="t-recall-pinned-quote">${escapeHtml(pin.excerpt)}</p>
+                                    <div class="t-recall-pinned-actions">
+                                        <button type="button" class="t-memory-link" data-recall-action="open-floor" data-floor="${pin.floor}">\u7FFB\u9605\u6574\u697C</button>
+                                        <button type="button" class="t-memory-link" data-recall-action="toggle-pin-mode" data-floor="${pin.floor}">${pin.mode === "keep" ? "\u6539\u4E3A\u4EC5\u4E0B\u4E00\u8F6E" : "\u6539\u4E3A\u5E38\u9A7B"}</button>
+                                        <button type="button" class="t-recall-delete-link" data-recall-action="unpin" data-floor="${pin.floor}">\u53D6\u51FA</button>
+                                    </div>
+                                </div>`).join("")}
+                            </div>
+                        `}
+                    </div>
+                </aside>`;
+    }
   }
   function renderBody() {
     if (closed || !root.isConnected) return;
@@ -94715,76 +95633,66 @@ ${pin.excerpt}` : pin.excerpt)}</p>
     const view = getEchoRecallView({ searchQuery, searchScope });
     const loreView = getLoreDirectoryView();
     root.querySelector('[data-role="chat-name"]').textContent = view.chatName || "\u672A\u6253\u5F00\u804A\u5929";
+    const settingsBtn = root.querySelector('[data-role="settings-btn"]');
+    if (settingsBtn) {
+      settingsBtn.classList.toggle("is-active", settingsOpen);
+      settingsBtn.setAttribute("aria-pressed", String(settingsOpen));
+    }
+    for (const navBtn of root.querySelectorAll(".t-memory-nav-item[data-chapter]")) {
+      const isCurrent = !settingsOpen && navBtn.dataset.chapter === activeChapter;
+      navBtn.classList.toggle("is-active", isCurrent);
+      navBtn.setAttribute("aria-current", isCurrent ? "page" : "false");
+    }
     const body = root.querySelector('[data-role="body"]');
-    body.querySelectorAll("details[data-lore-cat]").forEach((el) => {
-      const cat = el.dataset.loreCat;
-      if (!cat) return;
-      if (el.open) openCategories.add(cat);
-      else openCategories.delete(cat);
-    });
-    const prevScroll = body.scrollTop;
-    const activeEl = document.activeElement;
-    const activeInputType = body.contains(activeEl) ? activeEl.dataset?.recallInput || activeEl.dataset?.recallConfig || "" : "";
-    const activeAttr = activeEl?.dataset?.recallInput ? "data-recall-input" : "data-recall-config";
-    const selRange = activeInputType && typeof activeEl.selectionStart === "number" ? [activeEl.selectionStart, activeEl.selectionEnd] : null;
+    const ribbon = root.querySelector('[data-role="pin-ribbon"]');
+    const footer = root.querySelector('[data-role="footer"]');
     if (!view.available) {
-      body.innerHTML = `<div class="t-recall-empty-state"><p>\u8BF7\u5148\u6253\u5F00\u4E00\u6BB5\u89D2\u8272\u804A\u5929\uFF0C\u518D\u4F7F\u7528\u56DE\u58F0\u53EC\u56DE\u7FFB\u627E\u5386\u53F2\u539F\u6587\u3002</p></div>`;
+      body.innerHTML = `<div class="t-recall-quiet-empty">
+                <span class="t-recall-empty-mark" aria-hidden="true">\u2727</span>
+                <strong>\u5C1A\u672A\u5C55\u5F00\u89D2\u8272\u4E66\u5377</strong>
+                <p>\u8BF7\u5148\u8FDB\u5165\u4E00\u6BB5\u89D2\u8272\u804A\u5929\uFF0C\u518D\u6253\u5F00\u56DE\u58F0\u53EC\u56DE\u7FFB\u9605\u8003\u636E\u76EE\u5F55\u4E0E\u65E7\u697C\u539F\u8BDD\u3002</p>
+            </div>`;
+      ribbon.hidden = true;
+      footer.innerHTML = `<span class="t-memory-status">\u7B49\u5F85\u6253\u5F00\u89D2\u8272\u804A\u5929</span>`;
+      renderSourceDrawer(view);
       return;
     }
-    const cfg = view.config;
-    const scopeVal = view.effectiveSearchScope;
-    body.innerHTML = `
-            <section class="t-recall-card t-recall-hero-card" aria-label="\u672C\u804A\u5929\u53EC\u56DE\u603B\u63A7">
-                <div class="t-recall-hero-top">
-                    <label class="t-recall-master-toggle">
-                        <input type="checkbox" data-recall-action="toggle-chat-enabled" ${view.chatState.enabled ? "checked" : ""}>
-                        <span>
-                            <strong>\u4E3A\u5F53\u524D\u804A\u5929\u542F\u7528\u81EA\u52A8\u53EC\u56DE</strong>
-                            <small>${view.chatState.enabled ? "\u53D1\u6D88\u606F\u524D\u5C06\u6309\u4E0B\u65B9\u6A21\u5F0F\u81EA\u52A8\u7FFB\u627E\u76F8\u5173\u65E7\u539F\u6587\u4E0E\u8BE6\u7EC6\u8BBE\u5B9A" : "\u5F53\u524D\u672A\u5F00\u542F\u81EA\u52A8\u67E5\u6863\uFF08\u4E0B\u65B9\u624B\u52A8\u70B9\u4E86\u300C\u4E0B\u4E00\u8F6E\u5E26\u4E0A\u300D\u7684\u539F\u6587\u4ECD\u4F1A\u751F\u6548\uFF09"}</small>
-                        </span>
-                    </label>
-                    <div class="t-recall-stat-pills">
-                        <span class="t-recall-tag is-gold">\u8003\u636E\u4E66\u7B7E ${view.counts.loreBookmarks}</span>
-                        <span class="t-recall-tag">\u5DF2\u9690\u85CF\u65E7\u697C ${view.counts.hiddenFloors}</span>
-                        <span class="t-recall-tag">\u8BBE\u5B9A\u7EF4\u57FA\u5361 ${view.counts.bibleCards}</span>
-                        <button type="button" class="t-recall-btn" data-recall-action="toggle-settings"><i class="fa-solid fa-sliders" aria-hidden="true"></i> ${settingsOpen ? "\u6536\u8D77\u8BBE\u7F6E" : "\u6A21\u578B\u4E0E\u9884\u7B97\u8BBE\u7F6E"}</button>
-                    </div>
-                </div>
-                <div class="t-recall-mode-bar" role="radiogroup" aria-label="\u81EA\u52A8\u53EC\u56DE\u65B9\u5F0F">
-                    ${MODE_OPTIONS.map(([val, title, desc]) => `<button type="button" class="t-recall-mode-pill${cfg.mode === val ? " is-active" : ""}" data-recall-action="set-mode" data-mode="${val}" aria-pressed="${cfg.mode === val}">
-                        <strong>${title}</strong><small>${desc}</small>
-                    </button>`).join("")}
-                </div>
-                ${cfg.mode === "assistant" ? `<p class="t-recall-conn-bar">\u5F53\u524D\u67E5\u6863\u5C0F\u79D8\u4E66\u8FDE\u63A5\uFF1A<strong>${escapeHtml(view.connectionLabel)}</strong>\uFF08\u8D85\u65F6\u81EA\u52A8\u56DE\u9000\u672C\u5730\u5FEB\u67E5\uFF0C\u4E0D\u4F1A\u62E6\u622A\u53D1\u9001\uFF09</p>` : ""}
-            </section>
-
-            ${renderSettingsDrawer(view)}
-            ${renderPinnedTray(view)}
-            ${renderLoreDirectoryCard(view, loreView)}
-            ${renderDryRunAndLastTurn(view)}
-
-            <section class="t-recall-card" aria-label="\u67E5\u627E\u65E7\u804A\u5929\u539F\u6587">
-                <div class="t-recall-card-head">
-                    <div>
-                        <h3>\u{1F50D} \u67E5\u627E\u65E7\u697C\u5C42\u539F\u6587 <small>\u4E00\u952E\u5E26\u5165\u4E0B\u4E00\u8F6E\u56DE\u590D</small></h3>
-                    </div>
-                    <div class="t-recall-scope-chips" role="group" aria-label="\u697C\u5C42\u67E5\u627E\u8303\u56F4">
-                        <button type="button" class="t-recall-scope-chip${scopeVal === "hidden" ? " is-active" : ""}" data-recall-action="set-scope" data-scope="hidden">\u4EC5\u5DF2\u9690\u85CF\u65E7\u697C (${view.counts.hiddenFloors})</button>
-                        <button type="button" class="t-recall-scope-chip${scopeVal === "all" ? " is-active" : ""}" data-recall-action="set-scope" data-scope="all">\u5168\u90E8\u5386\u53F2\u697C\u5C42 (${view.counts.totalFloors})</button>
-                    </div>
-                </div>
-                <div class="t-recall-inline-row">
-                    <input class="t-input" type="search" data-recall-input="search" value="${escapeHtml(searchQuery)}" placeholder="\u641C\u4EBA\u540D\u3001\u5730\u70B9\u3001\u4FE1\u7269\u5173\u952E\u8BCD\uFF0C\u6216\u76F4\u63A5\u8F93\u697C\u5C42\u53F7\uFF08\u5982 12\u300110-15\uFF09\u2026" aria-label="\u67E5\u627E\u65E7\u804A\u5929\u539F\u6587">
-                    ${searchQuery ? `<button type="button" class="t-recall-btn" data-recall-action="clear-search">\u6E05\u9664</button>` : ""}
-                </div>
-                <div class="t-recall-results-list" data-role="search-results">
-                    ${renderSearchResultsList(view)}
-                </div>
-            </section>
+    const activeEl = document.activeElement;
+    const activeInputKey = body.contains(activeEl) ? activeEl.dataset?.recallInput || activeEl.dataset?.recallConfig || "" : "";
+    const activeAttr = activeEl?.dataset?.recallInput ? "data-recall-input" : "data-recall-config";
+    const selRange = activeInputKey && typeof activeEl.selectionStart === "number" ? [activeEl.selectionStart, activeEl.selectionEnd] : null;
+    const prevScroll = body.scrollTop;
+    if (settingsOpen) {
+      body.innerHTML = renderSettingsView(view, loreView);
+    } else if (activeChapter === "directory") {
+      body.innerHTML = renderDirectoryChapter(view, loreView);
+    } else {
+      body.innerHTML = renderExploreChapter(view);
+    }
+    const pinnedTotal = (view.pinnedDetails?.length || 0) + (view.pinnedBookmarkDetails?.length || 0);
+    if (pinnedTotal > 0) {
+      ribbon.hidden = false;
+      ribbon.innerHTML = `<button type="button" class="t-recall-pin-ribbon-btn" data-recall-action="open-pins">
+                <span class="t-recall-pin-ribbon-lead">\u2726 \u5DF2\u5939\u5165 <strong>${pinnedTotal}</strong> \u679A\u5F85\u5E26\u8003\u636E\u4E66\u7B7E</span>
+                <span class="t-recall-pin-ribbon-cta">\u7FFB\u9605\u4E66\u7B7E\u5939 \u203A</span>
+            </button>`;
+    } else {
+      ribbon.hidden = true;
+      ribbon.innerHTML = "";
+    }
+    const statusMsg = loreView.busy ? loreView.progress?.message || "\u6B63\u5728\u540E\u53F0\u5F52\u6863\u8003\u636E\u2026" : view.status?.feedback?.message || (view.chatState.enabled ? MODE_LABELS2[view.config.mode] : "\u5F53\u524D\u4EC5\u624B\u52A8\u4E66\u7B7E\u751F\u6548");
+    footer.innerHTML = `
+            <label class="t-memory-toggle" title="\u5173\u95ED\u540E\u4EC5\u53D1\u9001\u624B\u52A8\u5939\u5165\u7684\u4E66\u7B7E">
+                <input type="checkbox" data-recall-action="toggle-chat-enabled" ${view.chatState.enabled ? "checked" : ""}>
+                <span>\u81EA\u52A8\u53EC\u56DE</span>
+            </label>
+            <span data-role="metrics">\u4E66\u7B7E ${loreView.totalBookmarks} \xB7 \u65E7\u697C ${view.counts.hiddenFloors} \xB7 \u7EF4\u57FA ${view.counts.bibleCards}</span>
+            <span class="t-memory-status" role="status" aria-live="polite">${escapeHtml(statusMsg)}</span>
         `;
+    renderSourceDrawer(view);
     body.scrollTop = prevScroll;
-    if (activeInputType) {
-      const restored = body.querySelector(`[${activeAttr}="${activeInputType}"]`);
+    if (activeInputKey) {
+      const restored = body.querySelector(`[${activeAttr}="${activeInputKey}"]`);
       restored?.focus({ preventScroll: true });
       if (selRange && typeof restored?.setSelectionRange === "function") {
         try {
@@ -94794,71 +95702,73 @@ ${pin.excerpt}` : pin.excerpt)}</p>
       }
     }
   }
-  function renderSearchResultsList(view) {
-    const list = view.searchResults || [];
-    if (!list.length) {
-      return `<p class="t-recall-empty-inline">${view.effectiveSearchScope === "hidden" && view.counts.hiddenFloors === 0 ? "\u5F53\u524D\u804A\u5929\u8FD8\u6CA1\u6709\u88AB\u300C\u6545\u4E8B\u8BB0\u5FC6\u300D\u603B\u7ED3\u9690\u85CF\u7684\u65E7\u697C\u5C42\uFF1B\u53EF\u5207\u6362\u5230\u53F3\u4E0A\u89D2\u300C\u5168\u90E8\u5386\u53F2\u697C\u5C42\u300D\u67E5\u627E\u4EFB\u610F\u697C\u5C42\u3002" : "\u6CA1\u6709\u627E\u5230\u5339\u914D\u7684\u697C\u5C42\uFF0C\u8BD5\u8BD5\u6362\u4E2A\u5173\u952E\u8BCD\u6216\u8F93\u5165\u697C\u5C42\u53F7\u3002"}</p>`;
-    }
-    return list.map((item2) => {
-      const pinned = Boolean(item2.pinMode);
-      const showFull = expandedFullFloors.has(item2.floor);
-      const hasMore = item2.fullText.length > item2.excerpt.length + 10;
-      return `<article class="t-recall-hit-card${pinned ? " is-pinned" : ""}">
-                <header class="t-recall-hit-head">
-                    <div class="t-recall-hit-meta">
-                        <strong>\u7B2C ${item2.floor} \u697C \xB7 ${escapeHtml(item2.speaker)}</strong>
-                        ${item2.isHidden ? '<span class="t-recall-tag is-gold">\u5DF2\u9690\u85CF</span>' : '<span class="t-recall-tag">\u53EF\u89C1\u697C\u5C42</span>'}
-                        ${item2.time ? `<span class="t-recall-tag">\u25F7 ${escapeHtml(item2.time)}</span>` : ""}
-                        ${item2.location ? `<span class="t-recall-tag">${escapeHtml(item2.location)}</span>` : ""}
-                    </div>
-                    <button type="button" class="t-recall-btn ${pinned ? "is-active-pin" : "is-gold"}" data-recall-action="${pinned ? "unpin" : "pin"}" data-floor="${item2.floor}">
-                        ${pinned ? `\u2713 \u5DF2\u52A0\u5165${item2.pinMode === "keep" ? "\u5E38\u9A7B" : "\u4E0B\u4E00\u8F6E"}\uFF08\u79FB\u9664\uFF09` : "\u{1F4CC} \u4E0B\u4E00\u8F6E\u5E26\u4E0A"}
-                    </button>
-                </header>
-                ${item2.overview ? `<p class="t-recall-hit-overview">\u65F6\u75D5\u6982\u8FF0\uFF1A${escapeHtml(item2.overview)}</p>` : ""}
-                <p class="t-recall-hit-text">${escapeHtml(showFull ? item2.fullText : item2.excerpt)}</p>
-                ${hasMore ? `<button type="button" class="t-recall-link-btn" data-recall-action="toggle-full" data-floor="${item2.floor}">${showFull ? "\u6536\u8D77\u5168\u6587" : `\u5C55\u5F00\u6574\u697C\u5168\u6587\uFF08\u5171 ${item2.fullText.length} \u5B57\uFF09`}</button>` : ""}
-            </article>`;
-    }).join("");
-  }
-  function refreshResultsOnly() {
-    const container = root.querySelector('[data-role="search-results"]');
-    if (!container) {
+  function refreshLoreFilterResultsOnly() {
+    const wrap = root.querySelector('[data-role="lore-chapters-wrap"]');
+    if (!wrap) {
       renderBody();
       return;
     }
     const view = getEchoRecallView({ searchQuery, searchScope });
-    container.innerHTML = renderSearchResultsList(view);
+    const loreView = getLoreDirectoryView();
+    wrap.innerHTML = renderLoreChaptersHtml(filterLoreGroups(view.loreGroups || []), loreView);
   }
-  function flashSaved() {
-    statusToast = "\u5DF2\u81EA\u52A8\u4FDD\u5B58";
-    const pill = root.querySelector(".t-recall-saved-pill");
-    if (pill) pill.textContent = statusToast;
+  function refreshSearchLedgerOnly() {
+    const wrap = root.querySelector('[data-role="search-ledger-wrap"]');
+    if (!wrap) {
+      renderBody();
+      return;
+    }
+    const view = getEchoRecallView({ searchQuery, searchScope });
+    wrap.innerHTML = renderSearchRowsHtml(view.searchResults || []);
   }
+  root.addEventListener("toggle", (event) => {
+    const details = event.target;
+    if (!(details instanceof HTMLDetailsElement)) return;
+    const cat = details.dataset?.loreCat;
+    if (cat && !loreFilter.trim()) {
+      if (details.open) collapsedCategories.delete(cat);
+      else collapsedCategories.add(cat);
+      return;
+    }
+    const sg = details.dataset?.settingsGroup;
+    if (sg) {
+      if (details.open) openSettingsGroups.add(sg);
+      else openSettingsGroups.delete(sg);
+    }
+  }, true);
   root.addEventListener("compositionstart", (event) => {
-    if (event.target?.matches?.("input")) composingInput = event.target;
+    if (event.target?.matches?.("input, textarea")) composingInput = event.target;
   });
   root.addEventListener("compositionend", (event) => {
     if (composingInput !== event.target) return;
     composingInput = null;
-    if (event.target.dataset?.recallInput === "search") {
+    const kind = event.target.dataset?.recallInput;
+    if (kind === "search") {
       searchQuery = event.target.value;
-      renderBody();
-    } else if (event.target.dataset?.recallInput === "dry-run") {
+      refreshSearchLedgerOnly();
+    } else if (kind === "lore-filter") {
+      loreFilter = event.target.value;
+      refreshLoreFilterResultsOnly();
+    } else if (kind === "dry-run") {
       dryRunInput = event.target.value;
     }
   });
   root.addEventListener("input", (event) => {
     const target = event.target;
     if (!target) return;
-    if (target.dataset?.recallInput === "dry-run") {
+    const kind = target.dataset?.recallInput;
+    if (kind === "dry-run") {
       dryRunInput = target.value;
       return;
     }
-    if (target.dataset?.recallInput === "search") {
+    if (kind === "search") {
       searchQuery = target.value;
-      if (!event.isComposing && composingInput !== target) refreshResultsOnly();
+      if (!event.isComposing && composingInput !== target) refreshSearchLedgerOnly();
       return;
+    }
+    if (kind === "lore-filter") {
+      loreFilter = target.value;
+      if (!event.isComposing && composingInput !== target) refreshLoreFilterResultsOnly();
     }
   });
   root.addEventListener("change", async (event) => {
@@ -94873,6 +95783,7 @@ ${pin.excerpt}` : pin.excerpt)}</p>
     if (loreCfgKey) {
       const val = target.type === "checkbox" ? target.checked : target.type === "number" ? Number(target.value) : target.value;
       saveLoreDirectoryConfig({ [loreCfgKey]: val });
+      statusToast = "\u5DF2\u4FDD\u5B58";
       renderBody();
       return;
     }
@@ -94880,7 +95791,7 @@ ${pin.excerpt}` : pin.excerpt)}</p>
     if (cfgKey) {
       const val = target.type === "checkbox" ? target.checked : target.type === "number" ? Number(target.value) : target.value;
       saveEchoRecallConfig({ [cfgKey]: val });
-      flashSaved();
+      statusToast = "\u5DF2\u4FDD\u5B58";
       renderBody();
     }
   });
@@ -94904,13 +95815,70 @@ ${pin.excerpt}` : pin.excerpt)}</p>
     }
     if (action === "toggle-settings") {
       settingsOpen = !settingsOpen;
+      drawer = null;
+      statusToast = "";
+      renderBody();
+      root.querySelector('[data-role="body"]')?.scrollTo?.({ top: 0 });
+      return;
+    }
+    if (action === "close-settings") {
+      settingsOpen = false;
       statusToast = "";
       renderBody();
       return;
     }
+    if (action === "set-chapter") {
+      const next = btn.dataset.chapter;
+      if (NAV_CHAPTERS.some(([id3]) => id3 === next)) {
+        activeChapter = next;
+        settingsOpen = false;
+        drawer = null;
+        statusToast = "";
+        renderBody();
+        root.querySelector('[data-role="body"]')?.scrollTo?.({ top: 0 });
+      }
+      return;
+    }
+    if (action === "set-explore-sub") {
+      exploreSub = btn.dataset.sub === "rehearsal" ? "rehearsal" : "search";
+      renderBody();
+      return;
+    }
+    if (action === "open-bm" && bookmarkId) {
+      drawer = { kind: "bookmark", id: bookmarkId, showFullFloor: false };
+      renderSourceDrawer(getEchoRecallView({ searchQuery, searchScope }));
+      return;
+    }
+    if (action === "toggle-bm-full-floor" && drawer?.kind === "bookmark") {
+      drawer = { ...drawer, showFullFloor: !drawer.showFullFloor };
+      renderSourceDrawer(getEchoRecallView({ searchQuery, searchScope }));
+      return;
+    }
+    if (action === "open-floor" && Number.isInteger(floor2)) {
+      drawer = { kind: "floor", floor: floor2 };
+      renderSourceDrawer(getEchoRecallView({ searchQuery, searchScope }));
+      return;
+    }
+    if (action === "open-pins") {
+      drawer = drawer?.kind === "pins" ? null : { kind: "pins" };
+      renderSourceDrawer(getEchoRecallView({ searchQuery, searchScope }));
+      return;
+    }
+    if (action === "close-drawer") {
+      drawer = null;
+      renderSourceDrawer(getEchoRecallView({ searchQuery, searchScope }));
+      return;
+    }
     if (action === "set-mode") {
       saveEchoRecallConfig({ mode: btn.dataset.mode });
+      statusToast = "\u5DF2\u5207\u6362\u6A21\u5F0F";
       renderBody();
+      return;
+    }
+    if (action === "clear-lore-filter") {
+      loreFilter = "";
+      renderBody();
+      root.querySelector('[data-recall-input="lore-filter"]')?.focus({ preventScroll: true });
       return;
     }
     if (action === "set-scope") {
@@ -94924,23 +95892,18 @@ ${pin.excerpt}` : pin.excerpt)}</p>
       root.querySelector('[data-recall-input="search"]')?.focus({ preventScroll: true });
       return;
     }
-    if (action === "pin") {
+    if (action === "pin" && Number.isInteger(floor2)) {
       await pinEchoRecallFloor(floor2, "once");
       renderBody();
       return;
     }
-    if (action === "unpin") {
+    if (action === "unpin" && Number.isInteger(floor2)) {
       await unpinEchoRecallFloor(floor2);
       renderBody();
       return;
     }
-    if (action === "toggle-pin-mode") {
+    if (action === "toggle-pin-mode" && Number.isInteger(floor2)) {
       await toggleEchoRecallPinMode(floor2);
-      renderBody();
-      return;
-    }
-    if (action === "clear-pins") {
-      await clearEchoRecallPins();
       renderBody();
       return;
     }
@@ -94959,16 +95922,16 @@ ${pin.excerpt}` : pin.excerpt)}</p>
       renderBody();
       return;
     }
-    if (action === "toggle-bm-preview" && bookmarkId) {
-      if (expandedBookmarks.has(bookmarkId)) expandedBookmarks.delete(bookmarkId);
-      else expandedBookmarks.add(bookmarkId);
+    if (action === "clear-pins") {
+      await clearEchoRecallPins();
+      if (drawer?.kind === "pins") drawer = null;
       renderBody();
       return;
     }
     if (action === "delete-bm" && bookmarkId) {
       await unpinEchoRecallBookmark(bookmarkId);
       await deleteLoreDirectoryBookmark(bookmarkId);
-      expandedBookmarks.delete(bookmarkId);
+      if (drawer?.kind === "bookmark" && drawer.id === bookmarkId) drawer = null;
       renderBody();
       return;
     }
@@ -94982,7 +95945,8 @@ ${pin.excerpt}` : pin.excerpt)}</p>
       return;
     }
     if (action === "lore-rebuild") {
-      if (!window.confirm("\u786E\u5B9A\u6E05\u7A7A\u5F53\u524D\u804A\u5929\u7684\u6BB5\u843D\u8003\u636E\u76EE\u5F55\u5E76\u4ECE\u7B2C 0 \u697C\u91CD\u65B0\u5F52\u7C7B\u5417\uFF1F")) return;
+      if (!window.confirm("\u786E\u5B9A\u6E05\u7A7A\u5F53\u524D\u804A\u5929\u7684\u6BB5\u843D\u8003\u636E\u76EE\u5F55\u5E76\u4ECE\u7B2C 0 \u697C\u91CD\u65B0\u5F52\u6863\u5417\uFF1F")) return;
+      drawer = null;
       rebuildLoreDirectory().catch(() => {
       });
       return;
@@ -94990,13 +95954,18 @@ ${pin.excerpt}` : pin.excerpt)}</p>
     if (action === "lore-clear") {
       if (!window.confirm("\u786E\u5B9A\u6E05\u7A7A\u5F53\u524D\u804A\u5929\u7684\u6240\u6709\u8003\u636E\u4E66\u7B7E\u5417\uFF1F\u4E0D\u4F1A\u5F71\u54CD\u804A\u5929\u8BB0\u5F55\u672C\u8EAB\u3002")) return;
       await clearLoreDirectory();
+      drawer = null;
       renderBody();
       return;
     }
-    if (action === "toggle-full") {
-      if (expandedFullFloors.has(floor2)) expandedFullFloors.delete(floor2);
-      else expandedFullFloors.add(floor2);
-      refreshResultsOnly();
+    if (action === "set-preview-source") {
+      previewSource = btn.dataset.source === "last" ? "last" : "dryrun";
+      renderBody();
+      return;
+    }
+    if (action === "clear-dryrun-input") {
+      dryRunInput = "";
+      renderBody();
       return;
     }
     if (action === "open-global-api") {
@@ -95013,7 +95982,7 @@ ${pin.excerpt}` : pin.excerpt)}</p>
       try {
         const models = await fetchProfileModels(profile);
         fetchedModels = models || [];
-        statusToast = fetchedModels.length ? `\u5DF2\u83B7\u53D6 ${fetchedModels.length} \u4E2A\u6A21\u578B` : "\u672A\u8FD4\u56DE\u6A21\u578B\u5217\u8868\uFF0C\u53EF\u624B\u586B";
+        statusToast = fetchedModels.length ? `\u5DF2\u83B7\u53D6 ${fetchedModels.length} \u4E2A\u6A21\u578B` : "\u672A\u8FD4\u56DE\u6A21\u578B\u5217\u8868\uFF0C\u53EF\u624B\u52A8\u586B\u5199";
       } catch (err) {
         statusToast = `\u62C9\u53D6\u5931\u8D25\uFF1A${err?.message || "\u8BF7\u624B\u52A8\u586B\u5199"}`;
       } finally {
@@ -95025,6 +95994,7 @@ ${pin.excerpt}` : pin.excerpt)}</p>
     if (action === "dry-run") {
       dryRunBusy = true;
       dryRunError = "";
+      previewSource = "dryrun";
       renderBody();
       try {
         dryRunResult = await runEchoRecallDryRun({ customInput: dryRunInput });
@@ -95048,9 +96018,18 @@ ${pin.excerpt}` : pin.excerpt)}</p>
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      const popover = help.root.querySelector(".t-help-popover");
-      if (popover && !popover.hidden) {
+      if (helpPopover && !helpPopover.hidden) {
         help.close();
+        return;
+      }
+      if (drawer) {
+        drawer = null;
+        renderSourceDrawer(getEchoRecallView({ searchQuery, searchScope }));
+        return;
+      }
+      if (settingsOpen) {
+        settingsOpen = false;
+        renderBody();
         return;
       }
       close();
@@ -95078,7 +96057,7 @@ ${pin.excerpt}` : pin.excerpt)}</p>
   root.querySelector('[data-recall-action="close"]')?.focus({ preventScroll: true });
   return close;
 }
-var RECALL_HELP, MODE_OPTIONS, closeActiveWindow;
+var RECALL_NAV_ICONS, COVER_ASTROLABE_SVG, CHAPTER_TITLES, CHAPTER_NUMERALS, RECALL_HELP, NAV_CHAPTERS, MODE_OPTIONS, MODE_LABELS2, fmtRange, closeActiveWindow;
 var init_retrievalWindow = __esm({
   "src/ui/retrievalWindow.js"() {
     init_storage();
@@ -95092,43 +96071,72 @@ var init_retrievalWindow = __esm({
     init_toolboxSettings();
     init_retrievalInjection();
     init_loreDirectory();
+    RECALL_NAV_ICONS = {
+      directory: `<path d="M16 11C12.4 8.4 7.9 7.6 3.5 8.8v15.2c4.4-1.2 8.9-.4 12.5 2.4 3.6-2.8 8.1-3.6 12.5-2.4V8.8c-4.4-1.2-8.9-.4-12.5 2.2Z" fill="currentColor" fill-opacity=".07"/>
+        <path d="M16 11.5v14.5M7.5 14c2-.2 3.6.2 5.2 1M7.5 18.5c2-.2 3.6.2 5.2 1m6.6-4.5c1.6-.8 3.2-1.2 5.2-1" opacity=".55"/>
+        <path d="M21 8.6V17l2.2-1.6L25.4 17V8.6" fill="currentColor" fill-opacity=".15"/>
+        <path d="m16 2.2 1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1Z" fill="currentColor" fill-opacity=".18"/>`,
+      explore: `<circle cx="14.5" cy="15.5" r="8.5" fill="currentColor" fill-opacity=".07"/>
+        <circle cx="14.5" cy="15.5" r="5.5" opacity=".45"/>
+        <path d="m20.8 21.8 6.4 6.4M14.5 9.8v3.2m0 5v3.2m-5.7-5.7H12m5 0h3.2" opacity=".6"/>
+        <circle cx="14.5" cy="15.5" r="1.6" fill="currentColor" fill-opacity=".2"/>
+        <path d="m25.2 3 1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1Z" fill="currentColor" fill-opacity=".18"/>`
+    };
+    COVER_ASTROLABE_SVG = `<svg class="t-recall-cover-svg" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+    <g stroke="currentColor" stroke-width="0.75" opacity="0.55">
+        <circle cx="100" cy="100" r="82"/>
+        <circle cx="100" cy="100" r="58" stroke-dasharray="2 5"/>
+        <circle cx="100" cy="100" r="32"/>
+        <path d="M100 10v180M10 100h180M38 38l124 124M162 38 38 162" opacity="0.45"/>
+        <path d="m100 58 10 32 32 10-32 10-10 32-10-32-32-10 32-10Z" fill="currentColor" fill-opacity="0.08"/>
+    </g>
+    <circle cx="100" cy="100" r="3" fill="currentColor"/>
+    <circle cx="100" cy="18" r="2" fill="currentColor"/>
+    <circle cx="158" cy="100" r="2" fill="currentColor"/>
+</svg>`;
+    CHAPTER_TITLES = {
+      character: ["\u4EBA\u7269\u5FD7", "CHARACTERS"],
+      location: ["\u98CE\u7269\u4E0E\u5730\u70B9", "LOCATIONS"],
+      faction: ["\u52BF\u529B\u4E0E\u89C4\u77E9", "FACTIONS"],
+      item: ["\u5668\u7269\u4E0E\u51ED\u8BC1", "ARTIFACTS"],
+      lore: ["\u4E16\u754C\u8BBE\u5B9A", "WORLD LORE"],
+      event: ["\u5F80\u4E8B\u4E0E\u7EA6\u5B9A", "CHRONICLES"],
+      clue: ["\u4F0F\u7B14\u4E0E\u6697\u7EBF", "THREADS"]
+    };
+    CHAPTER_NUMERALS = ["\u2160", "\u2161", "\u2162", "\u2163", "\u2164", "\u2165", "\u2166", "\u2167"];
     RECALL_HELP = [
       {
         heading: "\u56DE\u58F0\u53EC\u56DE\u662F\u505A\u4EC0\u4E48\u7684",
         lines: [
-          "\u957F\u804A\u5929\u91CC\uFF0C\u65E9\u671F\u7684\u697C\u5C42\u4F1A\u88AB\u9690\u85CF\u8D77\u6765\uFF08\u7701\u5B57\u6570\uFF09\uFF0C\u8BBE\u5B9A\u7EF4\u57FA\u7684\u8BE6\u7EC6\u6B63\u6587\u548C\u672A\u649E\u4E0A\u89E6\u53D1\u8BCD\u7684\u7EFF\u706F\u4E16\u754C\u4E66\u5E73\u65F6\u4E5F\u4E0D\u5E38\u9A7B\u53D1\u9001\u3002",
-          "\u5F00\u542F\u56DE\u58F0\u53EC\u56DE\u540E\uFF0C\u6BCF\u6B21\u53D1\u6D88\u606F\u5199\u6B63\u6587\u524D\uFF0C\u63D2\u4EF6\u4F1A\u81EA\u52A8\u628A\u672C\u8F6E\u771F\u6B63\u9700\u8981\u6838\u5BF9\u7684\u300C\u539F\u6587\u8003\u636E\u6BB5\u843D\u300D\u548C\u300C\u8BE6\u7EC6\u8BBE\u5B9A\u5361\u300D\u7FFB\u51FA\u6765\u9012\u7ED9\u6B63\u6587\u5927\u6A21\u578B\uFF0C\u9632\u6B62\u804A\u4E45\u4E86\u5FD8\u8BB0\u7EC6\u8282\u6216\u778E\u7F16\u8BBE\u5B9A\u3002",
-          "\u65E0\u9700\u5EFA\u5411\u91CF\u5E93\u3001\u65E0\u9700\u914D\u7F6E Embedding \u6216 Rerank \u63A5\u53E3\uFF0C\u5220\u697C\u6216\u6539\u5B57\u540E\u7ACB\u5373\u751F\u6548\u3002"
+          "\u957F\u804A\u5929\u91CC\uFF0C\u65E9\u671F\u697C\u5C42\u9690\u85CF\u540E\u6B63\u6587\u6A21\u578B\u770B\u4E0D\u89C1\u539F\u8BDD\uFF0C\u5BB9\u6613\u5728\u7EC6\u8282\u4E0A\u5F00\u59CB\u778E\u7F16\u3002",
+          "\u5F00\u542F\u5E95\u90E8\u300C\u81EA\u52A8\u53EC\u56DE\u300D\u540E\uFF0C\u6BCF\u6B21\u53D1\u6D88\u606F\u524D\u63D2\u4EF6\u4F1A\u628A\u672C\u8F6E\u771F\u6B63\u9700\u8981\u6838\u5BF9\u7684\u300C\u539F\u6587\u8003\u636E\u6BB5\u843D\u300D\u548C\u300C\u8BE6\u7EC6\u8BBE\u5B9A\u5361\u300D\u7CBE\u51C6\u9001\u7ED9\u6B63\u6587\u6A21\u578B\uFF0C\u65E2\u7701\u5B57\u6570\u53C8\u9632\u5403\u8BBE\u5B9A\u3002"
         ]
       },
       {
-        heading: "\u539F\u6587\u6BB5\u843D\u8003\u636E\u76EE\u5F55\uFF08\u63A8\u8350\u5F00\u542F\uFF09",
-        lines: [
-          "\u70B9\u300C\u6574\u7406\u672A\u5F52\u7C7B\u697C\u5C42\u300D\u540E\uFF0C\u526F\u6A21\u578B\u4F1A\u628A\u6BCF\u5C42\u6B63\u6587\u6309\u81EA\u7136\u6BB5\u7F16\u53F7\uFF08P1\u3001P2\u2026\uFF09\uFF0C\u53EA\u628A\u771F\u6B63\u542B\u8BBE\u5B9A\u7EC6\u8282\u7684\u6BB5\u843D\u5F52\u6863\u5230\u300C\u4EBA\u7269 / \u5730\u70B9 / \u52BF\u529B / \u7269\u54C1 / \u4E16\u754C\u89C4\u5219 / \u4E8B\u4EF6\u4E0E\u7EA6\u5B9A / \u4F0F\u7B14\u7EBF\u7D22\u300D7 \u4E2A\u5206\u7C7B\u4E0B\u3002",
-          "\u76EE\u5F55\u53EA\u5B58\u8F7B\u91CF\u7684\u6BB5\u843D\u5750\u6807\uFF0C\u4E0D\u590D\u5236\u539F\u6587\uFF1B\u5373\u4FBF\u4F60\u7684\u8F93\u5165\u662F\u7B80\u77ED\u7684\u5BFC\u6F14\u5F0F\u6307\u4EE4\uFF0C\u67E5\u6863\u5C0F\u79D8\u4E66\u4E5F\u80FD\u626B\u4E00\u773C\u5168\u5386\u53F2\u76EE\u5F55\uFF0C\u9884\u5224\u672C\u8F6E\u4F1A\u7528\u5230\u54EA\u4E9B\u7EC6\u8282\uFF0C\u5E76\u7CBE\u51C6\u62A0\u51FA\u5BF9\u5E94\u539F\u6587\u6BB5\u843D\u5582\u7ED9\u6B63\u6587\u6A21\u578B\u3002"
-        ]
-      },
-      {
-        heading: "\u4E09\u79CD\u5DE5\u4F5C\u6A21\u5F0F\u600E\u4E48\u9009",
+        heading: "\u4E24\u5377\u4E66\u9875\u4E0E\u53F3\u4E0A\u89D2\u8BBE\u7F6E",
         terms: [
-          { term: "AI \u5C0F\u79D8\u4E66\u5148\u67E5\u518D\u5199\uFF08\u63A8\u8350\uFF09", text: "\u9009\u4E00\u4E2A\u5FEB\u901F\u4FBF\u5B9C\u7684\u666E\u901A\u804A\u5929\u526F\u6A21\u578B\u3002\u53D1\u6D88\u606F\u524D\u82B1 1\uFF5E2 \u79D2\u626B\u4E00\u773C\u300A\u539F\u6587\u6BB5\u843D\u8003\u636E\u76EE\u5F55\u300B\u4E0E\u300A\u7AE0\u8282\u8BBE\u5B9A\u76EE\u5F55\u300B\uFF0C\u53EA\u6311\u672C\u8F6E\u771F\u6B63\u76F8\u5173\u7684\u7CBE\u51C6\u6BB5\u843D\u548C\u8BBE\u5B9A\u5361\uFF1B\u65E5\u5E38\u95F2\u804A\u81EA\u52A8\u8DF3\u8FC7\u4E0D\u585E\u5E9F\u8BDD\u3002\u4E07\u4E00\u526F\u6A21\u578B\u8D85\u65F6\u4F1A\u81EA\u52A8\u56DE\u9000\u5230\u672C\u5730\u5FEB\u67E5\u5E76\u6B63\u5E38\u53D1\u6B63\u6587\uFF0C\u7EDD\u4E0D\u5361\u6B7B\u804A\u5929\u3002" },
-          { term: "\u7EAF\u672C\u5730\u5FEB\u67E5\uFF08\u96F6\u7B49\u5F85\uFF09", text: "\u5B8C\u5168\u4E0D\u53D1 API \u8BF7\u6C42\u30010 \u7B49\u5F85\u30010 \u8D39\u7528\u3002\u76F4\u63A5\u5728\u672C\u5730\u6309\u6700\u8FD1\u5BF9\u8BDD\u91CC\u51FA\u73B0\u7684\u4EBA\u540D\u3001\u5730\u540D\u548C\u5173\u952E\u8BCD\u5339\u914D\u8003\u636E\u4E66\u7B7E\u3001\u8BBE\u5B9A\u7EF4\u57FA\u8BE6\u7EC6\u5361\u4E0E\u5DF2\u9690\u85CF\u65E7\u697C\u5C42\u6BB5\u843D\u3002" },
-          { term: "\u4EC5\u4F7F\u7528\u624B\u52A8\u6311\u9009\u7684\u539F\u6587", text: "\u5E73\u65F6\u4E0D\u81EA\u52A8\u67E5\u6863\uFF0C\u53EA\u5728\u4F60\u5728\u8003\u636E\u76EE\u5F55\u6216\u641C\u7D22\u5217\u8868\u91CC\u70B9\u4E86\u300C\u4E0B\u4E00\u8F6E\u5E26\u4E0A\u300D\u65F6\uFF0C\u628A\u4F60\u6307\u5B9A\u7684\u6BB5\u843D\u6216\u697C\u5C42\u585E\u7ED9\u4E0B\u4E00\u8F6E\u6B63\u6587\u3002" }
-        ]
-      },
-      {
-        heading: "\u624B\u52A8\u5E26\u539F\u6587\u4E0E\u8BD5\u8DD1\u6D4B\u8BD5",
-        lines: [
-          "\u5728\u8003\u636E\u76EE\u5F55\u6216\u4E0B\u65B9\u641C\u7D22\u6846\u91CC\u70B9\u300C\u{1F4CC} \u4E0B\u4E00\u8F6E\u5E26\u4E0A\u300D\u5373\u53EF\u6302\u597D\uFF0C\u9ED8\u8BA4\u53D1\u5B8C\u4E0B\u4E00\u8F6E\u81EA\u52A8\u5378\u4E0B\uFF0C\u4E5F\u53EF\u5207\u6362\u4E3A\u300C\u5E38\u9A7B\u5E26\u7740\u300D\u3002",
-          "\u4E0D\u786E\u5B9A\u526F\u6A21\u578B\u6548\u679C\u65F6\uFF0C\u7528\u300C\u{1F9EA} \u8BD5\u8DD1\u4E00\u6B21\u300D\u6309\u94AE\u8F93\u5165\u4E00\u53E5\u5BFC\u6F14\u6307\u4EE4\u6216\u5BF9\u8BDD\uFF0C\u5C31\u80FD\u76F4\u63A5\u9884\u89C8\u5C0F\u79D8\u4E66\u4F1A\u62A0\u51FA\u54EA\u4E9B\u539F\u6587\u6BB5\u843D\uFF0C\u4E0D\u4F1A\u6539\u52A8\u804A\u5929\u8BB0\u5F55\u3002"
+          { term: "\u8003\u636E\u5377\uFF08\u539F\u6587\u76EE\u5F55\uFF09", text: "\u628A\u6BCF\u5C42\u542B\u8BBE\u5B9A\u7684\u81EA\u7136\u6BB5\u8BB0\u6210\u8F7B\u91CF\u4E66\u7B7E\uFF08\u6309\u4E03\u5927\u7AE0\u8282\u5F52\u7EB3\uFF0C\u4E0D\u590D\u5236\u539F\u6587\uFF09\u3002\u70B9\u5F00\u4EFB\u610F\u7AE0\u8282\u5373\u53EF\u6D4F\u89C8\u8BCD\u6761\uFF0C\u8F7B\u89E6\u6761\u76EE\u6ED1\u51FA\u539F\u8BDD\u4E66\u9875\uFF0C\u5E76\u53EF\u4E00\u952E\u5939\u5165\u4E66\u7B7E\u3002" },
+          { term: "\u5BFB\u65E7\u697C\uFF08\u641C\u7D22\u4E0E\u8BD5\u8DD1\uFF09", text: "\u65E2\u53EF\u6309\u5173\u952E\u8BCD\u6216\u697C\u5C42\u53F7\uFF08\u5982 12\u300110-15\uFF09\u5BFB\u8BBF\u4EFB\u610F\u65E7\u697C\u539F\u6587\uFF0C\u4E5F\u53EF\u8F93\u5165\u4E00\u53E5\u5BFC\u6F14\u5F0F\u60C5\u8282\u6307\u4EE4\u8BD5\u8DD1\u9884\u89C8\u5B9E\u9645\u751F\u6210\u7684 <\u56DE\u58F0\u53EC\u56DE> \u5185\u5BB9\u3002" },
+          { term: "\u5DF2\u5939\u4E66\u7B7E\u6761", text: "\u5F53\u4F60\u624B\u52A8\u5939\u5165\u67D0\u6BB5\u8003\u636E\u6216\u67D0\u5C42\u539F\u6587\u540E\uFF0C\u7A97\u53E3\u5E95\u90E8\u4F1A\u6D6E\u8D77\u91D1\u8272\u4E66\u7B7E\u6A2A\u6761\uFF0C\u70B9\u5F00\u53EF\u5207\u6362\u300C\u4EC5\u4E0B\u4E00\u8F6E\u300D\u6216\u300C\u5E38\u9A7B\u5E26\u7740\u300D\u3002" },
+          { term: "\u53F3\u4E0A\u89D2\u9F7F\u8F6E\uFF08\u8FD0\u884C\u8BBE\u7F6E\uFF09", text: "\u5207\u6362\u81EA\u52A8\u53EC\u56DE\u65B9\u5F0F\uFF08AI \u5C0F\u79D8\u4E66 / \u672C\u5730\u5FEB\u67E5 / \u4EC5\u624B\u9009\uFF09\u3001\u526F\u6A21\u578B API\u3001\u67E5\u9605\u8303\u56F4\u4E0E Token \u9884\u7B97\u3002" }
         ]
       }
     ];
-    MODE_OPTIONS = [
-      ["assistant", "\u2728 AI \u5C0F\u79D8\u4E66\u5148\u67E5\u518D\u5199", "\u63A8\u8350 \xB7 \u770B\u76EE\u5F55\u7CBE\u51C6\u6311\u539F\u6587"],
-      ["local", "\u26A1 \u7EAF\u672C\u5730\u5FEB\u67E5", "\u96F6\u7B49\u5F85 \xB7 \u4E0D\u8C03 API"],
-      ["manual", "\u{1F4CC} \u4EC5\u624B\u52A8\u6311\u9009", "\u53EA\u5E26\u4E0B\u65B9\u624B\u9009\u697C\u5C42"]
+    NAV_CHAPTERS = [
+      ["directory", "\u8003\u636E\u76EE\u5F55", "\u8003\u636E\u5377"],
+      ["explore", "\u5BFB\u65E7\u697C\u4E0E\u8BD5\u8DD1", "\u5BFB\u65E7\u697C"]
     ];
+    MODE_OPTIONS = [
+      ["assistant", "AI \u5C0F\u79D8\u4E66\u5148\u67E5\u518D\u5199", "\u63A8\u8350 \xB7 \u8BFB\u76EE\u5F55\u9884\u5224\u5BFC\u6F14\u610F\u56FE\uFF0C\u7CBE\u51C6\u62A0\u51FA\u539F\u6587\u5207\u7247"],
+      ["local", "\u7EAF\u672C\u5730\u5FEB\u67E5", "\u96F6\u7B49\u5F85 \xB7 \u4E0D\u8C03\u526F\u6A21\u578B API\uFF0C\u6309\u5173\u952E\u8BCD\u672C\u5730\u5339\u914D"],
+      ["manual", "\u4EC5\u624B\u52A8\u5939\u4E66\u7B7E", "\u53EA\u6CE8\u5165\u4F60\u624B\u52A8\u5939\u5165\u4E66\u7B7E\u7684\u6BB5\u843D\u4E0E\u65E7\u697C"]
+    ];
+    MODE_LABELS2 = {
+      assistant: "AI \u5C0F\u79D8\u4E66\u5148\u67E5\u518D\u5199",
+      local: "\u7EAF\u672C\u5730\u5FEB\u67E5",
+      manual: "\u4EC5\u624B\u52A8\u5939\u4E66\u7B7E"
+    };
+    fmtRange = (b) => b.startP === b.endP ? `P${b.startP}` : `P${b.startP}\u2013P${b.endP}`;
     closeActiveWindow = null;
   }
 });
@@ -106476,10 +107484,10 @@ function initRetrievalFeedback() {
       fb.reason || fb.pinned?.length || fb.pinnedBookmarks?.length || fb.loreSnippets?.length || fb.floors?.length || fb.bibleCards?.length || fb.worldCards?.length
     );
     if (!hasDetails) expanded = false;
-    const fmtRange = (b) => b.startP === b.endP ? `P${b.startP}` : `P${b.startP}-${b.endP}`;
+    const fmtRange2 = (b) => b.startP === b.endP ? `P${b.startP}` : `P${b.startP}-${b.endP}`;
     const floorChips = [
-      ...(fb.pinnedBookmarks || []).map((b) => `<button type="button" class="t-retrieval-feedback-source" data-fb-action="bookmark" data-bookmark-id="${escapeHtml(b.id)}">\u{1F4CC} ${escapeHtml(b.topic)} \xB7 #${b.floor} ${fmtRange(b)}</button>`),
-      ...(fb.loreSnippets || []).map((b) => `<button type="button" class="t-retrieval-feedback-source" data-fb-action="bookmark" data-bookmark-id="${escapeHtml(b.id)}">\u{1F516} ${escapeHtml(b.topic)} \xB7 #${b.floor} ${fmtRange(b)}</button>`),
+      ...(fb.pinnedBookmarks || []).map((b) => `<button type="button" class="t-retrieval-feedback-source" data-fb-action="bookmark" data-bookmark-id="${escapeHtml(b.id)}">\u{1F4CC} ${escapeHtml(b.topic)} \xB7 #${b.floor} ${fmtRange2(b)}</button>`),
+      ...(fb.loreSnippets || []).map((b) => `<button type="button" class="t-retrieval-feedback-source" data-fb-action="bookmark" data-bookmark-id="${escapeHtml(b.id)}">\u{1F516} ${escapeHtml(b.topic)} \xB7 #${b.floor} ${fmtRange2(b)}</button>`),
       ...(fb.pinned || []).map((r) => `<button type="button" class="t-retrieval-feedback-source" data-fb-action="floor" data-floor="${r.floor}">\u{1F4CC} \u7B2C ${r.floor} \u697C \xB7 ${escapeHtml(r.speaker)}</button>`),
       ...(fb.floors || []).map((r) => `<button type="button" class="t-retrieval-feedback-source" data-fb-action="floor" data-floor="${r.floor}">\u7B2C ${r.floor} \u697C \xB7 ${escapeHtml(r.speaker)}</button>`)
     ].join("");
