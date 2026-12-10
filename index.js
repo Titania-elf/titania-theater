@@ -29303,39 +29303,31 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
     height: 156px;
 }
 
-/* \u4F4E\u9891\u5377\u76EE\u7EF4\u62A4\u8F7B\u5F39\u51FA\u83DC\u5355 */
-.t-recall-maintenance {
-    position: relative;
-}
-.t-recall-maintenance > summary {
-    list-style: none;
-}
-.t-recall-maintenance > summary::-webkit-details-marker { display: none; }
-.t-recall-maintenance[open] > summary {
-    border-color: var(--t-memory-gold);
-    color: var(--t-memory-gold);
-}
-.t-recall-maintenance-popover {
-    position: absolute;
-    left: 0;
-    top: calc(100% + 8px);
-    z-index: var(--t-z-sticky);
-    width: min(310px, calc(100vw - 44px));
-    padding: 15px 16px;
-    border: 1px solid var(--t-memory-border);
-    border-radius: 12px;
-    background: var(--t-memory-raised);
-    box-shadow: var(--t-shadow-xl);
+/* \u5377\u76EE\u7EF4\u62A4\u62BD\u5C49\u5185\u5BB9\u6392\u7248 */
+.t-recall-maint-sheet {
     display: flex;
     flex-direction: column;
-    gap: 11px;
+    gap: 14px;
+    padding: 18px 0;
+    border-top: 1px solid var(--t-memory-line);
+    border-bottom: 1px solid var(--t-memory-line);
+    margin: 14px 0 20px;
 }
-.t-recall-maintenance-btns {
+.t-recall-maint-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 4px;
+}
+.t-recall-maint-danger-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.t-recall-maint-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 10px;
-    border-top: 1px solid var(--t-memory-line);
+    gap: 10px;
 }
 
 .t-recall-check-line {
@@ -30286,16 +30278,18 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
     .t-recall-cover {
         display: block;
-        overflow: hidden;
         padding-inline: 0;
         padding-bottom: 20px;
     }
     .t-recall-cover-art {
         position: absolute;
-        right: -34px;
-        top: -22px;
-        width: 170px;
-        opacity: .24;
+        right: -12px;
+        top: -16px;
+        width: 148px;
+        opacity: .22;
+    }
+    .t-recall-maint-grid {
+        grid-template-columns: minmax(0, 1fr);
     }
     .t-recall-display-title {
         font-size: 1.95em;
@@ -33421,7 +33415,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 `;
-    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 343769], "04-features/visual-selection.css": [343818, 349077], "04-features/storyboard.css": [349120, 366200], "04-features/echo-imaging.css": [366245, 442703], "04-features/settings-drawer.css": [442751, 460985], "04-features/settings.css": [461026, 489223], "04-features/manager.css": [489263, 502561], "04-features/workshop.css": [502602, 525384], "04-features/favs.css": [525421, 566905], "04-features/debug.css": [566943, 583708], "04-features/story-outline.css": [583754, 633984], "04-features/outline-entry-menu.css": [634035, 640788], "04-features/rewrite.css": [640828, 700342], "04-features/paragraph-editor.css": [700391, 704174], "04-features/reader.css": [704213, 713572], "04-features/chat-book.css": [713614, 720155], "04-features/story-memory.css": [720200, 764290], "04-features/story-character-atlas.css": [764344, 787156], "04-features/retrieval.css": [787198, 814946], "04-features/character-evolution.css": [814998, 849672], "04-features/story-memory-notifications.css": [849731, 852943], "04-features/story-timetrace.css": [852991, 876826], "04-features/tts.css": [876862, 912551], "04-features/confirm-dialog.css": [912598, 916596], "04-features/image-cropper.css": [916642, 921426], "04-features/st-embedded.css": [921470, 953152], "04-features/scene-advance.css": [953198, 986519], "04-features/theater-midnight.css": [986568, 1011896] };
+    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 343769], "04-features/visual-selection.css": [343818, 349077], "04-features/storyboard.css": [349120, 366200], "04-features/echo-imaging.css": [366245, 442703], "04-features/settings-drawer.css": [442751, 460985], "04-features/settings.css": [461026, 489223], "04-features/manager.css": [489263, 502561], "04-features/workshop.css": [502602, 525384], "04-features/favs.css": [525421, 566905], "04-features/debug.css": [566943, 583708], "04-features/story-outline.css": [583754, 633984], "04-features/outline-entry-menu.css": [634035, 640788], "04-features/rewrite.css": [640828, 700342], "04-features/paragraph-editor.css": [700391, 704174], "04-features/reader.css": [704213, 713572], "04-features/chat-book.css": [713614, 720155], "04-features/story-memory.css": [720200, 764290], "04-features/story-character-atlas.css": [764344, 787156], "04-features/retrieval.css": [787198, 814683], "04-features/character-evolution.css": [814735, 849409], "04-features/story-memory-notifications.css": [849468, 852680], "04-features/story-timetrace.css": [852728, 876563], "04-features/tts.css": [876599, 912288], "04-features/confirm-dialog.css": [912335, 916333], "04-features/image-cropper.css": [916379, 921163], "04-features/st-embedded.css": [921207, 952889], "04-features/scene-advance.css": [952935, 986256], "04-features/theater-midnight.css": [986305, 1011633] };
     CSS_FILES = Object.keys(CSS_RANGES);
   }
 });
@@ -68241,63 +68235,6 @@ var init_storyBiblePrompts = __esm({
   }
 });
 
-// src/core/retrievalData.js
-var init_retrievalData = __esm({
-  "src/core/retrievalData.js"() {
-    init_ttsHash();
-  }
-});
-
-// src/core/retrievalApiConfig.js
-var defaults;
-var init_retrievalApiConfig = __esm({
-  "src/core/retrievalApiConfig.js"() {
-    init_retrievalData();
-    defaults = Object.freeze({
-      enabled: false,
-      automatic: false,
-      embeddingProfileId: null,
-      rerankProfileId: null,
-      vectorTopK: 15,
-      bm25TopK: 15,
-      rerankMaxChars: 2e4,
-      queryContextMessages: 4,
-      queryMaxChars: 1600,
-      recentExcludeMessages: 4,
-      chunkTargetChars: 600,
-      chunkMaxChars: 1200,
-      chunkOverlap: 0,
-      maxEvidenceUnits: 6,
-      injectionTokenBudget: 2e3,
-      injectDepth: 1,
-      neighborBefore: 0,
-      neighborAfter: 0,
-      minRerankScore: null,
-      indexBatchSize: 16,
-      autoMaintain: false,
-      sourceSupplementLimit: 2,
-      maintenanceIntervalFloors: 3,
-      maintenanceKeepFloors: 3
-    });
-  }
-});
-
-// src/core/retrievalFeature.js
-function notifyRetrievalFeatureChanged() {
-  featureEpoch++;
-  globalThis.document?.dispatchEvent?.(new Event(RETRIEVAL_FEATURE_CHANGED));
-}
-var RETRIEVAL_FEATURE_CHANGED, isRetrievalFeatureEnabled, featureEpoch;
-var init_retrievalFeature = __esm({
-  "src/core/retrievalFeature.js"() {
-    init_storage();
-    init_retrievalApiConfig();
-    RETRIEVAL_FEATURE_CHANGED = "titania_retrieval_feature_changed";
-    isRetrievalFeatureEnabled = () => getExtData()?.outline_entry?.show_retrieval === true;
-    featureEpoch = 0;
-  }
-});
-
 // src/core/loreDirectoryData.js
 function normalizeLoreCategory(raw) {
   const key = cleanText2(raw, 24).toLocaleLowerCase();
@@ -68310,13 +68247,21 @@ function normalizeLoreDirectoryConfig(raw = {}) {
     const n = Number(v);
     return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fb;
   };
+  const skipUserFloors = typeof src.skip_user_floors === "boolean" ? src.skip_user_floors : false;
   return {
     auto_index: src.auto_index === true,
     index_interval: clamp3(src.index_interval, LORE_DIR_DEFAULTS.index_interval, 1, 10),
-    include_user_floors: src.include_user_floors === true,
+    skip_user_floors: skipUserFloors,
+    include_user_floors: !skipUserFloors,
     batch_size: clamp3(src.batch_size, LORE_DIR_DEFAULTS.batch_size, 1, 10),
     max_output_tokens: src.max_output_tokens === 0 || String(src.max_output_tokens) === "0" ? 0 : clamp3(src.max_output_tokens, LORE_DIR_DEFAULTS.max_output_tokens, 512, 32768)
   };
+}
+function readCompleteLoreFloorText(rawMes) {
+  const base = String(rawMes ?? "").replace(/<!--\s*ECHO_TIMETRACE(?:_NOTE(?:_V\d+)?)?\b[\s\S]*?(?:-->|$)/gi, "").replace(/\r\n/g, "\n").trim();
+  if (!base) return "";
+  const withoutClosedThink = base.replace(/<(think|thinking)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "").trim();
+  return withoutClosedThink || base;
 }
 function splitFloorIntoParagraphs(rawText) {
   const clean = String(rawText ?? "").replace(/\r\n/g, "\n").trim();
@@ -68599,7 +68544,8 @@ var init_loreDirectoryData = __esm({
     LORE_DIR_DEFAULTS = Object.freeze({
       auto_index: false,
       index_interval: 2,
-      include_user_floors: false,
+      include_user_floors: true,
+      skip_user_floors: false,
       batch_size: 4,
       max_output_tokens: 4096
     });
@@ -68623,6 +68569,63 @@ var init_loreDirectoryData = __esm({
       }
       return out;
     };
+  }
+});
+
+// src/core/retrievalData.js
+var init_retrievalData = __esm({
+  "src/core/retrievalData.js"() {
+    init_ttsHash();
+  }
+});
+
+// src/core/retrievalApiConfig.js
+var defaults;
+var init_retrievalApiConfig = __esm({
+  "src/core/retrievalApiConfig.js"() {
+    init_retrievalData();
+    defaults = Object.freeze({
+      enabled: false,
+      automatic: false,
+      embeddingProfileId: null,
+      rerankProfileId: null,
+      vectorTopK: 15,
+      bm25TopK: 15,
+      rerankMaxChars: 2e4,
+      queryContextMessages: 4,
+      queryMaxChars: 1600,
+      recentExcludeMessages: 4,
+      chunkTargetChars: 600,
+      chunkMaxChars: 1200,
+      chunkOverlap: 0,
+      maxEvidenceUnits: 6,
+      injectionTokenBudget: 2e3,
+      injectDepth: 1,
+      neighborBefore: 0,
+      neighborAfter: 0,
+      minRerankScore: null,
+      indexBatchSize: 16,
+      autoMaintain: false,
+      sourceSupplementLimit: 2,
+      maintenanceIntervalFloors: 3,
+      maintenanceKeepFloors: 3
+    });
+  }
+});
+
+// src/core/retrievalFeature.js
+function notifyRetrievalFeatureChanged() {
+  featureEpoch++;
+  globalThis.document?.dispatchEvent?.(new Event(RETRIEVAL_FEATURE_CHANGED));
+}
+var RETRIEVAL_FEATURE_CHANGED, isRetrievalFeatureEnabled, featureEpoch;
+var init_retrievalFeature = __esm({
+  "src/core/retrievalFeature.js"() {
+    init_storage();
+    init_retrievalApiConfig();
+    RETRIEVAL_FEATURE_CHANGED = "titania_retrieval_feature_changed";
+    isRetrievalFeatureEnabled = () => getExtData()?.outline_entry?.show_retrieval === true;
+    featureEpoch = 0;
   }
 });
 
@@ -68814,11 +68817,12 @@ function collectRecallCorpus({
   for (let floor2 = 0; floor2 < chat2.length; floor2++) {
     if (excluded.has(floor2)) continue;
     const msg = chat2[floor2];
-    if (!msg || msg.is_hidden || msg.extra?.is_hidden || msg.extra?.isSmallSys) continue;
+    if (!msg || msg.extra?.isSmallSys) continue;
     const isMemoryHidden = msg.is_system === true && Boolean(msg.extra?.[MEMORY_HIDE_KEY]);
+    const isFlagHidden = Boolean(msg.is_hidden || msg.extra?.is_hidden);
     const isManualHidden = msg.is_system === true && !isMemoryHidden && msg.extra?.type !== "narrator" && (msg.is_user === true || Boolean(String(msg.name || "").trim()) && msg.name !== "System");
     if (msg.is_system && !isMemoryHidden && !isManualHidden) continue;
-    const isHiddenFloor = isMemoryHidden || isManualHidden;
+    const isHiddenFloor = isMemoryHidden || isManualHidden || isFlagHidden;
     const text9 = extractText(stripTimetraceComments(msg.mes || "")).trim();
     if (!text9) continue;
     const meta = timeMetaByFloor.get(floor2) || null;
@@ -69289,8 +69293,9 @@ ${disarmMacros(item2.excerpt || "")}`;
       row.location || "",
       pinned ? "\u624B\u52A8\u6307\u5B9A\u53C2\u8003" : row.isHidden ? "\u65E9\u671F\u9690\u85CF\u539F\u6587" : "\u65E9\u671F\u539F\u6587"
     ].filter(Boolean).join(" \xB7 ");
+    const body = pinned ? row.text || row.excerpt || "" : row.excerpt || selectRelevantExcerpt(row.text, /* @__PURE__ */ new Set(), 460);
     return `[${meta}]
-${disarmMacros(row.excerpt || selectRelevantExcerpt(row.text, /* @__PURE__ */ new Set(), 460))}`;
+${disarmMacros(body)}`;
   };
   const formatBibleBlock = (card) => {
     const e = card.entry;
@@ -69665,8 +69670,7 @@ async function readSafeGreenWorldEntries(ctx2, signal) {
   }
 }
 function makeExtractor() {
-  const rules = getToolboxExtraction(getExtData());
-  return (raw) => extractToolboxText(String(raw ?? ""), rules);
+  return (raw) => readCompleteLoreFloorText(raw);
 }
 async function executeRecallSelection({
   ctx: ctx2,
@@ -70287,14 +70291,9 @@ function refreshStoryBibleAfterUndo() {
   refreshStoryBibleInjection();
   notify8();
 }
-function extractFloorText(msg, rules) {
+function extractFloorText(msg) {
   if (!msg || typeof msg.mes !== "string") return "";
-  try {
-    const extracted = extractToolboxText(msg.mes, rules || getToolboxExtraction(getExtData()));
-    if (typeof extracted === "string" && extracted.trim()) return extracted.trim();
-  } catch {
-  }
-  return msg.mes.trim();
+  return readCompleteLoreFloorText(msg.mes);
 }
 function collectTimetraceEndedRelations() {
   try {
@@ -70759,6 +70758,7 @@ var init_storyBible = __esm({
     init_connection();
     init_storyBibleData();
     init_storyBiblePrompts();
+    init_loreDirectoryData();
     init_retrievalInjection();
     init_storyTimetrace();
     init_storyTimetraceData();
@@ -70877,7 +70877,11 @@ function getLoreDirectoryConfig() {
 }
 function saveLoreDirectoryConfig(patch = {}) {
   const data = getExtData();
-  data.lore_directory = normalizeLoreDirectoryConfig({ ...data.lore_directory || LORE_DIR_DEFAULTS, ...patch });
+  const mergedPatch = { ...patch };
+  if ("include_user_floors" in mergedPatch && !("skip_user_floors" in mergedPatch)) {
+    mergedPatch.skip_user_floors = !mergedPatch.include_user_floors;
+  }
+  data.lore_directory = normalizeLoreDirectoryConfig({ ...data.lore_directory || LORE_DIR_DEFAULTS, ...mergedPatch });
   saveExtData();
   notify9();
   return data.lore_directory;
@@ -70931,27 +70935,28 @@ async function writeLoreDirectory(ctx2, nextDir) {
   });
 }
 function isIndexableFloor(msg, config2) {
-  if (!msg || msg.is_hidden || msg.extra?.is_hidden || msg.extra?.isSmallSys) return false;
-  if (msg.is_system && msg.extra?.type === "narrator") return false;
-  if (msg.is_user && !config2.include_user_floors) return false;
-  return Boolean(String(msg.mes || "").trim());
-}
-function extractFloorCleanText(msg, rules) {
-  const raw = stripTimetraceComments(String(msg?.mes || "")).trim();
-  if (!raw) return "";
-  try {
-    const extracted = extractToolboxText(raw, rules);
-    if (typeof extracted === "string" && extracted.trim()) return extracted.trim();
-  } catch {
+  if (!msg || msg.extra?.isSmallSys) return false;
+  if (msg.is_system === true) {
+    const isMemoryHidden = Boolean(msg.extra?.[MEMORY_HIDE_KEY]);
+    const isHiddenDialogue = msg.extra?.type !== "narrator" && (msg.is_user === true || Boolean(String(msg.name || "").trim()) && msg.name !== "System");
+    if (!isMemoryHidden && !isHiddenDialogue) return false;
   }
-  return raw;
+  if (msg.is_user && config2.skip_user_floors) return false;
+  return Boolean(readCompleteLoreFloorText(msg.mes));
 }
 function resolveLoreConnection() {
   const data = getExtData();
-  const profileId = toolboxProfileId(data, "memory") || data?.story_memory?.profile_id || "";
-  const modelOverride = getToolboxModelOverride(data, "memory") || "";
+  const recallCfg = normalizeEchoRecallConfig(data?.echo_recall || ECHO_RECALL_DEFAULTS);
+  let profileId = "";
+  let modelOverride = recallCfg.model_override || "";
+  if (recallCfg.api_choice === "memory") {
+    profileId = toolboxProfileId(data, "memory") || data?.story_memory?.profile_id || "";
+    if (!modelOverride) modelOverride = getToolboxModelOverride(data, "memory") || "";
+  } else if (recallCfg.api_choice.startsWith("profile:")) {
+    profileId = recallCfg.api_choice.slice(8);
+  }
   const conn = profileId ? getConnectionByProfileId(profileId, modelOverride) || getActiveConnection() : getActiveConnection();
-  if (!conn) throw new Error("\u672A\u627E\u5230\u53EF\u7528\u7684 API \u8FDE\u63A5\uFF0C\u8BF7\u5148\u5728\u6545\u4E8B\u8BB0\u5FC6\u6216\u5DE5\u5177\u7BB1\u8BBE\u7F6E\u91CC\u914D\u7F6E API \u65B9\u6848\u3002");
+  if (!conn) throw new Error("\u672A\u627E\u5230\u53EF\u7528\u7684 API \u8FDE\u63A5\uFF0C\u8BF7\u5148\u5728\u56DE\u58F0\u53EC\u56DE\u8BBE\u7F6E\u6216\u5DE5\u5177\u7BB1\u8BBE\u7F6E\u91CC\u914D\u7F6E API \u65B9\u6848\u3002");
   return {
     conn: !profileId && modelOverride ? { ...conn, model: modelOverride } : conn,
     stream: Boolean(getToolboxStream(data, "memory"))
@@ -71023,7 +71028,6 @@ async function runLoreDirectoryIndex({ manual = true, maxFloorsPerBatch = null }
   notify9();
   try {
     const { conn, stream } = resolveLoreConnection();
-    const rules = getToolboxExtraction(getExtData());
     let cursor = firstStart;
     let batchNo = 0;
     while (cursor <= lastFloor) {
@@ -71039,12 +71043,13 @@ async function runLoreDirectoryIndex({ manual = true, maxFloorsPerBatch = null }
       for (let i = startFloor; i <= endFloor; i++) {
         const msg = ctx2.chat[i];
         if (!isIndexableFloor(msg, cfg)) continue;
-        const clean = extractFloorCleanText(msg, rules);
+        const clean = readCompleteLoreFloorText(msg.mes);
         const paragraphs = splitFloorIntoParagraphs(clean);
         if (!paragraphs.length) continue;
+        const speaker = msg.is_user ? String(msg.name || ctx2.name1 || "\u7528\u6237") : String(msg.name || ctx2.name2 || "\u89D2\u8272");
         floorBlocks.push({
           floor: i,
-          speaker: String(msg.name || (msg.is_user ? "\u7528\u6237" : "\u89D2\u8272")),
+          speaker,
           paragraphs
         });
       }
@@ -71075,7 +71080,7 @@ async function runLoreDirectoryIndex({ manual = true, maxFloorsPerBatch = null }
       const response = await sendChatRequestWithConnection(conn, messages2, {
         stream,
         temperature: 0.1,
-        maxTokens: cfg.max_output_tokens || void 0,
+        ...cfg.max_output_tokens === 0 ? { omitMaxTokens: true } : { maxTokens: cfg.max_output_tokens || 4096 },
         respectRequestLimits: true,
         allowEmptyKey: true,
         signal: controller.signal
@@ -71194,11 +71199,11 @@ var init_loreDirectory = __esm({
     init_toolboxSettings();
     init_connection();
     init_loreDirectoryData();
+    init_echoRecallData();
     init_loreDirectoryPrompts();
     init_storyMemoryArchive();
     init_storyMemoryTasks();
     init_storyMemoryData();
-    init_storyTimetraceData();
     listeners9 = /* @__PURE__ */ new Set();
     initialized8 = false;
     busy3 = false;
@@ -95200,23 +95205,7 @@ function openRetrievalWindow(options2 = {}) {
                         ${loreView.busy ? `<button type="button" class="t-memory-action is-danger" data-recall-action="lore-stop">\u505C\u6B62\u5F52\u6863</button>` : `<button type="button" class="t-memory-action${loreView.pendingFloors > 0 ? " is-gold" : ""}" data-recall-action="lore-index" ${loreView.pendingFloors <= 0 ? "disabled" : ""}>
                                 \u2727 ${loreView.pendingFloors > 0 ? `\u6574\u7406\u672A\u5F52\u6863\uFF08${loreView.pendingFloors} \u697C\uFF09` : "\u76EE\u5F55\u5DF2\u9F50\u5907"}
                             </button>`}
-                        <details class="t-recall-maintenance">
-                            <summary class="t-memory-action">\u5377\u76EE\u7EF4\u62A4</summary>
-                            <div class="t-recall-maintenance-popover">
-                                <label class="t-recall-check-line">
-                                    <input type="checkbox" data-lore-config="auto_index" ${loreView.config.auto_index ? "checked" : ""}>
-                                    <span>\u65B0\u56DE\u590D\u540E\u53F0\u81EA\u52A8\u5F52\u6863\uFF08\u6BCF\u6512 ${loreView.config.index_interval} \u697C\uFF09</span>
-                                </label>
-                                <label class="t-recall-check-line">
-                                    <input type="checkbox" data-lore-config="include_user_floors" ${loreView.config.include_user_floors ? "checked" : ""}>
-                                    <span>\u6211\u7684\u53D1\u8A00\u697C\u5C42\u4E5F\u4E00\u5E76\u5F52\u6863</span>
-                                </label>
-                                <div class="t-recall-maintenance-btns">
-                                    <button type="button" class="t-memory-action" data-recall-action="lore-rebuild" ${loreView.busy || loreView.totalFloors <= 0 ? "disabled" : ""}>\u4ECE\u5934\u91CD\u4FEE\u6574\u5377</button>
-                                    <button type="button" class="t-memory-action is-danger" data-recall-action="lore-clear" ${loreView.busy || loreView.totalBookmarks <= 0 ? "disabled" : ""}>\u6E05\u7A7A\u672C\u5377</button>
-                                </div>
-                            </div>
-                        </details>
+                        <button type="button" class="t-memory-action" data-recall-action="open-maintenance">\u5377\u76EE\u7EF4\u62A4</button>
                     </div>
                 </div>
                 <div class="t-recall-cover-art" aria-hidden="true">${COVER_ASTROLABE_SVG}</div>
@@ -95500,12 +95489,60 @@ function openRetrievalWindow(options2 = {}) {
             </div>
         `;
   }
-  function renderSourceDrawer(view) {
+  function renderSourceDrawer(view, loreView = getLoreDirectoryView()) {
     const layer = root.querySelector('[data-role="source-layer"]');
     if (!layer) return;
     if (!drawer || !view.available) {
       layer.hidden = true;
       layer.innerHTML = "";
+      return;
+    }
+    if (drawer.kind === "maintenance") {
+      const indexedCount = Math.max(0, Math.min(loreView.totalFloors, loreView.directory.lastIndexedFloor + 1));
+      layer.hidden = false;
+      layer.innerHTML = `<div class="t-memory-source-shade" data-recall-action="close-drawer"></div>
+                <aside class="t-memory-source-drawer t-recall-drawer" role="dialog" aria-modal="true" aria-label="\u8003\u636E\u5377\u76EE\u7EF4\u62A4">
+                    <header class="t-recall-drawer-top">
+                        <button type="button" class="t-recall-back-link" data-recall-action="close-drawer">\u2190 \u8FD4\u56DE\u4E66\u5377</button>
+                        <span class="t-recall-drawer-coord">\u5DF2\u8BFB ${indexedCount} / ${loreView.totalFloors} \u697C</span>
+                    </header>
+                    <div class="t-memory-source-body t-recall-drawer-body">
+                        <p class="t-memory-eyebrow">DIRECTORY MAINTENANCE \xB7 \u8003\u636E\u5377\u7EF4\u62A4</p>
+                        <h2 class="t-recall-sheet-title">\u5377\u76EE\u7EF4\u62A4\u4E0E\u91CD\u4FEE</h2>
+                        <p class="t-recall-sheet-lead">\u6BCF\u6B21\u5F52\u6863\u90FD\u4F1A\u5411\u6A21\u578B\u5B8C\u6574\u53D1\u9001\u8BE5\u6279\u6B21\u5185\u5404\u697C\u5C42\u7684\u539F\u59CB\u6B63\u6587\uFF08\u7EDD\u4E0D\u622A\u65AD\u5355\u697C\u539F\u6587\uFF09\uFF0C\u4EC5\u6309\u81EA\u7136\u6BB5\u7F16\u53F7\u5EFA\u7ACB\u8F7B\u91CF\u5750\u6807\u4E66\u7B7E\u3002</p>
+
+                        <div class="t-recall-maint-sheet">
+                            <label class="t-recall-check-line">
+                                <input type="checkbox" data-lore-config="auto_index" ${loreView.config.auto_index ? "checked" : ""}>
+                                <span>\u89D2\u8272\u65B0\u56DE\u590D\u540E\u5728\u540E\u53F0\u81EA\u52A8\u5F52\u6863\uFF08\u6BCF\u6512\u6EE1 ${loreView.config.index_interval} \u697C\u81EA\u52A8\u6574\u7406\u4E00\u6279\uFF09</span>
+                            </label>
+                            <label class="t-recall-check-line">
+                                <input type="checkbox" data-lore-config="include_user_floors" ${loreView.config.include_user_floors ? "checked" : ""}>
+                                <span>\u5F52\u6863\u65F6\u5B8C\u6574\u7EB3\u5165\u6211\u7684\u53D1\u8A00\u697C\u5C42\uFF08\u63A8\u8350\u5F00\u542F\uFF0C\u4FDD\u6301\u5BF9\u8BDD\u4E0A\u4E0B\u6587\u5B8C\u6574\uFF09</span>
+                            </label>
+                            <div class="t-recall-maint-grid">
+                                <label class="t-memory-field">
+                                    <span>\u6BCF\u6279\u5B8C\u6574\u53D1\u9001\u51E0\u697C\u539F\u6587</span>
+                                    <input class="t-input" type="number" min="1" max="10" step="1" data-lore-config="batch_size" value="${loreView.config.batch_size}">
+                                    <small>\u9ED8\u8BA4 4 \u697C\uFF1B\u5355\u697C\u5B57\u6570\u5F88\u957F\u65F6\u53EF\u8C03\u4E3A 2\uFF5E3 \u697C\uFF0C\u786E\u4FDD\u6BCF\u697C\u539F\u6587\u5B8C\u6574\u9001\u5165\u3002</small>
+                                </label>
+                                <label class="t-memory-field">
+                                    <span>\u81EA\u52A8\u5F52\u6863\u89E6\u53D1\u95F4\u9694\uFF08\u697C\uFF09</span>
+                                    <input class="t-input" type="number" min="1" max="10" step="1" data-lore-config="index_interval" value="${loreView.config.index_interval}">
+                                    <small>\u5F00\u542F\u540E\u53F0\u81EA\u52A8\u5F52\u6863\u540E\uFF0C\u6BCF\u65B0\u589E\u51E0\u697C\u81EA\u52A8\u53D1\u9001\u4E00\u6279\u3002</small>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="t-recall-maint-danger-zone">
+                            <p class="t-recall-sheet-lead">\u82E5\u6B64\u524D\u5F52\u6863\u8FC7\u534A\u622A\u6B63\u6587\u6216\u8C03\u6574\u4E86\u697C\u5C42\u8303\u56F4\uFF0C\u53EF\u70B9\u300C\u4ECE\u5934\u91CD\u4FEE\u6574\u5377\u300D\u6E05\u7A7A\u65E7\u4E66\u7B7E\u5E76\u6309\u5B8C\u6574\u539F\u6587\u91CD\u65B0\u5206\u6279\u5F52\u6863\uFF08\u4E0D\u4F1A\u6539\u52A8\u4EFB\u4F55\u804A\u5929\u8BB0\u5F55\u672C\u8EAB\uFF09\u3002</p>
+                            <div class="t-recall-maint-actions">
+                                <button type="button" class="t-memory-action is-gold" data-recall-action="lore-rebuild" ${loreView.busy || loreView.totalFloors <= 0 ? "disabled" : ""}>\u2727 \u4ECE\u5934\u91CD\u4FEE\u6574\u5377\uFF08\u5171 ${loreView.totalFloors} \u697C\uFF09</button>
+                                <button type="button" class="t-memory-action is-danger" data-recall-action="lore-clear" ${loreView.busy || loreView.totalBookmarks <= 0 ? "disabled" : ""}>\u6E05\u7A7A\u672C\u5377\u4E66\u7B7E\uFF08${loreView.totalBookmarks} \u5904\uFF09</button>
+                            </div>
+                        </div>
+                    </div>
+                </aside>`;
       return;
     }
     if (drawer.kind === "bookmark") {
@@ -95654,12 +95691,12 @@ function openRetrievalWindow(options2 = {}) {
             </div>`;
       ribbon.hidden = true;
       footer.innerHTML = `<span class="t-memory-status">\u7B49\u5F85\u6253\u5F00\u89D2\u8272\u804A\u5929</span>`;
-      renderSourceDrawer(view);
+      renderSourceDrawer(view, loreView);
       return;
     }
     const activeEl = document.activeElement;
-    const activeInputKey = body.contains(activeEl) ? activeEl.dataset?.recallInput || activeEl.dataset?.recallConfig || "" : "";
-    const activeAttr = activeEl?.dataset?.recallInput ? "data-recall-input" : "data-recall-config";
+    const activeInputKey = root.contains(activeEl) ? activeEl.dataset?.recallInput || activeEl.dataset?.recallConfig || activeEl.dataset?.loreConfig || "" : "";
+    const activeAttr = activeEl?.dataset?.recallInput ? "data-recall-input" : activeEl?.dataset?.loreConfig ? "data-lore-config" : "data-recall-config";
     const selRange = activeInputKey && typeof activeEl.selectionStart === "number" ? [activeEl.selectionStart, activeEl.selectionEnd] : null;
     const prevScroll = body.scrollTop;
     if (settingsOpen) {
@@ -95689,10 +95726,11 @@ function openRetrievalWindow(options2 = {}) {
             <span data-role="metrics">\u4E66\u7B7E ${loreView.totalBookmarks} \xB7 \u65E7\u697C ${view.counts.hiddenFloors} \xB7 \u7EF4\u57FA ${view.counts.bibleCards}</span>
             <span class="t-memory-status" role="status" aria-live="polite">${escapeHtml(statusMsg)}</span>
         `;
-    renderSourceDrawer(view);
+    renderSourceDrawer(view, loreView);
     body.scrollTop = prevScroll;
     if (activeInputKey) {
-      const restored = body.querySelector(`[${activeAttr}="${activeInputKey}"]`);
+      const scope3 = drawer ? root.querySelector('[data-role="source-layer"]') || body : body;
+      const restored = scope3.querySelector(`[${activeAttr}="${activeInputKey}"]`) || root.querySelector(`[${activeAttr}="${activeInputKey}"]`);
       restored?.focus({ preventScroll: true });
       if (selRange && typeof restored?.setSelectionRange === "function") {
         try {
@@ -95857,6 +95895,11 @@ function openRetrievalWindow(options2 = {}) {
     if (action === "open-floor" && Number.isInteger(floor2)) {
       drawer = { kind: "floor", floor: floor2 };
       renderSourceDrawer(getEchoRecallView({ searchQuery, searchScope }));
+      return;
+    }
+    if (action === "open-maintenance") {
+      drawer = drawer?.kind === "maintenance" ? null : { kind: "maintenance" };
+      renderSourceDrawer(getEchoRecallView({ searchQuery, searchScope }), getLoreDirectoryView());
       return;
     }
     if (action === "open-pins") {
