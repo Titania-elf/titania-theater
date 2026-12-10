@@ -68248,13 +68248,17 @@ function normalizeLoreDirectoryConfig(raw = {}) {
     return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fb;
   };
   const skipUserFloors = typeof src.skip_user_floors === "boolean" ? src.skip_user_floors : false;
+  const maxTokensConfigured = src.max_tokens_configured === true;
+  const rawMaxTokens = !maxTokensConfigured && Number(src.max_output_tokens) === 4096 ? 0 : src.max_output_tokens;
+  const maxOutputTokens = rawMaxTokens === 0 || String(rawMaxTokens ?? "").trim() === "0" || rawMaxTokens === void 0 || rawMaxTokens === null || String(rawMaxTokens).trim() === "" ? 0 : clamp3(rawMaxTokens, LORE_DIR_DEFAULTS.max_output_tokens, 256, 65536);
   return {
     auto_index: src.auto_index === true,
     index_interval: clamp3(src.index_interval, LORE_DIR_DEFAULTS.index_interval, 1, 10),
     skip_user_floors: skipUserFloors,
     include_user_floors: !skipUserFloors,
     batch_size: clamp3(src.batch_size, LORE_DIR_DEFAULTS.batch_size, 1, 10),
-    max_output_tokens: src.max_output_tokens === 0 || String(src.max_output_tokens) === "0" ? 0 : clamp3(src.max_output_tokens, LORE_DIR_DEFAULTS.max_output_tokens, 512, 32768)
+    max_output_tokens: maxOutputTokens,
+    max_tokens_configured: maxTokensConfigured
   };
 }
 function readCompleteLoreFloorText(rawMes) {
@@ -68344,11 +68348,15 @@ function normalizeLoreDirectory(raw) {
 function parseLoreDirectoryResponse(rawText) {
   const text9 = String(rawText || "").trim();
   if (!text9) throw new Error("\u6BB5\u843D\u5F52\u7C7B\u54CD\u5E94\u4E3A\u7A7A\u3002");
-  const fenced = text9.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1].trim() : text9;
+  const cleaned = text9.replace(/<(think|thinking)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "").trim();
+  if (!cleaned || /^<(think|thinking)\b[^>]*>/i.test(cleaned) && !cleaned.includes("}")) {
+    throw new Error("\u6BB5\u843D\u5F52\u7C7B\u56DE\u590D\u5728\u601D\u8003\u9636\u6BB5\u88AB\u622A\u65AD\uFF0C\u672A\u8F93\u51FA\u6709\u6548 JSON\u3002");
+  }
+  const fenced = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : cleaned;
   const start = candidate.indexOf("{");
   const end = candidate.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("\u6BB5\u843D\u5F52\u7C7B\u54CD\u5E94\u672A\u5305\u542B\u6709\u6548 JSON \u5BF9\u8C61\u3002");
+  if (start < 0 || end <= start) throw new Error("\u6BB5\u843D\u5F52\u7C7B\u54CD\u5E94\u88AB\u622A\u65AD\u6216\u672A\u5305\u542B\u6709\u6548 JSON \u5BF9\u8C61\u3002");
   const parsed = JSON.parse(candidate.slice(start, end + 1));
   if (!isObj2(parsed)) throw new Error("\u6BB5\u843D\u5F52\u7C7B JSON \u7ED3\u6784\u65E0\u6548\u3002");
   const rawItems = Array.isArray(parsed.items) ? parsed.items : Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [];
@@ -68547,7 +68555,8 @@ var init_loreDirectoryData = __esm({
       include_user_floors: true,
       skip_user_floors: false,
       batch_size: 4,
-      max_output_tokens: 4096
+      max_output_tokens: 0,
+      max_tokens_configured: false
     });
     isObj2 = (v) => Boolean(v && typeof v === "object" && !Array.isArray(v));
     cleanText2 = (v, limit = 0) => {
@@ -68653,7 +68662,8 @@ function normalizeEchoRecallConfig(raw = {}) {
     max_cards: clampInt3(src.max_cards, ECHO_RECALL_DEFAULTS.max_cards, 1, 12),
     recent_skip_floors: clampInt3(src.recent_skip_floors, ECHO_RECALL_DEFAULTS.recent_skip_floors, 1, 20),
     inject_depth: clampInt3(src.inject_depth, ECHO_RECALL_DEFAULTS.inject_depth, 0, 12),
-    timeout_seconds: clampInt3(src.timeout_seconds, ECHO_RECALL_DEFAULTS.timeout_seconds, 5, 120)
+    timeout_seconds: clampInt3(src.timeout_seconds, ECHO_RECALL_DEFAULTS.timeout_seconds, 5, 300),
+    max_output_tokens: src.max_output_tokens == null || String(src.max_output_tokens).trim() === "" || Number(src.max_output_tokens) <= 0 ? 0 : clampInt3(src.max_output_tokens, ECHO_RECALL_DEFAULTS.max_output_tokens, 128, 65536)
   };
 }
 function normalizeEchoRecallChatState(raw = {}) {
@@ -68984,11 +68994,15 @@ ${corpus.recentContextText || "\uFF08\u6682\u65E0\u6700\u8FD1\u5BF9\u8BDD\uFF09"
 function parseRecallAssistantJson(rawText) {
   const raw = String(rawText ?? "").trim();
   if (!raw) throw new Error("\u67E5\u6863\u5C0F\u79D8\u4E66\u8FD4\u56DE\u4E86\u7A7A\u5185\u5BB9\u3002");
-  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const body = fenced ? fenced[1].trim() : raw;
+  const cleaned = raw.replace(/<(think|thinking)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "").trim();
+  if (!cleaned || /^<(think|thinking)\b[^>]*>/i.test(cleaned) && !cleaned.includes("}")) {
+    throw new Error("\u67E5\u6863\u5C0F\u79D8\u4E66\u56DE\u590D\u5728\u601D\u8003\u9636\u6BB5\u88AB\u622A\u65AD\uFF0C\u672A\u8F93\u51FA\u6709\u6548 JSON\u3002");
+  }
+  const fenced = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const body = fenced ? fenced[1].trim() : cleaned;
   const start = body.indexOf("{");
   const end = body.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("\u67E5\u6863\u5C0F\u79D8\u4E66\u672A\u8FD4\u56DE\u6709\u6548 JSON \u5BF9\u8C61\u3002");
+  if (start < 0 || end <= start) throw new Error("\u67E5\u6863\u5C0F\u79D8\u4E66\u56DE\u590D\u88AB\u622A\u65AD\u6216\u672A\u8FD4\u56DE\u6709\u6548 JSON \u5BF9\u8C61\u3002");
   const parsed = JSON.parse(body.slice(start, end + 1));
   if (!isObj3(parsed)) throw new Error("\u67E5\u6863\u54CD\u5E94\u7ED3\u6784\u65E0\u6548\u3002");
   const floors = [];
@@ -69412,7 +69426,8 @@ var init_echoRecallData = __esm({
       max_cards: 4,
       recent_skip_floors: 4,
       inject_depth: 1,
-      timeout_seconds: 25
+      timeout_seconds: 45,
+      max_output_tokens: 0
     });
     isObj3 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
     fold2 = (s) => String(s ?? "").normalize("NFKC").toLowerCase();
@@ -69756,10 +69771,11 @@ async function executeRecallSelection({
         signal?.addEventListener("abort", onOuterAbort, { once: true });
         const timer4 = setTimeout(() => timeoutCtrl.abort(), config2.timeout_seconds * 1e3);
         try {
+          const stream = Boolean(getToolboxStream(getExtData(), "memory"));
           const response = await sendChatRequestWithConnection(resolved.conn, messages2, {
-            stream: false,
+            stream,
             temperature: 0.1,
-            maxTokens: 512,
+            ...config2.max_output_tokens === 0 ? { omitMaxTokens: true } : { maxTokens: config2.max_output_tokens },
             respectRequestLimits: true,
             allowEmptyKey: true,
             signal: timeoutCtrl.signal
@@ -70881,6 +70897,9 @@ function saveLoreDirectoryConfig(patch = {}) {
   if ("include_user_floors" in mergedPatch && !("skip_user_floors" in mergedPatch)) {
     mergedPatch.skip_user_floors = !mergedPatch.include_user_floors;
   }
+  if ("max_output_tokens" in mergedPatch) {
+    mergedPatch.max_tokens_configured = true;
+  }
   data.lore_directory = normalizeLoreDirectoryConfig({ ...data.lore_directory || LORE_DIR_DEFAULTS, ...mergedPatch });
   saveExtData();
   notify9();
@@ -71080,7 +71099,7 @@ async function runLoreDirectoryIndex({ manual = true, maxFloorsPerBatch = null }
       const response = await sendChatRequestWithConnection(conn, messages2, {
         stream,
         temperature: 0.1,
-        ...cfg.max_output_tokens === 0 ? { omitMaxTokens: true } : { maxTokens: cfg.max_output_tokens || 4096 },
+        ...cfg.max_output_tokens === 0 ? { omitMaxTokens: true } : { maxTokens: cfg.max_output_tokens },
         respectRequestLimits: true,
         allowEmptyKey: true,
         signal: controller.signal
@@ -95479,10 +95498,15 @@ function openRetrievalWindow(options2 = {}) {
                                 <span>\u6CE8\u5165\u6DF1\u5EA6 / \u5C0F\u79D8\u4E66\u8D85\u65F6\u79D2\u6570</span>
                                 <div class="t-recall-field-row">
                                     <input class="t-input" type="number" min="0" max="12" step="1" data-recall-config="inject_depth" value="${cfg.inject_depth}" aria-label="\u6CE8\u5165\u6DF1\u5EA6">
-                                    <input class="t-input" type="number" min="5" max="120" step="1" data-recall-config="timeout_seconds" value="${cfg.timeout_seconds}" aria-label="\u5C0F\u79D8\u4E66\u8D85\u65F6\u79D2\u6570">
+                                    <input class="t-input" type="number" min="5" max="300" step="1" data-recall-config="timeout_seconds" value="${cfg.timeout_seconds}" aria-label="\u5C0F\u79D8\u4E66\u8D85\u65F6\u79D2\u6570">
                                 </div>
-                                <small>\u5DE6\uFF1A\u6DF1\u5EA6\uFF08\u9ED8\u8BA4 1\uFF09\uFF5C\u53F3\uFF1A\u8D85\u65F6\u79D2\u6570\uFF08\u9ED8\u8BA4 25\uFF09</small>
+                                <small>\u5DE6\uFF1A\u6DF1\u5EA6\uFF08\u9ED8\u8BA4 1\uFF09\uFF5C\u53F3\uFF1A\u8D85\u65F6\u79D2\u6570\uFF08\u9ED8\u8BA4 45\uFF0C\u601D\u8003\u6A21\u578B\u53EF\u8C03\u9AD8\uFF09</small>
                             </div>
+                            <label class="t-memory-field">
+                                <span>\u5C0F\u79D8\u4E66\u56DE\u590D\u4E0A\u9650\uFF08Token\uFF09</span>
+                                <input class="t-input" type="number" min="0" max="65536" step="256" data-recall-config="max_output_tokens" value="${cfg.max_output_tokens}">
+                                <small>\u586B 0 \u8868\u793A\u4E0D\u9650\u5236 max_tokens\uFF08\u9ED8\u8BA4\u63A8\u8350\uFF0C\u9632\u601D\u8003\u6A21\u578B\u622A\u65AD\uFF09</small>
+                            </label>
                         </div>
                     </div>
                 </details>
@@ -95530,6 +95554,11 @@ function openRetrievalWindow(options2 = {}) {
                                     <span>\u81EA\u52A8\u5F52\u6863\u89E6\u53D1\u95F4\u9694\uFF08\u697C\uFF09</span>
                                     <input class="t-input" type="number" min="1" max="10" step="1" data-lore-config="index_interval" value="${loreView.config.index_interval}">
                                     <small>\u5F00\u542F\u540E\u53F0\u81EA\u52A8\u5F52\u6863\u540E\uFF0C\u6BCF\u65B0\u589E\u51E0\u697C\u81EA\u52A8\u53D1\u9001\u4E00\u6279\u3002</small>
+                                </label>
+                                <label class="t-memory-field">
+                                    <span>\u5355\u6279\u5F52\u6863\u56DE\u590D\u4E0A\u9650\uFF08Token\uFF09</span>
+                                    <input class="t-input" type="number" min="0" max="65536" step="256" data-lore-config="max_output_tokens" value="${loreView.config.max_output_tokens}">
+                                    <small>\u586B 0 \u8868\u793A\u4E0D\u9650\u5236 max_tokens\uFF08\u9ED8\u8BA4\u63A8\u8350\uFF0C\u9632\u957F\u6279\u6B21\u6216\u601D\u8003\u6A21\u578B\u622A\u65AD\uFF09\u3002</small>
                                 </label>
                             </div>
                         </div>
@@ -95819,7 +95848,7 @@ function openRetrievalWindow(options2 = {}) {
     }
     const loreCfgKey = target.dataset?.loreConfig;
     if (loreCfgKey) {
-      const val = target.type === "checkbox" ? target.checked : target.type === "number" ? Number(target.value) : target.value;
+      const val = target.type === "checkbox" ? target.checked : target.type === "number" ? target.value.trim() === "" ? void 0 : Number(target.value) : target.value;
       saveLoreDirectoryConfig({ [loreCfgKey]: val });
       statusToast = "\u5DF2\u4FDD\u5B58";
       renderBody();
@@ -95827,7 +95856,7 @@ function openRetrievalWindow(options2 = {}) {
     }
     const cfgKey = target.dataset?.recallConfig;
     if (cfgKey) {
-      const val = target.type === "checkbox" ? target.checked : target.type === "number" ? Number(target.value) : target.value;
+      const val = target.type === "checkbox" ? target.checked : target.type === "number" ? target.value.trim() === "" ? void 0 : Number(target.value) : target.value;
       saveEchoRecallConfig({ [cfgKey]: val });
       statusToast = "\u5DF2\u4FDD\u5B58";
       renderBody();
