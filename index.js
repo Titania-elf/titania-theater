@@ -91,7 +91,7 @@ var init_defaults = __esm({
     init_textRewritePrompts();
     extensionName = "Titania_Theater_Echo";
     extensionFolderPath = `scripts/extensions/third-party/titania-theater`;
-    CURRENT_VERSION = "6.0.2";
+    CURRENT_VERSION = "6.0.3";
     LEGACY_KEYS = {
       CFG: "Titania_Config_v3",
       SCRIPTS: "Titania_UserScripts_v3",
@@ -119,8 +119,6 @@ var init_defaults = __esm({
           }
         ],
         stream: true,
-        // Only generated theater output; unrelated to main-chat extraction rules.
-        output_exclusions: "",
         max_tokens: 4096,
         // 输出 Token 限制（仅自定义 API 生效）
         auto_generate: false,
@@ -468,6 +466,7 @@ function parseTextTags(input, { allowNamespaces = false } = {}) {
 function isProtectedTextElement(name, attributes = "", exclusions = [], protectState = true) {
   const tag = String(name).toLowerCase();
   if (exclusions.includes(tag) || DROP_TAGS.has(tag) || THOUGHT_TAGS.has(tag)) return true;
+  if (tag === "details" && /(?:^|\s)data-titania-model-reasoning(?=[\s=>]|$)/i.test(attributes)) return true;
   if (!protectState) return false;
   if (STATE_NAME.test(tag) || /\bdata-(?:state|status|stats|widget|component|react|vue|th-render)\b/i.test(attributes)) return true;
   return [...String(attributes).matchAll(/([^\s=<>/]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)].some((match) => /^(?:class|id)$/i.test(match[1]) && STATE_NAME.test(match[2] ?? match[3] ?? match[4]));
@@ -596,6 +595,59 @@ function excludedRegionEnd(raw, tag, start, protectedRanges, { rawTags = RAW_TEX
     }
   }
   return -1;
+}
+function findTheaterReasoningBlocks(raw) {
+  if (!/<(?:think(?:ing)?|reasoning)(?=[\s/>])|<(?:details|template)\s+data-titania-model-reasoning\b/i.test(raw)) return [];
+  const protectedRanges = codeRanges(raw);
+  const blocks = [];
+  let scan = 0, token3, opening2 = null, depth = 0;
+  while (token3 = nextProjectionToken(raw, scan)) {
+    scan = token3.end;
+    const code = protectedRanges.find(([start, end]) => start <= token3.index && token3.index < end);
+    if (code) {
+      scan = code[1];
+      continue;
+    }
+    if (token3.incomplete || !token3.tag) continue;
+    const selfClosing = /\/\s*>$/.test(token3.value);
+    if (opening2) {
+      if (token3.tag !== opening2.tag) continue;
+      if (!token3.closing && !selfClosing) depth++;
+      if (token3.closing && --depth === 0) {
+        blocks.push({ ...opening2, textEnd: token3.index, end: token3.end });
+        opening2 = null;
+      }
+      continue;
+    }
+    if (token3.closing || selfClosing) continue;
+    const encoded = /^<template\s+data-titania-model-reasoning(?:=""|='')?\s*>$/i.test(token3.value);
+    const displayed = /^<details\s+data-titania-model-reasoning(?=[\s=>])/i.test(token3.value);
+    if (encoded || displayed || THEATER_REASONING_TAGS.has(token3.tag)) {
+      opening2 = { tag: token3.tag, start: token3.index, textStart: token3.end, encoded, displayed };
+      depth = 1;
+    } else if (THEATER_LITERAL_TAGS.has(token3.tag)) {
+      const end = excludedRegionEnd(raw, token3.tag, scan, protectedRanges, { rawTags: THEATER_LITERAL_TAGS });
+      scan = end < 0 || token3.tag === "plaintext" ? raw.length : end;
+    }
+  }
+  if (opening2) blocks.push({ ...opening2, textEnd: raw.length, end: raw.length });
+  return blocks;
+}
+function projectTheaterReasoningBlocks(content, renderBlock) {
+  const raw = String(content ?? "");
+  const blocks = findTheaterReasoningBlocks(raw);
+  if (!blocks.length) return raw;
+  const parts = [];
+  let from = 0;
+  for (const block of blocks) {
+    parts.push(raw.slice(from, block.start), renderBlock(raw, block));
+    from = block.end;
+  }
+  parts.push(raw.slice(from));
+  return parts.join("");
+}
+function withoutTheaterReasoning(content) {
+  return projectTheaterReasoningBlocks(content, () => "");
 }
 function removeTextTagBlocks(input, exclusionsInput, { streaming = false } = {}) {
   const raw = String(input || ""), names = parseTextTags(exclusionsInput, { allowNamespaces: true }), excluded = new Set(names);
@@ -873,7 +925,7 @@ function extractTextProjection(source2, whitelistInput = "", exclusionsInput = "
     sourceEnd
   };
 }
-var TEXT_VOID_TAGS, TEXT_COMMENT_TAG, THOUGHT_TAGS, RAW_TEXT_TAGS, DROP_TAGS, INLINE_TAGS, STRUCTURAL_TAGS, STATE_NAME, ENTITIES, OUTPUT_RAW_TEXT_TAGS;
+var TEXT_VOID_TAGS, TEXT_COMMENT_TAG, THOUGHT_TAGS, RAW_TEXT_TAGS, DROP_TAGS, INLINE_TAGS, STRUCTURAL_TAGS, STATE_NAME, ENTITIES, OUTPUT_RAW_TEXT_TAGS, THEATER_REASONING_TEMPLATE, THEATER_REASONING_TAGS, THEATER_LITERAL_TAGS;
 var init_textExtraction = __esm({
   "src/core/textExtraction.js"() {
     TEXT_VOID_TAGS = /* @__PURE__ */ new Set(["br", "hr", "img", "input", "meta", "link", "wbr", "source", "embed", "area", "base", "col", "param", "track"]);
@@ -921,6 +973,9 @@ var init_textExtraction = __esm({
     STATE_NAME = /(?:状态|面板|属性|数值|资料|信息栏|status|state|stats|widget|component|react|vue|th-render)/i;
     ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\xA0", hellip: "\u2026", mdash: "\u2014", ndash: "\u2013", laquo: "\xAB", raquo: "\xBB" };
     OUTPUT_RAW_TEXT_TAGS = /* @__PURE__ */ new Set(["script", "style", "textarea", "title", "iframe", "xmp", "noembed", "noframes", "plaintext"]);
+    THEATER_REASONING_TEMPLATE = "<template data-titania-model-reasoning>";
+    THEATER_REASONING_TAGS = /* @__PURE__ */ new Set(["think", "thinking", "reasoning"]);
+    THEATER_LITERAL_TAGS = /* @__PURE__ */ new Set([...OUTPUT_RAW_TEXT_TAGS, "pre", "code", "template"]);
   }
 });
 
@@ -3696,8 +3751,21 @@ var init_illustrationPortability = __esm({
 });
 
 // src/utils/helpers.js
+function packTheaterReply(content = "", reasoning = "") {
+  return reasoning ? `${THEATER_REASONING_TEMPLATE}${escapeFenceMarkers(escapeHtml(reasoning))}</template>${content}` : content;
+}
+function formatTheaterReplyForDisplay(content) {
+  return projectTheaterReasoningBlocks(content, (raw, { start, end, textStart, textEnd, encoded, displayed }) => {
+    if (displayed) return raw.slice(start, end);
+    const text9 = raw.slice(textStart, textEnd);
+    const safeText = encoded ? text9.replace(/</g, "&lt;").replace(/>/g, "&gt;") : escapeHtml(text9);
+    return `<details data-titania-model-reasoning class="t-theater-reasoning"><summary>\u6A21\u578B\u601D\u8003</summary><pre>
+${escapeFenceMarkers(safeText)}</pre></details>`;
+  });
+}
 function detectInteractiveContent(html) {
   if (!html) return { isInteractive: false, reasons: [] };
+  html = withoutTheaterReasoning(html);
   const reasons2 = [];
   if (/<script[\s>]/i.test(html)) {
     reasons2.push("\u5305\u542B <script> \u6807\u7B7E");
@@ -3749,6 +3817,7 @@ function detectInteractiveContent(html) {
   };
 }
 function buildFullHtmlDocument(content, title = "Titania Echo - \u4E92\u52A8\u573A\u666F") {
+  content = formatTheaterReplyForDisplay(content);
   const styleMatch = content.match(/<style[^>]*>([\s\S]*?)<\/style>/gi);
   const styles = styleMatch ? styleMatch.join("\n") : "";
   const bodyContent = content.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "").trim();
@@ -3780,6 +3849,7 @@ function buildFullHtmlDocument(content, title = "Titania Echo - \u4E92\u52A8\u57
         /* \u7528\u6237\u81EA\u5B9A\u4E49\u6837\u5F0F */
     </style>
     ${styles}
+    <style>${THEATER_REASONING_STYLES}</style>
 </head>
 <body>
 ${bodyContent}
@@ -3948,10 +4018,12 @@ function renderToShadowDOMReal(container, html) {
             }
             img, video { max-width: 100%; height: auto; }
             a { color: #90cdf4; }
+            ${THEATER_REASONING_STYLES}
             ${forceOverrideStyles}
         </style>
     `;
-  shadow.innerHTML = baseStyles + `<div class="t-shadow-content">${html}</div>`;
+  shadow.innerHTML = baseStyles + '<div class="t-shadow-content"></div>';
+  shadow.querySelector(".t-shadow-content").innerHTML = formatTheaterReplyForDisplay(html);
   container.appendChild(host7);
   return shadow;
 }
@@ -4000,132 +4072,6 @@ function getChatHistory(limit, aiOnly = false) {
     const text9 = extractToolboxText(msg.message || msg.mes || "", rules);
     return text9 ? `${name}: ${text9}` : "";
   }).filter(Boolean).join("\n");
-}
-function stripTheaterTags(text9) {
-  return String(text9 || "").replace(THEATER_TAG_ANY, "");
-}
-function dropPartialTheaterTag(text9) {
-  const value = String(text9 || "");
-  const at = value.lastIndexOf("<");
-  if (at === -1) return value;
-  const tail = value.slice(at + 1);
-  if (tail.includes(">")) return value;
-  return THEATER_TAG_PARTIAL.test(tail) ? value.slice(0, at) : value;
-}
-function takeTheaterWrapper(content) {
-  const match = THEATER_TAG_OPEN.exec(String(content || ""));
-  if (!match) return null;
-  const bodyStart = match.index + match[0].length;
-  const close = String(content).indexOf(`</${THEATER_TAG}`, bodyStart);
-  const body = close === -1 ? String(content).slice(bodyStart) : String(content).slice(bodyStart, close);
-  return body.trim();
-}
-function sanitizeAIOutputLite(rawContent, outputExclusions = "") {
-  if (!rawContent || typeof rawContent !== "string") return "";
-  let content = rawContent;
-  content = content.replace(/```html\s*/gi, "");
-  content = content.replace(/```\s*/g, "");
-  content = removeTextTagBlocks(content, `${AI_OUTPUT_EXCLUDED_TAGS.join(",")},${outputExclusions}`, { streaming: true });
-  return dropPartialTheaterTag(stripTheaterTags(content)).trim();
-}
-function sanitizeAIOutput(rawContent, outputExclusions = "", { partial = false } = {}) {
-  if (!rawContent || typeof rawContent !== "string") return "";
-  let content = rawContent.replace(/```html\s*/gi, "").replace(/```\s*/g, "");
-  content = removeTextTagBlocks(content, `${AI_OUTPUT_EXCLUDED_TAGS.join(",")},${outputExclusions}`, { streaming: partial });
-  const fallbackContent = stripTheaterTags(content);
-  content = content.replace(/```html\s*/gi, "");
-  content = content.replace(/```\s*/g, "");
-  const wrapped = takeTheaterWrapper(content);
-  if (wrapped !== null) {
-    content = wrapped;
-  } else {
-    content = extractHtmlByHeuristic(content);
-  }
-  content = content.replace(/(\s|>)\*\*([^*<>]+)\*\*(\s|<)/g, "$1$2$3");
-  content = content.replace(/(\s|>)__([^_<>]+)__(\s|<)/g, "$1$2$3");
-  content = content.replace(/(\s|>)\*([^*<>\n]+)\*(\s|<)/g, "$1$2$3");
-  content = content.replace(/^\s*#{1,6}\s+/gm, "");
-  content = content.replace(/^\s*[-*+]\s+(?=[^\s<])/gm, "");
-  content = content.replace(/^\s*\d+\.\s+(?=[^\s<])/gm, "");
-  content = content.replace(/\n{3,}/g, "\n\n");
-  content = content.trim();
-  if (!content || content.length < 10) return fallbackContent.trim();
-  return content;
-}
-function extractHtmlByHeuristic(input) {
-  let content = String(input || "");
-  const htmlStartPatterns = [
-    /<!DOCTYPE\s+html/i,
-    // DOCTYPE 声明
-    /<html[\s>]/i,
-    // <html> 标签
-    /<head[\s>]/i,
-    // <head> 标签
-    /<body[\s>]/i,
-    // <body> 标签
-    /<style[\s>]/i,
-    // <style> 标签（很多 AI 会以此开头）
-    /<div[\s>]/i,
-    // <div> 标签
-    /<section[\s>]/i,
-    // <section> 标签
-    /<article[\s>]/i,
-    // <article> 标签
-    /<main[\s>]/i,
-    // <main> 标签
-    /<header[\s>]/i,
-    // <header> 标签
-    /<p[\s>]/i,
-    // <p> 标签
-    /<span[\s>]/i,
-    // <span> 标签
-    /<h[1-6][\s>]/i
-    // 标题标签
-  ];
-  let firstHtmlIndex = -1;
-  for (const pattern of htmlStartPatterns) {
-    const match = content.search(pattern);
-    if (match !== -1) {
-      if (firstHtmlIndex === -1 || match < firstHtmlIndex) {
-        firstHtmlIndex = match;
-      }
-    }
-  }
-  if (firstHtmlIndex > 0) {
-    content = content.substring(firstHtmlIndex);
-  }
-  const htmlEndPatterns = [
-    /<\/html>\s*$/i,
-    /<\/body>\s*$/i,
-    /<\/div>\s*$/i,
-    /<\/section>\s*$/i,
-    /<\/article>\s*$/i,
-    /<\/main>\s*$/i,
-    /<\/style>\s*$/i,
-    /<\/p>\s*$/i,
-    /<\/span>\s*$/i,
-    /<\/h[1-6]>\s*$/i
-  ];
-  let lastHtmlEndIndex = -1;
-  for (const pattern of htmlEndPatterns) {
-    const match = content.match(pattern);
-    if (match) {
-      const endIndex = content.lastIndexOf(match[0]) + match[0].length;
-      if (endIndex > lastHtmlEndIndex) {
-        lastHtmlEndIndex = endIndex;
-      }
-    }
-  }
-  if (lastHtmlEndIndex === -1) {
-    const allClosingTags = content.match(/<\/[a-zA-Z][a-zA-Z0-9]*>\s*$/);
-    if (allClosingTags) {
-      lastHtmlEndIndex = content.lastIndexOf(allClosingTags[0]) + allClosingTags[0].length;
-    }
-  }
-  if (lastHtmlEndIndex > 0 && lastHtmlEndIndex < content.length) {
-    content = content.substring(0, lastHtmlEndIndex);
-  }
-  return content;
 }
 function extractFromShadowDOM(container) {
   const shadowHost = container.querySelector(".t-shadow-host");
@@ -4486,7 +4432,7 @@ ${mergedBody}`;
   }
   return mergedBody;
 }
-var fileToBase64, parseMeta, getSnippet, THEATER_TAG, THEATER_TAG_OPEN, THEATER_TAG_ANY, THEATER_TAG_PARTIAL, AI_OUTPUT_EXCLUDED_TAGS;
+var THEATER_REASONING_STYLES, escapeFenceMarkers, fileToBase64, parseMeta, getSnippet, AI_OUTPUT_EXCLUDED_TAGS;
 var init_helpers = __esm({
   "src/utils/helpers.js"() {
     init_storage();
@@ -4494,6 +4440,26 @@ var init_helpers = __esm({
     init_toolboxSettings();
     init_textExtraction();
     init_illustrationPortability();
+    THEATER_REASONING_STYLES = `
+    details.t-theater-reasoning {
+        margin-block: 0.35em 0.85em;
+        color: var(--t-color-text-muted, #b5b2bc);
+    }
+    .t-theater-reasoning > summary {
+        padding-block: 0.3em;
+        cursor: pointer;
+    }
+    .t-theater-reasoning > pre {
+        margin: 0.15em 0 0;
+        padding: 0.35em 0.75em;
+        border-inline-start: 1px solid var(--t-color-border, currentColor);
+        max-block-size: min(18rem, 45vh);
+        overflow: auto;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+`;
+    escapeFenceMarkers = (text9) => text9.replace(/[`~]/g, (char) => `&#${char.charCodeAt(0)};`);
     fileToBase64 = (file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
@@ -4511,15 +4477,11 @@ var init_helpers = __esm({
     };
     getSnippet = (html) => {
       const tmp = document.createElement("DIV");
-      tmp.innerHTML = html;
+      tmp.innerHTML = withoutTheaterReasoning(html);
       let text9 = tmp.textContent || tmp.innerText || "";
       text9 = text9.replace(/\s+/g, " ").trim();
       return text9.length > 60 ? text9.substring(0, 60) + "..." : text9;
     };
-    THEATER_TAG = "\u5C0F\u5267\u573A";
-    THEATER_TAG_OPEN = /<小剧场\s*>/;
-    THEATER_TAG_ANY = /<\/?\s*小剧场\s*\/?>/g;
-    THEATER_TAG_PARTIAL = /^\/?\s*小?剧?场?\s*$/;
     AI_OUTPUT_EXCLUDED_TAGS = Object.freeze([
       "thinking",
       "think",
@@ -29233,6 +29195,9 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 .t-recall-body {
     scroll-behavior: smooth;
 }
+.t-recall-footer .t-memory-status {
+    overflow-wrap: anywhere;
+}
 
 /* \u901A\u7528\u63CF\u7EBF\u91D1\u8FB9\u52A8\u4F5C\u6309\u94AE\u6269\u5C55\uFF08\u590D\u7528 .t-memory-action \u57FA\u7840\u9020\u578B\uFF09 */
 .t-retrieval-window .t-memory-action {
@@ -29771,6 +29736,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 .t-recall-manuscript {
     padding: 20px 0 8px;
     border-top: 1px solid var(--t-memory-border);
+    overflow-wrap: anywhere;
 }
 .t-recall-manuscript-head {
     display: flex;
@@ -29797,6 +29763,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
     font-size: .86em;
     line-height: 1.75;
     color: var(--t-memory-muted);
+    white-space: pre-wrap;
 }
 .t-recall-manuscript-pre {
     margin: 0;
@@ -30184,7 +30151,14 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
     flex-direction: column;
     gap: 6px;
 }
-.t-recall-fb-reason { margin: 0; color: var(--t-memory-muted); line-height: 1.5; }
+.t-recall-fb-reason {
+    margin: 0;
+    max-height: min(12em, 30dvh);
+    overflow-y: auto;
+    white-space: pre-wrap;
+    color: var(--t-memory-muted);
+    line-height: 1.5;
+}
 .t-recall-fb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .t-recall-fb-tag {
     display: inline-flex;
@@ -33415,7 +33389,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 `;
-    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 343769], "04-features/visual-selection.css": [343818, 349077], "04-features/storyboard.css": [349120, 366200], "04-features/echo-imaging.css": [366245, 442703], "04-features/settings-drawer.css": [442751, 460985], "04-features/settings.css": [461026, 489223], "04-features/manager.css": [489263, 502561], "04-features/workshop.css": [502602, 525384], "04-features/favs.css": [525421, 566905], "04-features/debug.css": [566943, 583708], "04-features/story-outline.css": [583754, 633984], "04-features/outline-entry-menu.css": [634035, 640788], "04-features/rewrite.css": [640828, 700342], "04-features/paragraph-editor.css": [700391, 704174], "04-features/reader.css": [704213, 713572], "04-features/chat-book.css": [713614, 720155], "04-features/story-memory.css": [720200, 764290], "04-features/story-character-atlas.css": [764344, 787156], "04-features/retrieval.css": [787198, 814683], "04-features/character-evolution.css": [814735, 849409], "04-features/story-memory-notifications.css": [849468, 852680], "04-features/story-timetrace.css": [852728, 876563], "04-features/tts.css": [876599, 912288], "04-features/confirm-dialog.css": [912335, 916333], "04-features/image-cropper.css": [916379, 921163], "04-features/st-embedded.css": [921207, 952889], "04-features/scene-advance.css": [952935, 986256], "04-features/theater-midnight.css": [986305, 1011633] };
+    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 343769], "04-features/visual-selection.css": [343818, 349077], "04-features/storyboard.css": [349120, 366200], "04-features/echo-imaging.css": [366245, 442703], "04-features/settings-drawer.css": [442751, 460985], "04-features/settings.css": [461026, 489223], "04-features/manager.css": [489263, 502561], "04-features/workshop.css": [502602, 525384], "04-features/favs.css": [525421, 566905], "04-features/debug.css": [566943, 583708], "04-features/story-outline.css": [583754, 633984], "04-features/outline-entry-menu.css": [634035, 640788], "04-features/rewrite.css": [640828, 700342], "04-features/paragraph-editor.css": [700391, 704174], "04-features/reader.css": [704213, 713572], "04-features/chat-book.css": [713614, 720155], "04-features/story-memory.css": [720200, 764290], "04-features/story-character-atlas.css": [764344, 787156], "04-features/retrieval.css": [787198, 814901], "04-features/character-evolution.css": [814953, 849627], "04-features/story-memory-notifications.css": [849686, 852898], "04-features/story-timetrace.css": [852946, 876781], "04-features/tts.css": [876817, 912506], "04-features/confirm-dialog.css": [912553, 916551], "04-features/image-cropper.css": [916597, 921381], "04-features/st-embedded.css": [921425, 953107], "04-features/scene-advance.css": [953153, 986474], "04-features/theater-midnight.css": [986523, 1011851] };
     CSS_FILES = Object.keys(CSS_RANGES);
   }
 });
@@ -34181,27 +34155,6 @@ var init_scriptData = __esm({
       "most_used",
       "smart"
     ]);
-  }
-});
-
-// src/core/theaterOutputCleaning.js
-function normalizeTheaterOutputExclusions(value = "") {
-  if (typeof value !== "string" || value.length > 8192) throw new Error("\u751F\u6210\u5185\u5BB9\u6392\u9664\u6807\u7B7E\u987B\u4E3A\u4E0D\u8D85\u8FC78192\u5B57\u7684\u6587\u672C\u3002");
-  const entries = value.split(/[,，\n]/).map((entry) => entry.trim()).filter(Boolean);
-  if (entries.length > 128) throw new Error("\u751F\u6210\u5185\u5BB9\u6392\u9664\u6807\u7B7E\u6700\u591A\u586B\u5199128\u9879\u3002");
-  const tags = /* @__PURE__ */ new Set();
-  for (const [index2, entry] of entries.entries()) {
-    const parsed = parseTextTags(entry, { allowNamespaces: true });
-    if (entry.length > 128 || parsed.length !== 1) {
-      throw new Error(`\u7B2C${index2 + 1}\u9879\u6392\u9664\u6807\u7B7E\u683C\u5F0F\u65E0\u6548\uFF1A\u8BF7\u586B\u5199\u6807\u7B7E\u540D\uFF08\u4F8B\u5982 extra_info\uFF09\uFF0C\u4E0D\u652F\u6301\u5C5E\u6027\u3001\u6B63\u5219\u6216CSS\u9009\u62E9\u5668\u3002`);
-    }
-    tags.add(parsed[0]);
-  }
-  return [...tags].join(", ");
-}
-var init_theaterOutputCleaning = __esm({
-  "src/core/theaterOutputCleaning.js"() {
-    init_textExtraction();
   }
 });
 
@@ -36193,6 +36146,51 @@ var init_favsStore = __esm({
   }
 });
 
+// src/core/theaterReplyFields.js
+function thoughtText(value) {
+  return Array.isArray(value) ? value.map(textOf).join("") : textOf(value);
+}
+function splitParts(parts) {
+  let content = "", reasoning = "";
+  for (const part of parts) {
+    const thinking = thoughtText(part?.thinking);
+    if (isThought(part)) reasoning += thinking || textOf(part);
+    else {
+      content += textOf(part);
+      reasoning += thinking;
+    }
+  }
+  return { content, reasoning };
+}
+function readReasoning(record) {
+  if (!record) return "";
+  return thoughtText(record.reasoning_content) || thoughtText(record.reasoning) || thoughtText(record.thinking) || (Array.isArray(record.reasoning_details) ? record.reasoning_details.map((detail) => {
+    if (detail?.type === "reasoning.text") return textOf(detail.text);
+    if (detail?.type === "reasoning.summary") return textOf(detail.summary);
+    return "";
+  }).join("") : "");
+}
+function extractTheaterReplyFields(data) {
+  const choice = data?.choices?.[0];
+  const delta = choice?.delta;
+  const message = choice?.message;
+  const candidateParts = data?.candidates?.[0]?.content?.parts ?? data?.responseContent?.parts;
+  const parts = delta?.content ?? message?.content ?? delta?.text ?? choice?.text ?? data?.delta?.message?.content ?? data?.delta?.text ?? data?.content_block ?? data?.content ?? data?.message?.content ?? candidateParts ?? data?.text;
+  const reply = Array.isArray(parts) ? splitParts(parts) : parts && typeof parts === "object" ? splitParts([parts]) : { content: typeof parts === "string" ? parts : typeof data === "string" ? data : void 0, reasoning: "" };
+  const refusal = textOf(delta?.refusal) || textOf(message?.refusal);
+  const content = refusal && refusal !== reply.content ? (reply.content ?? "") + refusal : reply.content;
+  const separate = readReasoning(delta) || readReasoning(message) || readReasoning(choice) || readReasoning(data?.delta) || readReasoning(data?.delta?.message) || readReasoning(data?.message) || readReasoning(data) || textOf(data?.delta?.message?.tool_plan) || textOf(data?.message?.tool_plan);
+  const embedded = reply.reasoning || (candidateParts !== parts && Array.isArray(candidateParts) ? splitParts(candidateParts).reasoning : "");
+  return { content, reasoning: separate === embedded ? separate : separate + embedded };
+}
+var isThought, textOf;
+var init_theaterReplyFields = __esm({
+  "src/core/theaterReplyFields.js"() {
+    isThought = (part) => part?.thought === true || ["thinking", "reasoning", "reasoning.text"].includes(part?.type);
+    textOf = (value) => typeof value === "string" ? value : typeof value?.text === "string" ? value.text : "";
+  }
+});
+
 // src/core/hostResponseReceiver.js
 import * as openai from "../../../openai.js";
 import * as sse from "../../../sse-stream.js";
@@ -36253,13 +36251,14 @@ async function consumeHostSseResponse(res, {
   signal,
   onProgress,
   tracker,
-  checkResponseError: checkResponseError2
+  checkResponseError: checkResponseError2,
+  preserveTheaterReply = false
 }) {
   if (typeof openai.getStreamingReply !== "function") {
     throw new Error("ERR_CONFIG: \u5F53\u524D\u9152\u9986\u672A\u63D0\u4F9B\u54CD\u5E94\u6B63\u6587\u63A5\u6536\u63A5\u53E3");
   }
   const hasFactory = typeof sse.getEventSourceStream === "function";
-  const eventStream = hasFactory ? sse.getEventSourceStream() : new sse.default();
+  const eventStream = !preserveTheaterReply && hasFactory ? sse.getEventSourceStream() : new sse.default();
   const smooth = typeof sse.SmoothEventSourceStream === "function" && eventStream instanceof sse.SmoothEventSourceStream;
   const multiSwipe = canUseHostMultiSwipe(request);
   const toolManager = getHostToolManager();
@@ -36396,9 +36395,12 @@ async function consumeHostSseResponse(res, {
       }
       const index2 = parsed?.choices?.[0]?.index;
       const alternative = multiSwipe && Array.isArray(parsed?.choices) && index2 > 0;
-      const reply = openai.getStreamingReply(parsed, state, {
+      const previousReasoningLength = state.reasoning.length;
+      const fields4 = preserveTheaterReply && !alternative ? extractTheaterReplyFields(parsed) : null;
+      if (fields4) state.reasoning += fields4.reasoning;
+      const reply = fields4?.content ?? openai.getStreamingReply(parsed, state, {
         chatCompletionSource: source2,
-        overrideShowThoughts: !alternative
+        overrideShowThoughts: !alternative && !fields4?.reasoning
       });
       const text9 = Array.isArray(reply) ? reply.map((part) => part?.text || "").join("") : reply ?? "";
       if (typeof text9 !== "string") {
@@ -36426,9 +36428,11 @@ async function consumeHostSseResponse(res, {
         candidateFamily: parsed?.choices?.length ? "choices" : parsed?.candidates?.length ? "candidates" : "event",
         destination: alternative ? "swipe" : "content"
       });
-      if (!alternative && text9.length > 0 && onProgress) {
+      const hasNewReasoning = preserveTheaterReply && state.reasoning.length > previousReasoningLength;
+      if (!alternative && (text9.length > 0 || hasNewReasoning) && onProgress) {
         try {
-          onProgress(content);
+          if (preserveTheaterReply) onProgress(content, state.reasoning);
+          else onProgress(content);
         } catch (error4) {
           endKind = "consumer_error";
           throw error4;
@@ -36461,6 +36465,7 @@ async function consumeHostSseResponse(res, {
 }
 var init_hostResponseReceiver = __esm({
   "src/core/hostResponseReceiver.js"() {
+    init_theaterReplyFields();
   }
 });
 
@@ -37064,7 +37069,14 @@ function checkResponseError(res, text9, diagnostics, parsed) {
   throw attachResponseDetails(error4, res, text9, diagnostics);
 }
 async function sendGenerationRequest(body, options2 = {}) {
-  const { signal = null, onProgress = null, diagnostics: suppliedDiagnostics = null, allowEmptyStream = false } = options2;
+  const {
+    signal = null,
+    onProgress = null,
+    diagnostics: suppliedDiagnostics = null,
+    allowEmptyStream = false,
+    preserveTheaterReply = false
+  } = options2;
+  const output = (content, reasoning = "") => preserveTheaterReply ? { content, reasoning } : content;
   assertNotAborted(signal);
   if (!Array.isArray(body.messages)) throw new Error("ERR_CONFIG: messages \u5FC5\u987B\u662F\u6570\u7EC4");
   body = applyApiRequestExtrasToProxy(body, options2.requestExtras);
@@ -37106,32 +37118,34 @@ async function sendGenerationRequest(body, options2 = {}) {
     const isJson = /application\/(?:[\w.+-]+\+)?json\b/i.test(res.headers?.get("content-type") || "");
     if (body.stream && !isJson) {
       diagnostics.phase = "streaming";
-      const { content: content2 } = await consumeHostSseResponse(res, {
+      const { content: content2, state } = await consumeHostSseResponse(res, {
         request: body,
         tracker,
         signal,
         source: source2,
         onProgress,
+        preserveTheaterReply,
         checkResponseError: (text10, parsed) => checkResponseError(res, text10, diagnostics, parsed)
       });
+      const reasoning2 = preserveTheaterReply ? state.reasoning : "";
       if (tracker.stats.chunks === 0 && allowEmptyStream) {
         tracker.response.outcome = "empty_allowed";
-        return "";
+        return output("");
       }
       if (tracker.stats.chunks === 0) {
         tracker.response.outcome = "no_events";
         throw new Error(tracker.stats.wire_bytes > 0 ? "ERR_STREAM_NO_CHUNKS: \u5DF2\u6536\u5230\u6570\u636E\uFF0C\u4F46\u9152\u9986\u672A\u8BC6\u522B\u5230\u5B8C\u6574\u6D41\u5F0F\u4E8B\u4EF6" : "ERR_STREAM_NO_CHUNKS: \u670D\u52A1\u5668\u672A\u8FD4\u56DE\u4EFB\u4F55\u6570\u636E\u5757");
       }
-      if (!content2 && tracker.response.events_with_tools > 0) {
+      if (!content2 && !reasoning2 && tracker.response.events_with_tools > 0) {
         tracker.response.outcome = "tool_only";
         throw new Error("ERR_TOOL_ONLY_RESPONSE: \u6536\u5230\u5DE5\u5177\u8C03\u7528\uFF0C\u4F46\u54CD\u5E94\u4E2D\u6CA1\u6709\u53EF\u76F4\u63A5\u663E\u793A\u7684\u6B63\u6587");
       }
-      if (!content2) {
+      if (!content2 && !reasoning2) {
         tracker.response.outcome = "empty_content";
         throw new Error("ERR_STREAM_EMPTY: \u672A\u63A5\u6536\u5230\u4EFB\u4F55\u6B63\u6587");
       }
-      tracker.response.outcome = "content";
-      return content2;
+      tracker.response.outcome = content2 ? "content" : "reasoning_only";
+      return output(content2, reasoning2);
     }
     diagnostics.phase = "parsing_json";
     tracker.setFormat("json");
@@ -37150,7 +37164,9 @@ async function sendGenerationRequest(body, options2 = {}) {
     tracker.observeEvent(json, { eventType: "json", rawChars: text9.length });
     tracker.finishRaw("json");
     checkResponseError(res, text9, diagnostics, json);
-    const content = extractMessageFromData(json, "openai");
+    const fields4 = preserveTheaterReply ? extractTheaterReplyFields(json) : null;
+    const content = fields4?.content ?? extractMessageFromData(json, "openai");
+    const reasoning = fields4?.reasoning ?? "";
     if (typeof content !== "string") {
       tracker.response.outcome = "invalid_content_type";
       tracker.finish("parse_error");
@@ -37159,26 +37175,28 @@ async function sendGenerationRequest(body, options2 = {}) {
     tracker.observeDecodedEvent();
     tracker.observeExtraction({
       textChars: content.length,
+      reasoningChars: reasoning.length,
       candidateIndex: json?.choices?.[0]?.index ?? json?.candidates?.[0]?.index ?? null,
       candidateFamily: json?.choices?.length ? "choices" : json?.candidates?.length ? "candidates" : "event"
     });
-    if (!content && tracker.response.events_with_tools > 0) {
+    if (!content && !reasoning && tracker.response.events_with_tools > 0) {
       tracker.response.outcome = "tool_only";
       tracker.finish("json");
       throw new Error("ERR_TOOL_ONLY_RESPONSE: \u6536\u5230\u5DE5\u5177\u8C03\u7528\uFF0C\u4F46\u54CD\u5E94\u4E2D\u6CA1\u6709\u53EF\u76F4\u63A5\u663E\u793A\u7684\u6B63\u6587");
     }
     if (onProgress) {
       try {
-        onProgress(content);
+        if (preserveTheaterReply) onProgress(content, reasoning);
+        else onProgress(content);
       } catch (error4) {
         tracker.finish("consumer_error");
         throw error4;
       }
     }
     assertNotAborted(signal);
-    tracker.response.outcome = content ? "content" : "empty_content";
+    tracker.response.outcome = content ? "content" : reasoning ? "reasoning_only" : "empty_content";
     tracker.finish("json");
-    return content;
+    return output(content, reasoning);
   } catch (error4) {
     if (!tracker.response.end_kind) {
       tracker.finish(signal?.aborted || error4?.name === "AbortError" ? "abort" : error4?.proxy ? "upstream_error" : diagnostics.phase === "parsing_json" ? "receiver_error" : "request_error");
@@ -37256,6 +37274,7 @@ var init_relayClient = __esm({
     init_apiRequestExtras();
     init_hostResponseReceiver();
     init_responseDiagnostics();
+    init_theaterReplyFields();
     ST_STATUS_URL = "/api/backends/chat-completions/status";
     ST_GENERATE_URL = "/api/backends/chat-completions/generate";
   }
@@ -47054,7 +47073,7 @@ function toPublicRound(round) {
     content,
     status: String(round?.status || "legacy"),
     generationId: String(round?.generationId || ""),
-    contentPreview: content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 80),
+    contentPreview: withoutTheaterReasoning(content).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 80),
     contentLength: content.length,
     timestamp: Number(round?.timestamp) || 0
   };
@@ -47439,6 +47458,7 @@ var init_continuationStore = __esm({
   "src/core/continuationStore.js"() {
     init_state();
     init_logger();
+    init_textExtraction();
     DB_NAME = "TitaniaContinuationDB";
     DB_VERSION = 2;
     STORE_SESSIONS = "continuationSessions";
@@ -47524,14 +47544,15 @@ function resolveFavsForWindow() {
 function escapeHtmlText2(str3) {
   return String(str3 || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
 }
-function buildChainSegmentsHtml(chainItems) {
+function buildChainSegmentsHtml(chainItems, foldReasoning) {
   const items = Array.isArray(chainItems) ? chainItems : [];
   if (items.length === 0) return "";
   return items.map((item2, idx) => {
     const roundNo = Number(item2?.round) || idx + 1;
     const type = String(item2?.type || (idx === 0 ? "initial" : "continuation"));
     const instruction = String(item2?.instruction || "").trim() || (type === "initial" ? "\uFF08\u9996\u6B21\u751F\u6210\uFF09" : "\uFF08\u81EA\u7136\u7EED\u5199\uFF09");
-    const html = String(item2?.html || "").trim() + illustrationFigure(item2?.illustration);
+    const source2 = String(item2?.html || "");
+    const html = (foldReasoning ? formatTheaterReplyForDisplay(source2) : source2) + illustrationFigure(item2?.illustration);
     const chipLabel = type === "initial" ? "\u9996\u6B21\u751F\u6210" : `\u7B2C ${roundNo} \u6BB5\u7EED\u5199`;
     const instructionLabel = type === "initial" ? "\u751F\u6210\u8BF4\u660E" : "\u7EED\u5199\u6307\u4EE4";
     return `
@@ -47556,13 +47577,13 @@ function buildChainSegmentsHtml(chainItems) {
   }).join("\n");
 }
 function buildChainMergedHtml(chainItems, options2 = {}) {
-  const segments = buildChainSegmentsHtml(chainItems);
+  const segments = buildChainSegmentsHtml(chainItems, options2.foldReasoning === true);
   if (!segments) return "";
   return options2.withStyles === true ? `${CHAIN_SEGMENT_STYLES}
 ${segments}` : segments;
 }
 function getChainDisplayHtml(item2) {
-  const rebuilt = buildChainMergedHtml(item2?.items, { withStyles: true });
+  const rebuilt = buildChainMergedHtml(item2?.items, { withStyles: true, foldReasoning: true });
   if (rebuilt) return rebuilt;
   return String(item2?.html || "");
 }
@@ -47886,11 +47907,11 @@ async function saveContinuationChainFavorite() {
     round: Number(item2?.round) || idx + 1,
     type: String(item2?.type || (idx === 0 ? "initial" : "continuation")),
     instruction: String(item2?.instruction || "").trim(),
-    html: String(item2?.content || "").trim(),
+    html: String(item2?.content || ""),
     status: String(item2?.status || "legacy"),
     generationId: String(item2?.generationId || ""),
     timestamp: Number(item2?.timestamp) || Date.now()
-  })).filter((item2) => item2.html.length > 0);
+  })).filter((item2) => item2.html.trim().length > 0);
   await Promise.all(items.map(async (item2) => {
     if (!item2.generationId) return;
     const target = createIllustrationTarget({ ...item2, scriptId });
@@ -48757,7 +48778,7 @@ function openFavsWindow() {
       $("#t-read-toggle-meta").show();
       syncToggleMetaButton(false);
     } else {
-      currentViewingHtml = String(item2.html || "") + illustrationFigure(item2.illustration);
+      currentViewingHtml = formatTheaterReplyForDisplay(item2.html) + illustrationFigure(item2.illustration);
       $("#t-read-meta").text(item2.title);
       $("#t-read-index").text(`${index2 + 1} / ${currentFilteredList.length}`);
       $("#t-read-menu-del-segment").hide();
@@ -48787,7 +48808,7 @@ function openFavsWindow() {
       console.warn("Titania: Shadow DOM \u6E32\u67D3\u5931\u8D25\uFF0C\u964D\u7EA7\u5230 innerHTML", e);
       container.innerHTML = "";
       setTimeout(() => {
-        container.innerHTML = currentViewingHtml;
+        container.innerHTML = formatTheaterReplyForDisplay(currentViewingHtml);
       }, 10);
     }
     $("#t-fav-reader").addClass("show");
@@ -59083,8 +59104,8 @@ var init_memoryPromptComposer = __esm({
       "ECHO_TIMETRACE",
       "ECHO_CHARACTER_ATLAS"
     ];
-    ARCHIVE_SLOTS = ["story_archive", "bible_index", "character_evolution"];
-    LIVE_SLOTS = ["story_recent", "bible_knowledge", "timetrace", "character_atlas"];
+    ARCHIVE_SLOTS = ["story_archive", "bible_index", "bible_knowledge", "character_evolution"];
+    LIVE_SLOTS = ["story_recent", "timetrace", "character_atlas"];
     activeChatKey = "";
     legacyCleared = false;
     slots = /* @__PURE__ */ new Map();
@@ -67582,10 +67603,14 @@ var init_characterEvolution = __esm({
 // src/core/storyBibleData.js
 function normalizeBibleConfig(raw = {}) {
   const src = isObj(raw) ? raw : {};
+  const rawKeep = src.keep_recent_floors;
+  const keepRecent = rawKeep === 0 || String(rawKeep).trim() === "0" ? 0 : Math.max(0, Math.min(30, Math.round(Number(rawKeep ?? BIBLE_DEFAULTS.keep_recent_floors) || BIBLE_DEFAULTS.keep_recent_floors)));
   return {
     enabled: src.enabled === true,
     auto_review: src.auto_review === true,
-    review_interval: Math.max(1, Math.min(10, Math.round(Number(src.review_interval) || BIBLE_DEFAULTS.review_interval))),
+    sync_with_summary: src.sync_with_summary !== false,
+    keep_recent_floors: keepRecent,
+    review_interval: Math.max(1, Math.min(30, Math.round(Number(src.review_interval) || BIBLE_DEFAULTS.review_interval))),
     index_tokens: Math.max(200, Math.min(3e3, Math.round(Number(src.index_tokens) || BIBLE_DEFAULTS.index_tokens))),
     cards_tokens: Math.max(300, Math.min(6e3, Math.round(Number(src.knowledge_tokens ?? src.cards_tokens) || BIBLE_DEFAULTS.knowledge_tokens))),
     knowledge_tokens: Math.max(300, Math.min(6e3, Math.round(Number(src.knowledge_tokens ?? src.cards_tokens) || BIBLE_DEFAULTS.knowledge_tokens))),
@@ -67911,15 +67936,16 @@ function rollbackBibleFromFloor(rawBible, floor2) {
   bible.revision += 1;
   return bible;
 }
-function composeBibleIndex(rawBible, rawConfig = {}, estimate = (s) => Math.ceil(String(s).length / 2)) {
+function composeBibleIndex(rawBible, rawConfig = {}, estimate = (s) => Math.ceil(String(s).length / 2), options2 = {}) {
   const bible = normalizeStoryBible(rawBible);
   const config2 = normalizeBibleConfig(rawConfig);
   const active6 = bible.entries.filter((e) => e.state === "active").sort((a, b) => b.updatedFloor - a.updatedFloor);
   if (!config2.enabled || !active6.length) {
     return { text: "", tokens: 0, count: 0, endedCount: 0, activeCount: 0 };
   }
+  const baselineNote = options2?.hasUnreviewedTail && bible.lastReviewedFloor >= 0 ? `\uFF08\u672C\u76EE\u5F55\u5F52\u6863\u57FA\u7EBF\u540C\u6B65\u81F3\u7B2C ${bible.lastReviewedFloor} \u697C\uFF1B\u82E5\u6B64\u540E\u6700\u65B0\u51E0\u697C\u53EF\u89C1\u5BF9\u8BDD\u4E2D\u5DF2\u5F53\u573A\u53D1\u751F\u65B0\u72B6\u6001\u53D8\u5316\uFF0C\u4EE5\u6700\u65B0\u53EF\u89C1\u6B63\u6587\u4E3A\u51C6\uFF09` : "";
   const header = `<\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55>
-\u4EE5\u4E0B\u4E3A\u5F53\u524D\u6D3B\u8DC3\u8BBE\u5B9A\u7684\u6700\u65B0\u73B0\u72B6\u8986\u5199\uFF0C\u4F18\u5148\u7EA7\u9AD8\u4E8E\u89D2\u8272\u5361\u4E0E\u4E16\u754C\u4E66\u7684\u521D\u59CB\u8BBE\u5B9A\u3002
+\u4EE5\u4E0B\u4E3A\u5F53\u524D\u6D3B\u8DC3\u8BBE\u5B9A\u7684\u6700\u65B0\u73B0\u72B6\u8986\u5199${baselineNote}\uFF0C\u4F18\u5148\u7EA7\u9AD8\u4E8E\u89D2\u8272\u5361\u4E0E\u4E16\u754C\u4E66\u7684\u521D\u59CB\u8BBE\u5B9A\u3002
 1. \u51E1\u6B64\u5904\u5217\u51FA\u7684\u6700\u65B0\u8EAB\u4EFD\u3001\u5904\u5883\u6216\u72B6\u6001\uFF0C\u4E00\u5F8B\u4EE5\u6B64\u4E3A\u51C6\u8986\u5199\u521D\u59CB\u8BBE\u5B9A\uFF08\u5DF2\u5B8C\u7ED3\u652F\u7EBF\u3001\u5DF2\u9000\u573A\u4EBA\u7269\u4E0E\u5DF2\u5931\u6548\u65E7\u7269\u5E73\u65F6\u4E0D\u5728\u6B64\u5904\u5217\u51FA\uFF0C\u4EC5\u5728\u76F8\u5173\u573A\u5408\u7531\u300A\u56DE\u58F0\u53EC\u56DE\u300B\u6309\u9700\u8C03\u53D6\uFF09\u3002
 2. \u3010\u9632\u778E\u7F16\u94C1\u5F8B\u3011\u672C\u76EE\u5F55\u53EA\u5217\u51FA\u5F53\u524D\u6D3B\u8DC3\u6761\u76EE\u7684\u540D\u79F0\u4E0E\u6781\u77ED\u73B0\u72B6\u3002\u82E5\u672C\u8F6E\u300A\u56DE\u58F0\u53EC\u56DE\u300B\u4E2D\u5DF2\u63D0\u4F9B\u4E86\u76F8\u5173\u7684\u8003\u636E\u539F\u6587\u7247\u6BB5\uFF0C\u8BF7\u4F18\u5148\u8C03\u7528\u5E76\u4E25\u683C\u9075\u5B88\uFF1B\u5BF9\u4E8E\u4EC5\u5728\u672C\u76EE\u5F55\u51FA\u73B0\u540D\u5B57\u3001\u4F46\u672C\u8F6E\u672A\u63D0\u4F9B\u5177\u4F53\u8003\u636E\u539F\u6587\u7684\u6761\u76EE\uFF0C\u6700\u591A\u4E00\u7B14\u5E26\u8FC7\uFF0C\u4E25\u7981\u4E3A\u4E86\u4E30\u5BCC\u5267\u60C5\u800C\u81EA\u884C\u634F\u9020\u5176\u5916\u8C8C\u3001\u6570\u5B57\u3001\u523B\u5B57\u3001\u539F\u8BDD\u3001\u89C4\u5219\u6761\u6B3E\u6216\u8FC7\u5F80\u7ECF\u5386\u3002`;
   const footer = "</\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55>";
@@ -67964,10 +67990,12 @@ function composeBibleKnowledge(rawBible, rawConfig = {}, estimate = (s) => Math.
   const getSyncFloor = (entry) => Number.isInteger(entry.epistemicFloor) ? entry.epistemicFloor : entry.updatedFloor || 0;
   const scoped = bible.entries.filter((e) => e.kind === "character" && e.state === "active" && (e.blindSpots.length || e.belief)).map((entry) => ({ entry, tier: matchSceneTier(entry), syncFloor: getSyncFloor(entry) })).filter((item2) => item2.tier >= 1).sort((a, b) => b.tier - a.tier || b.syncFloor - a.syncFloor);
   if (!scoped.length) return { text: "", tokens: 0, count: 0 };
+  const hasUnreviewedTail = bible.lastReviewedFloor >= 0 && currentFloor > bible.lastReviewedFloor;
+  const introLine = hasUnreviewedTail ? `\u4EE5\u4E0B\u5217\u51FA\u5F53\u524D\u573A\u666F\u76F8\u5173\u4EBA\u7269\u622A\u81F3\u7B2C ${bible.lastReviewedFloor} \u697C\u5F52\u6863\u57FA\u7EBF\u7684\u300C\u672A\u63ED\u6653\u76F2\u533A\u300D\u4E0E\u300C\u5F53\u524D\u8BEF\u533A\u300D\uFF08\u82E5\u6B64\u540E\u6700\u65B0\u51E0\u697C\u53EF\u89C1\u5BF9\u8BDD\u4E2D\u67D0\u76F2\u533A\u5DF2\u88AB\u5F53\u9762\u8BF4\u7834\u6216\u4EB2\u773C\u76EE\u7779\uFF0C\u81EA\u63ED\u6653\u8D77\u5373\u89C6\u4E3A\u77E5\u60C5\uFF0C\u4EE5\u6700\u65B0\u53EF\u89C1\u6B63\u6587\u4E3A\u51C6\uFF09\uFF1A` : "\u4EE5\u4E0B\u4EC5\u5217\u51FA\u5F53\u524D\u573A\u666F\u76F8\u5173\u4EBA\u7269\u7684\u300C\u672A\u63ED\u6653\u76F2\u533A\u300D\u4E0E\u300C\u5F53\u524D\u8BEF\u533A\u300D\uFF1A";
   const buildHeader = (withStaleRule) => {
     const rules = [
       "<\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8868>",
-      "\u4EE5\u4E0B\u4EC5\u5217\u51FA\u5F53\u524D\u573A\u666F\u76F8\u5173\u4EBA\u7269\u7684\u300C\u672A\u63ED\u6653\u76F2\u533A\u300D\u4E0E\u300C\u5F53\u524D\u8BEF\u533A\u300D\uFF1A",
+      introLine,
       "1. \u672A\u7ECF\u5267\u60C5\u660E\u786E\u544A\u77E5\u6216\u4EB2\u773C\u76EE\u7779\u7684\u300C\u8BA4\u77E5\u76F2\u533A\u300D\u5185\u5BB9\uFF0C\u89D2\u8272\u7EDD\u5BF9\u4E0D\u77E5\u60C5\uFF1B",
       "2. \u7981\u6B62\u8BA9\u89D2\u8272\u4EC5\u51ED\u5FAE\u5F31\u7EBF\u7D22\u3001\u76F4\u89C9\u6216\u5DE7\u5408\u201C\u795E\u673A\u5999\u7B97\u201D\u731C\u4E2D\u76F2\u533A\u771F\u76F8\uFF1B",
       withStaleRule ? "3. \u9762\u5BF9\u5C40\u90E8\u7EBF\u7D22\u65F6\uFF0C\u5FC5\u987B\u4F18\u5148\u6309\u5176\u300C\u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\u300D\u8FDB\u884C\u5408\u4E4E\u4EBA\u8BBE\u7684\u53CD\u5E94\u4E0E\u8BEF\u5224\uFF1B" : "3. \u9762\u5BF9\u5C40\u90E8\u7EBF\u7D22\u65F6\uFF0C\u5FC5\u987B\u4F18\u5148\u6309\u5176\u300C\u5F53\u524D\u8BA4\u77E5/\u8BEF\u533A\u300D\u8FDB\u884C\u5408\u4E4E\u4EBA\u8BBE\u7684\u53CD\u5E94\u4E0E\u8BEF\u5224\u3002"
@@ -68145,12 +68173,14 @@ var init_storyBibleData = __esm({
     BIBLE_DEFAULTS = {
       enabled: false,
       auto_review: false,
-      review_interval: 2,
+      sync_with_summary: true,
+      keep_recent_floors: 6,
+      review_interval: 5,
       index_tokens: 900,
       cards_tokens: 1200,
       knowledge_tokens: 1200,
       max_cards: 6,
-      inject_depth: 1,
+      inject_depth: 4,
       max_output_tokens: 8192
     };
     isObj = (v) => Boolean(v && typeof v === "object" && !Array.isArray(v));
@@ -68280,12 +68310,65 @@ function normalizeLoreDirectoryConfig(raw = {}) {
   const maxOutputTokens = rawMaxTokens === 0 || String(rawMaxTokens ?? "").trim() === "0" || rawMaxTokens === void 0 || rawMaxTokens === null || String(rawMaxTokens).trim() === "" ? 0 : clamp3(rawMaxTokens, LORE_DIR_DEFAULTS.max_output_tokens, 256, 65536);
   return {
     auto_index: src.auto_index === true,
-    index_interval: clamp3(src.index_interval, LORE_DIR_DEFAULTS.index_interval, 1, 10),
+    sync_with_summary: src.sync_with_summary !== false,
+    keep_recent_floors: clamp3(src.keep_recent_floors, LORE_DIR_DEFAULTS.keep_recent_floors, 0, 30),
+    index_interval: clamp3(src.index_interval, LORE_DIR_DEFAULTS.index_interval, 1, 30),
     skip_user_floors: skipUserFloors,
     include_user_floors: !skipUserFloors,
-    batch_size: clamp3(src.batch_size, LORE_DIR_DEFAULTS.batch_size, 1, 10),
+    batch_size: clamp3(src.batch_size, LORE_DIR_DEFAULTS.batch_size, 1, 12),
     max_output_tokens: maxOutputTokens,
     max_tokens_configured: maxTokensConfigured
+  };
+}
+function computeArchiveAutoWindow(chat2 = [], lastArchivedFloor = -1, {
+  syncWithSummary = true,
+  summaryData = null,
+  keepRecentFloors = 6,
+  triggerInterval = 5
+} = {}) {
+  const safeChat = Array.isArray(chat2) ? chat2 : [];
+  const lastDone = Number.isInteger(lastArchivedFloor) ? lastArchivedFloor : -1;
+  const summaryEnabled = Boolean(summaryData && summaryData.enabled === true);
+  if (syncWithSummary && summaryEnabled) {
+    const segments = Array.isArray(summaryData.segments) ? summaryData.segments : [];
+    let summaryEnd = -1;
+    for (const seg of segments) {
+      if (!seg || seg.partial === true || seg.analysis?.complete === false) continue;
+      if (Number.isInteger(seg.end) && seg.end > summaryEnd) summaryEnd = seg.end;
+    }
+    const cappedEnd = Math.min(safeChat.length - 1, summaryEnd);
+    const pendingFloors2 = Math.max(0, cappedEnd - lastDone);
+    return {
+      mode: "summary",
+      shouldRun: cappedEnd > lastDone,
+      targetEndFloor: cappedEnd,
+      pendingFloors: pendingFloors2
+    };
+  }
+  if (!safeChat.length) {
+    return { mode: "standalone", shouldRun: false, targetEndFloor: -1, pendingFloors: 0 };
+  }
+  const keep = Math.max(0, Math.floor(Number(keepRecentFloors) || 0));
+  let targetEndFloor = safeChat.length - 1;
+  if (keep > 0) {
+    const visible = [];
+    for (let i = 0; i < safeChat.length; i++) {
+      const m = safeChat[i];
+      if (!m || !String(m.mes || "").trim()) continue;
+      if (m.is_hidden || m.extra?.is_hidden || m.is_system) continue;
+      visible.push(i);
+    }
+    let keepStart = visible.length > keep ? visible[visible.length - keep] : 0;
+    while (keepStart > 0 && !safeChat[keepStart]?.is_user) keepStart--;
+    targetEndFloor = keepStart - 1;
+  }
+  const pendingFloors = Math.max(0, targetEndFloor - lastDone);
+  const interval = Math.max(1, Math.floor(Number(triggerInterval) || 1));
+  return {
+    mode: "standalone",
+    shouldRun: targetEndFloor > lastDone && pendingFloors >= interval,
+    targetEndFloor,
+    pendingFloors
   };
 }
 function readCompleteLoreFloorText(rawMes) {
@@ -68498,10 +68581,13 @@ function groupLoreDirectoryTree(rawDir) {
   }
   return groups;
 }
-function buildLoreDirectoryToc(rawDir, { maxItems = 140 } = {}) {
+function buildLoreDirectoryToc(rawDir, { maxItems = 140, excludeFloors = null } = {}) {
   const dir = normalizeLoreDirectory(rawDir);
   if (!dir.bookmarks.length) return { text: "", items: [], byRef: /* @__PURE__ */ new Map() };
-  const groups = groupLoreDirectoryTree(dir);
+  const excludedSet = excludeFloors instanceof Set ? excludeFloors : Array.isArray(excludeFloors) ? new Set(excludeFloors) : null;
+  const filteredDir = excludedSet && excludedSet.size ? { ...dir, bookmarks: dir.bookmarks.filter((bm) => !excludedSet.has(bm.floor)) } : dir;
+  if (!filteredDir.bookmarks.length) return { text: "", items: [], byRef: /* @__PURE__ */ new Map() };
+  const groups = groupLoreDirectoryTree(filteredDir);
   const items = [];
   const byRef = /* @__PURE__ */ new Map();
   const lines = [];
@@ -68578,10 +68664,12 @@ var init_loreDirectoryData = __esm({
     });
     LORE_DIR_DEFAULTS = Object.freeze({
       auto_index: false,
-      index_interval: 2,
+      sync_with_summary: true,
+      keep_recent_floors: 6,
+      index_interval: 5,
       include_user_floors: true,
       skip_user_floors: false,
-      batch_size: 4,
+      batch_size: 6,
       max_output_tokens: 0,
       max_tokens_configured: false
     });
@@ -68861,12 +68949,26 @@ function collectRecallCorpus({
   const searchableHistory = hiddenFloors.length > 0 ? hiddenFloors : allowVisibleFallback ? allFloors.filter((r) => !r.inRecentWindow) : [];
   const rawMemory = chatMetadata?.[MEMORY_KEY];
   const segments = Array.isArray(rawMemory?.segments) ? rawMemory.segments.filter((s) => s && s.level !== 2 && Number.isInteger(s.start) && Number.isInteger(s.end) && String(s.summary || "").trim()) : [];
+  let summaryEndFloor = -1;
+  if (rawMemory?.enabled === true && Array.isArray(rawMemory.segments)) {
+    for (const seg of rawMemory.segments) {
+      if (!seg || seg.partial === true || seg.analysis?.complete === false) continue;
+      if (Number.isInteger(seg.end) && seg.end > summaryEndFloor) summaryEndFloor = seg.end;
+    }
+  }
+  const liveContextFloors = /* @__PURE__ */ new Set();
+  for (const row of allFloors) {
+    if (row.inRecentWindow || !row.isHidden && summaryEndFloor >= 0 && row.floor > summaryEndFloor) {
+      liveContextFloors.add(row.floor);
+    }
+  }
   const loreDirectory = normalizeLoreDirectory(chatMetadata?.[LORE_DIR_KEY]);
-  const loreToc = cfg.include_lore_directory && loreDirectory.bookmarks.length ? buildLoreDirectoryToc(loreDirectory, { maxItems: 160 }) : { text: "", items: [], byRef: /* @__PURE__ */ new Map() };
+  const loreToc = cfg.include_lore_directory && loreDirectory.bookmarks.length ? buildLoreDirectoryToc(loreDirectory, { maxItems: 160, excludeFloors: liveContextFloors }) : { text: "", items: [], byRef: /* @__PURE__ */ new Map() };
   return {
     allFloors,
     hiddenFloors,
     searchableHistory,
+    liveContextFloors,
     usingVisibleFallback: hiddenFloors.length === 0 && searchableHistory.length > 0,
     segments,
     loreDirectory,
@@ -68968,7 +69070,7 @@ function parseRecallAssistantJson(rawText) {
     (Array.isArray(list) ? list : []).map((v) => String(v ?? "").replace(/[\[\]\s]/g, "").toUpperCase()).filter((v) => v.startsWith(prefix) && /^\w+$/.test(v))
   )];
   return {
-    reason: cleanLine2(parsed.reason || "", 120) || "\u6309\u76EE\u5F55\u68C0\u7D22\u76F8\u5173\u8003\u636E\u539F\u6587",
+    reason: String(parsed.reason || "").trim() || "\u6309\u76EE\u5F55\u68C0\u7D22\u76F8\u5173\u8003\u636E\u539F\u6587",
     bookmarkIds: normIds(parsed.bookmark_ids ?? parsed.bookmarkIds, "D"),
     floors: [...new Set(floors)],
     keywords
@@ -69065,7 +69167,7 @@ function selectLocalFastRecall(corpus, config2 = ECHO_RECALL_DEFAULTS) {
     const scoredLore = [];
     for (const bm of corpus.loreDirectory.bookmarks) {
       const row = allByFloor.get(bm.floor);
-      if (!row || row.inRecentWindow) continue;
+      if (!row || row.inRecentWindow || corpus.liveContextFloors?.has(bm.floor)) continue;
       const topicFold = fold2(bm.topic);
       const hay = fold2(`${bm.topic} ${bm.label} ${(bm.keywords || []).join(" ")}`);
       let score = 0;
@@ -69615,7 +69717,9 @@ function buildSummaryMessage(result) {
   if (packed.pinned.length) parts.push(`${packed.pinned.length} \u6BB5\u624B\u52A8\u539F\u6587`);
   if (packed.loreSnippets?.length) parts.push(`${packed.loreSnippets.length} \u6BB5\u8003\u636E\u5207\u7247`);
   if (packed.floors.length) parts.push(`${packed.floors.length} \u6BB5\u65E7\u539F\u6587`);
-  const core = parts.length ? `\u672C\u8F6E\u5E26\u5165 ${parts.join("\u3001")}\uFF08\u7EA6 ${packed.tokens} token\uFF09` : reason || "\u672C\u8F6E\u65E5\u5E38\u5BF9\u8BDD\uFF0C\u65E0\u9700\u989D\u5916\u7FFB\u627E\u65E7\u6863";
+  const reasonLine = (reason || "").replace(/\s+/g, " ").trim();
+  const shortReason = reasonLine.length > 120 ? `${reasonLine.slice(0, 119)}\u2026` : reasonLine;
+  const core = parts.length ? `\u672C\u8F6E\u5E26\u5165 ${parts.join("\u3001")}\uFF08\u7EA6 ${packed.tokens} token\uFF09` : shortReason || "\u672C\u8F6E\u65E5\u5E38\u5BF9\u8BDD\uFF0C\u65E0\u9700\u989D\u5916\u7FFB\u627E\u65E7\u6863";
   return fallbackNotice ? `${core} \xB7 ${fallbackNotice}` : core;
 }
 function getBibleRecallInjectionPreview() {
@@ -70118,6 +70222,7 @@ function refreshStoryBibleInjection() {
     const inputs = [
       bible,
       bible?.revision,
+      bible?.lastReviewedFloor,
       config2.index_tokens,
       config2.knowledge_tokens,
       config2.inject_depth,
@@ -70128,25 +70233,29 @@ function refreshStoryBibleInjection() {
       ...recent.flatMap((message) => [message?.mes, message?.name, message?.is_user])
     ];
     if (archiveContextCurrent(residentInjection?.owner) && residentInjection.inputs?.length === inputs.length && inputs.every((value, i) => value === residentInjection.inputs[i])) return false;
-    const index2 = composeBibleIndex(bible, config2, estimateTokens);
+    const currentFloor = Math.max(0, ctx2.chat.length - 1);
+    const hasUnreviewedTail = Number.isInteger(bible?.lastReviewedFloor) && bible.lastReviewedFloor >= 0 && currentFloor > bible.lastReviewedFloor;
+    const index2 = composeBibleIndex(bible, config2, estimateTokens, { hasUnreviewedTail });
     const speakerNames = [...new Set(recent.filter((m) => !m.is_user && m.name).map((m) => String(m.name).trim()).filter(Boolean))];
     const knowledge = bible?.entries?.length ? composeBibleKnowledge(bible, config2, estimateTokens, {
       recentText: recent.map((message) => extractFloorText(message, rules)).join("\n"),
       respondingName: ctx2.name2 || "",
       speakerNames,
-      currentFloor: Math.max(0, ctx2.chat.length - 1)
+      currentFloor
     }) : emptyPrompt2;
     if (!archiveContextCurrent(owner)) return false;
     next = { owner, inputs, index: index2, knowledge };
     if (index2.text || knowledge.text) {
       const visibleCount = ctx2.chat.filter((message) => message && !message.is_system).length;
-      depth = Math.min(config2.inject_depth, Math.max(0, visibleCount - 1));
+      const unreviewedVisible = hasUnreviewedTail ? ctx2.chat.slice(bible.lastReviewedFloor + 1).filter((m) => m && !m.is_system && !m.is_hidden && !m.extra?.is_hidden).length : 0;
+      const preferredDepth = Math.max(config2.inject_depth, 4, unreviewedVisible);
+      depth = Math.min(preferredDepth, Math.max(0, visibleCount - 1));
     }
   }
   if (!next && !residentInjection && promptsInitialized) return false;
   try {
     const chatKey2 = next?.owner?.archiveKey || "";
-    setMemoryPromptSlot("bible_index", { text: next?.index.text || "", depth: Math.max(depth, 4), chatKey: chatKey2 });
+    setMemoryPromptSlot("bible_index", { text: next?.index.text || "", depth, chatKey: chatKey2 });
     setMemoryPromptSlot("bible_knowledge", { text: next?.knowledge.text || "", depth, chatKey: chatKey2 });
     residentInjection = next;
     promptsInitialized = true;
@@ -70202,21 +70311,40 @@ function resolveBibleConnection() {
     stream: Boolean(getToolboxStream(data, "memory"))
   };
 }
-async function runStoryBibleReview({ manual = true, maxFloorsPerBatch = 6 } = {}) {
+async function runStoryBibleReview({ manual = true, maxFloorsPerBatch = 6, targetEndFloor = null } = {}) {
   const ctx2 = getContextSafe2();
   if (!ctx2) throw new Error("\u8BF7\u5148\u6253\u5F00\u4E00\u4E2A\u804A\u5929\u3002");
   if (busy2) return null;
-  const batchSize = Math.max(1, Math.min(12, Number(maxFloorsPerBatch) || 6));
+  const cfg = getStoryBibleConfig();
+  const baseBatchSize = Math.max(1, Math.min(12, Number(maxFloorsPerBatch) || 6));
   let bible = readBible(ctx2);
   const firstStart = Math.max(0, bible.lastReviewedFloor + 1);
-  const lastFloor = ctx2.chat.length - 1;
+  const maxChatFloor = ctx2.chat.length - 1;
+  let lastFloor = maxChatFloor;
+  if (!manual) {
+    if (Number.isInteger(targetEndFloor)) {
+      lastFloor = Math.min(maxChatFloor, targetEndFloor);
+    } else {
+      const win = computeArchiveAutoWindow(ctx2.chat, bible.lastReviewedFloor, {
+        syncWithSummary: cfg.sync_with_summary,
+        summaryData: ctx2.chatMetadata?.[MEMORY_KEY],
+        keepRecentFloors: cfg.keep_recent_floors,
+        triggerInterval: cfg.review_interval
+      });
+      if (!win.shouldRun) return { skipped: true, applied: [] };
+      lastFloor = Math.min(maxChatFloor, win.targetEndFloor);
+    }
+  }
   if (firstStart > lastFloor) {
-    lastStatus = "\u6240\u6709\u697C\u5C42\u5747\u5DF2\u5BA1\u7A3F\u5B8C\u6210";
-    notify8();
+    if (manual) {
+      lastStatus = "\u6240\u6709\u697C\u5C42\u5747\u5DF2\u5BA1\u7A3F\u5B8C\u6210";
+      notify8();
+    }
     return { skipped: true, applied: [] };
   }
   const totalPendingFloors = lastFloor - firstStart + 1;
-  const totalBatches = manual ? Math.ceil(totalPendingFloors / batchSize) : 1;
+  const batchSize = !manual && totalPendingFloors <= Math.max(baseBatchSize, 10) ? totalPendingFloors : baseBatchSize;
+  const totalBatches = Math.ceil(totalPendingFloors / batchSize);
   let completedFloors = 0;
   let completedBatches = 0;
   let totalApplied = [];
@@ -70228,7 +70356,7 @@ async function runStoryBibleReview({ manual = true, maxFloorsPerBatch = 6 } = {}
     state: "running",
     phase: "preparing",
     completedFloors: 0,
-    totalFloors: manual ? totalPendingFloors : Math.min(batchSize, totalPendingFloors),
+    totalFloors: totalPendingFloors,
     completedBatches: 0,
     totalBatches,
     currentBatch: 1,
@@ -70240,12 +70368,10 @@ async function runStoryBibleReview({ manual = true, maxFloorsPerBatch = 6 } = {}
   notify8();
   try {
     const { conn, stream } = resolveBibleConnection();
-    const cfg = getStoryBibleConfig();
     let cursor = firstStart;
     let batchNo = 0;
     while (cursor <= lastFloor) {
       if (stopRequested) break;
-      if (!manual && batchNo >= 1) break;
       if (getContextSafe2()?.chat !== ctx2.chat) {
         throw new Error("\u804A\u5929\u5DF2\u5207\u6362\uFF0C\u672C\u8F6E\u5BA1\u7A3F\u5DF2\u4E2D\u6B62\uFF08\u6B64\u524D\u5DF2\u5B8C\u6210\u7684\u6279\u6B21\u5DF2\u4FDD\u5B58\uFF09\u3002");
       }
@@ -70470,14 +70596,33 @@ function exportStoryBibleAsWorldbook() {
   const title = `${ctx2?.name2 || "\u6D3B\u6001\u8BBE\u5B9A"}_\u8BBE\u5B9A\u7EF4\u57FA\u5BFC\u51FA`;
   return exportBibleToWorldbook(bible, title);
 }
+async function syncStoryBibleWithSummary() {
+  const ctx2 = getContextSafe2();
+  const config2 = getStoryBibleConfig();
+  if (!ctx2 || !config2.enabled || !config2.auto_review || !config2.sync_with_summary || busy2) return null;
+  const bible = readBible(ctx2);
+  const win = computeArchiveAutoWindow(ctx2.chat, bible.lastReviewedFloor, {
+    syncWithSummary: true,
+    summaryData: ctx2.chatMetadata?.[MEMORY_KEY],
+    keepRecentFloors: config2.keep_recent_floors,
+    triggerInterval: config2.review_interval
+  });
+  if (win.mode !== "summary" || !win.shouldRun) return null;
+  return runStoryBibleReview({ manual: false, targetEndFloor: win.targetEndFloor });
+}
 function maybeAutoReview() {
   const ctx2 = getContextSafe2();
   const config2 = getStoryBibleConfig();
   if (!ctx2 || !config2.enabled || !config2.auto_review || busy2) return;
   const bible = readBible(ctx2);
-  const pending4 = ctx2.chat.length - 1 - bible.lastReviewedFloor;
-  if (pending4 >= config2.review_interval) {
-    void runStoryBibleReview({ manual: false });
+  const win = computeArchiveAutoWindow(ctx2.chat, bible.lastReviewedFloor, {
+    syncWithSummary: config2.sync_with_summary,
+    summaryData: ctx2.chatMetadata?.[MEMORY_KEY],
+    keepRecentFloors: config2.keep_recent_floors,
+    triggerInterval: config2.review_interval
+  });
+  if (win.shouldRun) {
+    void runStoryBibleReview({ manual: false, targetEndFloor: win.targetEndFloor });
   }
 }
 function initStoryBible() {
@@ -70745,6 +70890,12 @@ function getLoreDirectoryView() {
   const directory = readLoreDirectory(ctx2);
   const totalFloors = ctx2?.chat?.length || 0;
   const pendingFloors = Math.max(0, totalFloors - 1 - directory.lastIndexedFloor);
+  const autoWindow = ctx2 ? computeArchiveAutoWindow(ctx2.chat, directory.lastIndexedFloor, {
+    syncWithSummary: config2.sync_with_summary,
+    summaryData: ctx2.chatMetadata?.[MEMORY_KEY],
+    keepRecentFloors: config2.keep_recent_floors,
+    triggerInterval: config2.index_interval
+  }) : { mode: "standalone", shouldRun: false, targetEndFloor: -1, pendingFloors: 0 };
   const groups = groupLoreDirectoryTree(directory);
   return {
     available: Boolean(ctx2),
@@ -70755,6 +70906,7 @@ function getLoreDirectoryView() {
     totalTopics: groups.reduce((sum, g) => sum + g.topics.length, 0),
     totalFloors,
     pendingFloors,
+    autoWindow,
     busy: busy3,
     error: lastError2,
     status: lastStatus2,
@@ -70773,22 +70925,40 @@ function cancelLoreDirectoryIndex() {
   }
   notify9();
 }
-async function runLoreDirectoryIndex({ manual = true, maxFloorsPerBatch = null } = {}) {
+async function runLoreDirectoryIndex({ manual = true, maxFloorsPerBatch = null, targetEndFloor = null } = {}) {
   const ctx2 = getContextSafe3();
   if (!ctx2) throw new Error("\u8BF7\u5148\u6253\u5F00\u4E00\u6BB5\u89D2\u8272\u804A\u5929\u3002");
   if (busy3) return null;
   const cfg = getLoreDirectoryConfig();
-  const batchSize = Math.max(1, Math.min(10, Number(maxFloorsPerBatch) || cfg.batch_size || 4));
+  const baseBatchSize = Math.max(1, Math.min(12, Number(maxFloorsPerBatch) || cfg.batch_size || 6));
   let directory = readLoreDirectory(ctx2);
   const firstStart = Math.max(0, directory.lastIndexedFloor + 1);
-  const lastFloor = ctx2.chat.length - 1;
+  const maxChatFloor = ctx2.chat.length - 1;
+  let lastFloor = maxChatFloor;
+  if (!manual) {
+    if (Number.isInteger(targetEndFloor)) {
+      lastFloor = Math.min(maxChatFloor, targetEndFloor);
+    } else {
+      const win = computeArchiveAutoWindow(ctx2.chat, directory.lastIndexedFloor, {
+        syncWithSummary: cfg.sync_with_summary,
+        summaryData: ctx2.chatMetadata?.[MEMORY_KEY],
+        keepRecentFloors: cfg.keep_recent_floors,
+        triggerInterval: cfg.index_interval
+      });
+      if (!win.shouldRun) return { skipped: true, addedCount: 0 };
+      lastFloor = Math.min(maxChatFloor, win.targetEndFloor);
+    }
+  }
   if (firstStart > lastFloor) {
-    lastStatus2 = "\u6240\u6709\u697C\u5C42\u5747\u5DF2\u5F52\u7C7B\u5B8C\u6210";
-    notify9();
+    if (manual) {
+      lastStatus2 = "\u6240\u6709\u697C\u5C42\u5747\u5DF2\u5F52\u7C7B\u5B8C\u6210";
+      notify9();
+    }
     return { skipped: true, addedCount: 0 };
   }
   const totalPending = lastFloor - firstStart + 1;
-  const totalBatches = manual ? Math.ceil(totalPending / batchSize) : 1;
+  const batchSize = !manual && totalPending <= Math.max(baseBatchSize, 10) ? totalPending : baseBatchSize;
+  const totalBatches = Math.ceil(totalPending / batchSize);
   let completedBatches = 0;
   let totalAdded = 0;
   busy3 = true;
@@ -70809,7 +70979,6 @@ async function runLoreDirectoryIndex({ manual = true, maxFloorsPerBatch = null }
     let batchNo = 0;
     while (cursor <= lastFloor) {
       if (stopRequested2) break;
-      if (!manual && batchNo >= 1) break;
       if (getContextSafe3()?.chat !== ctx2.chat) {
         throw new Error("\u804A\u5929\u5DF2\u5207\u6362\uFF0C\u6BB5\u843D\u5F52\u7C7B\u5DF2\u4E2D\u6B62\uFF08\u6B64\u524D\u5DF2\u5B8C\u6210\u6279\u6B21\u5DF2\u4FDD\u5B58\uFF09\u3002");
       }
@@ -70934,14 +71103,33 @@ function refreshLoreDirectoryAfterUndo() {
   lastStatus2 = "";
   notify9();
 }
+async function syncLoreDirectoryWithSummary() {
+  const ctx2 = getContextSafe3();
+  const cfg = getLoreDirectoryConfig();
+  if (!ctx2 || !cfg.auto_index || !cfg.sync_with_summary || busy3) return null;
+  const dir = readLoreDirectory(ctx2);
+  const win = computeArchiveAutoWindow(ctx2.chat, dir.lastIndexedFloor, {
+    syncWithSummary: true,
+    summaryData: ctx2.chatMetadata?.[MEMORY_KEY],
+    keepRecentFloors: cfg.keep_recent_floors,
+    triggerInterval: cfg.index_interval
+  });
+  if (win.mode !== "summary" || !win.shouldRun) return null;
+  return runLoreDirectoryIndex({ manual: false, targetEndFloor: win.targetEndFloor });
+}
 function maybeAutoIndex() {
   const ctx2 = getContextSafe3();
   const cfg = getLoreDirectoryConfig();
   if (!ctx2 || !cfg.auto_index || busy3) return;
   const dir = readLoreDirectory(ctx2);
-  const pending4 = ctx2.chat.length - 1 - dir.lastIndexedFloor;
-  if (pending4 >= cfg.index_interval) {
-    void runLoreDirectoryIndex({ manual: false });
+  const win = computeArchiveAutoWindow(ctx2.chat, dir.lastIndexedFloor, {
+    syncWithSummary: cfg.sync_with_summary,
+    summaryData: ctx2.chatMetadata?.[MEMORY_KEY],
+    keepRecentFloors: cfg.keep_recent_floors,
+    triggerInterval: cfg.index_interval
+  });
+  if (win.shouldRun) {
+    void runLoreDirectoryIndex({ manual: false, targetEndFloor: win.targetEndFloor });
   }
 }
 function initLoreDirectory() {
@@ -71184,6 +71372,27 @@ import {
   extension_prompt_roles as extension_prompt_roles8,
   refreshSwipeButtons
 } from "../../../../script.js";
+function triggerFollowerArchiveSync() {
+  if (generationActive) return;
+  const runRelay = async () => {
+    if (generationActive) return;
+    try {
+      await syncLoreDirectoryWithSummary();
+    } catch (err) {
+      console.warn("[StoryMemory] \u8003\u636E\u76EE\u5F55\u540C\u6B65\u5F52\u6863\u5931\u8D25:", err);
+    }
+    if (generationActive) return;
+    try {
+      await syncStoryBibleWithSummary();
+    } catch (err) {
+      console.warn("[StoryMemory] \u8BBE\u5B9A\u7EF4\u57FA\u540C\u6B65\u5BA1\u7A3F\u5931\u8D25:", err);
+    }
+  };
+  const next = (followerSyncPromise || Promise.resolve()).then(runRelay, runRelay);
+  followerSyncPromise = next.finally(() => {
+    if (followerSyncPromise === next) followerSyncPromise = null;
+  });
+}
 function rememberProgressKind(kind) {
   if (latestProgressTask?.task === getStoryMemoryTask() && latestProgressTask.ctx && sameChat3(latestProgressTask.ctx) && latestProgressTask.task.kind !== "evolution") latestProgressTask.kind = kind;
 }
@@ -72344,6 +72553,7 @@ async function runStoryMemorySummary(force, retrying, taskOwner) {
     }
     const applied = await mutate2(() => commitResult(task));
     if (applied && memoryFor3(ctx2).enabled) {
+      triggerFollowerArchiveSync();
       try {
         await mergeSegmentsIfDue(ctx2, owner, null, taskOwner);
       } catch (cause) {
@@ -72834,11 +73044,15 @@ function initStoryMemory() {
     if (pending2) {
       const task = pending2;
       pending2 = null;
-      void mutate2(() => commitResult(task)).then(() => {
+      void mutate2(() => commitResult(task)).then((applied) => {
+        if (applied) triggerFollowerArchiveSync();
         if (sameChat3(task.ctx) && !planSegmentMerge(memoryFor3(task.ctx), getStoryMemoryConfig())) finishSummaryProgress(task.progress);
         schedule3();
       }).catch((cause) => reportError(cause, task.operation));
-    } else if (!stopped3 && !["quiet", "impersonate"].includes(generationType4) && last && !last.is_user && !last.is_system) schedule3();
+    } else {
+      triggerFollowerArchiveSync();
+      if (!stopped3 && !["quiet", "impersonate"].includes(generationType4) && last && !last.is_user && !last.is_system) schedule3();
+    }
     notify10();
   };
   eventSource11.on(event_types11.GENERATION_ENDED, finishGeneration2);
@@ -72895,7 +73109,7 @@ function initStoryMemory() {
   }).catch(reportError);
   else schedule3();
 }
-var subscribers, reportedErrors, textChanges3, initialized9, generationActive, generationType4, stopped3, timer3, retryTimer, retryOperation, job3, pending2, writing5, status2, error3, memoryProgress, progressSequence3, memoryEpoch, latestProgressTask, timeNotices, emptyInjection, publishedInjection2;
+var subscribers, reportedErrors, textChanges3, initialized9, generationActive, generationType4, stopped3, timer3, retryTimer, retryOperation, job3, pending2, writing5, status2, error3, memoryProgress, progressSequence3, memoryEpoch, latestProgressTask, followerSyncPromise, timeNotices, emptyInjection, publishedInjection2;
 var init_storyMemory = __esm({
   "src/core/storyMemory.js"() {
     init_storage();
@@ -72940,6 +73154,7 @@ var init_storyMemory = __esm({
     progressSequence3 = 0;
     memoryEpoch = 0;
     latestProgressTask = null;
+    followerSyncPromise = null;
     subscribeTimetrace((notification) => {
       if (notification?.displayOnly) {
         notify10();
@@ -91592,12 +91807,14 @@ function openStoryMemorySettingsWindow(options2 = {}) {
                         </div>`)}
                     ${group2("bible", "\u6D3B\u6001\u8BBE\u5B9A\u7EF4\u57FA", "\u6700\u65B0\u6D3B\u8DC3\u73B0\u72B6\u76EE\u5F55\u4E0E\u4EBA\u7269\u77E5\u60C5\u8FB9\u754C", `
                         <label class="t-memory-field"><span><input type="checkbox" data-bible-setting="enabled" ${bibleDraft.enabled === true ? "checked" : ""}> \u542F\u7528\u6D3B\u6001\u8BBE\u5B9A\u7EF4\u57FA\u6CE8\u5165</span><small>\u9ED8\u8BA4\u5173\u95ED\u3002\u5F00\u542F\u540E\u6CE8\u5165\u300A\u6D3B\u6001\u8BBE\u5B9A\u603B\u76EE\u5F55\u300B\u548C\u300A\u4EBA\u7269\u4E8B\u6001\u77E5\u60C5\u8868\u300B\uFF1B\u7EC6\u8282\u68C0\u7D22\u4ECD\u7531\u56DE\u58F0\u53EC\u56DE\u72EC\u7ACB\u8D1F\u8D23\u3002</small></label>
-                        <label class="t-memory-field"><span><input type="checkbox" data-bible-setting="auto_review" ${bibleDraft.auto_review === true ? "checked" : ""}> \u56DE\u590D\u540E\u81EA\u52A8\u540E\u53F0\u5BA1\u7A3F\uFF08Wiki Diff\uFF09</span><small>\u9ED8\u8BA4\u5173\u95ED\u3002\u4E24\u9879\u90FD\u5F00\u542F\u65F6\uFF0C\u6309\u95F4\u9694\u697C\u6570\u4F7F\u7528\u300C\u6545\u4E8B\u8BB0\u5FC6\u300D\u7684 API \u65B9\u6848\u5BA1\u7A3F\u3002</small></label>
+                        <label class="t-memory-field"><span><input type="checkbox" data-bible-setting="auto_review" ${bibleDraft.auto_review === true ? "checked" : ""}> \u56DE\u590D\u540E\u81EA\u52A8\u540E\u53F0\u5BA1\u7A3F\uFF08Wiki Diff\uFF09</span><small>\u9ED8\u8BA4\u5173\u95ED\u3002\u4E24\u9879\u90FD\u5F00\u542F\u65F6\uFF0C\u4F7F\u7528\u300C\u6545\u4E8B\u8BB0\u5FC6\u300D\u7684 API \u65B9\u6848\u5728\u540E\u53F0\u81EA\u52A8\u7EF4\u62A4\u8BBE\u5B9A\u4E0E\u77E5\u60C5\u8FB9\u754C\u3002</small></label>
+                        <label class="t-memory-field"><span><input type="checkbox" data-bible-setting="sync_with_summary" ${bibleDraft.sync_with_summary !== false ? "checked" : ""}> \u8DDF\u968F\u300C\u5267\u60C5\u6574\u7406\u300D\u540C\u6B65\u5BA1\u7A3F\uFF08\u63A8\u8350\uFF09</span><small>\u5F00\u542F\u4E14\u5F53\u524D\u804A\u5929\u5DF2\u542F\u7528\u5267\u60C5\u6574\u7406\u65F6\uFF0C\u6BCF\u6B21\u603B\u7ED3\u5F52\u6863\u5E76\u9690\u85CF\u4E00\u6279\u65E7\u697C\u540E\u81EA\u52A8\u63A5\u529B\u5BA1\u7A3F\u540C\u4E00\u6279\uFF0C\u8DF3\u8FC7\u4ECD\u7559\u5728\u4E0A\u4E0B\u6587\u91CC\u7684\u6700\u65B0\u51E0\u8F6E\u5BF9\u8BDD\uFF1B\u672A\u542F\u7528\u5267\u60C5\u6574\u7406\u6216\u5173\u95ED\u6B64\u9879\u65F6\uFF0C\u6309\u4E0B\u65B9\u4FDD\u7559\u697C\u6570\u4E0E\u95F4\u9694\u89E6\u53D1\u3002</small></label>
                         <div class="t-memory-settings-grid">
-                            <label class="t-memory-field"><span>\u81EA\u52A8\u5BA1\u7A3F\u95F4\u9694\uFF08\u697C\uFF09</span><input class="t-input" type="number" min="1" max="10" data-bible-setting="review_interval" value="${escape7(bibleDraft.review_interval)}"><small>\u9ED8\u8BA4\u6BCF 2 \u697C\u5BA1\u7A3F\u4E00\u6B21\u3002</small></label>
+                            <label class="t-memory-field"><span>\u4FDD\u7559\u6700\u65B0\u51E0\u697C\u4E0D\u81EA\u52A8\u5BA1\u7A3F</span><input class="t-input" type="number" min="0" max="30" data-bible-setting="keep_recent_floors" value="${escape7(bibleDraft.keep_recent_floors)}"><small>\u9ED8\u8BA4 6 \u697C\uFF08\u7EA6 3 \u8F6E\u5BF9\u8BDD\uFF09\uFF1B\u672A\u8DDF\u968F\u5267\u60C5\u6574\u7406\u65F6\u6309\u6B64\u907F\u5F00\u6700\u65B0\u4E0A\u4E0B\u6587\u3002</small></label>
+                            <label class="t-memory-field"><span>\u672A\u8DDF\u968F\u603B\u7ED3\u65F6\u7684\u5BA1\u7A3F\u95F4\u9694\uFF08\u697C\uFF09</span><input class="t-input" type="number" min="1" max="30" data-bible-setting="review_interval" value="${escape7(bibleDraft.review_interval)}"><small>\u9ED8\u8BA4\u6512\u591F 5 \u697C\u5BA1\u7A3F\u4E00\u6B21\u3002</small></label>
                             <label class="t-memory-field"><span>\u5E38\u9A7B\u603B\u76EE\u5F55 token \u9884\u7B97</span><input class="t-input" type="number" min="200" max="3000" data-bible-setting="index_tokens" value="${escape7(bibleDraft.index_tokens)}"><small>\u9ED8\u8BA4 900\uFF1B\u4EC5\u6CE8\u5165\u5F53\u524D\u6D3B\u8DC3\u6761\u76EE\u7684\u6700\u65B0\u73B0\u72B6\u3002</small></label>
                             <label class="t-memory-field"><span>\u77E5\u60C5\u8868 token \u9884\u7B97</span><input class="t-input" type="number" min="300" max="6000" data-bible-setting="knowledge_tokens" value="${escape7(bibleDraft.knowledge_tokens ?? bibleDraft.cards_tokens)}"><small>\u9ED8\u8BA4 1200\uFF1B\u4EC5\u6309\u6700\u8FD1 5 \u697C\u53EF\u89C1\u5BF9\u8BDD\u5339\u914D\u5728\u573A\u76F8\u5173\u4EBA\u7269\u7684\u76F2\u533A\u4E0E\u5F53\u524D\u8BEF\u533A\u3002</small></label>
-                            <label class="t-memory-field"><span>\u6CE8\u5165\u6DF1\u5EA6</span><input class="t-input" type="number" min="0" max="10" data-bible-setting="inject_depth" value="${escape7(bibleDraft.inject_depth)}"><small>0\uFF1D\u7D27\u8D34\u6700\u65B0\u6D88\u606F\uFF0C\u9ED8\u8BA4 1\u3002</small></label>
+                            <label class="t-memory-field"><span>\u6CE8\u5165\u6DF1\u5EA6</span><input class="t-input" type="number" min="0" max="10" data-bible-setting="inject_depth" value="${escape7(bibleDraft.inject_depth)}"><small>\u9ED8\u8BA4 4\uFF0C\u968F\u300A\u6545\u4E8B\u957F\u671F\u6863\u6848\u300B\u6392\u5728\u4FDD\u7559\u7684\u6700\u8FD1\u51E0\u697C\u5BF9\u8BDD\u4E4B\u524D\u3002</small></label>
                             <label class="t-memory-field"><span>\u5BA1\u7A3F\u56DE\u590D token \u4E0A\u9650</span><input class="t-input" type="number" min="0" max="65536" data-bible-setting="max_output_tokens" value="${escape7(bibleDraft.max_output_tokens)}"><small>\u9ED8\u8BA4 8192\uFF1B\u586B 0 \u8868\u793A\u4E0D\u9650\u5236 max_tokens\uFF08\u63A8\u7406\u6A21\u578B\u9632\u622A\u65AD\u63A8\u8350\uFF09\u3002</small></label>
                         </div>`)}
                     ${group2("timetrace", "\u56DE\u58F0\u65F6\u75D5", "\u6545\u4E8B\u65F6\u95F4\u3001\u5386\u6CD5\u5929\u6C14\u4E0E\u4EBA\u7269\u56FE\u9274", `
@@ -91940,17 +92157,17 @@ var init_storyMemorySettingsWindow = __esm({
       },
       standard: {
         label: "\u6807\u51C6\u9632\u5403\u8BBE\u5B9A\u7248\uFF08\u63A8\u8350\uFF09",
-        desc: "\u5267\u60C5\u603B\u7ED3 + \u6D3B\u6001\u8BBE\u5B9A\u7EF4\u57FA\uFF08\u6BCF 3 \u697C\u5BA1\u7A3F\uFF0C\u9632\u5403\u8BBE\u5B9A\u4E0E\u9632\u89D2\u8272\u672A\u535C\u5148\u77E5\uFF09\uFF0C\u4E0D\u5F00\u9010\u697C\u65F6\u75D5\u3002",
+        desc: "\u5267\u60C5\u603B\u7ED3 + \u6D3B\u6001\u8BBE\u5B9A\u7EF4\u57FA\uFF08\u8DDF\u968F\u603B\u7ED3\u540C\u6B65\u5BA1\u7A3F\uFF0C\u9632\u5403\u8BBE\u5B9A\u4E0E\u9632\u89D2\u8272\u672A\u535C\u5148\u77E5\uFF09\uFF0C\u4E0D\u5F00\u9010\u697C\u65F6\u75D5\u3002",
         memory: { keep_floors: 3, trigger_floors: 5, merge_segments: 0, recent_segments: 2 },
-        bible: { enabled: true, auto_review: true, review_interval: 3 },
+        bible: { enabled: true, auto_review: true, sync_with_summary: true, keep_recent_floors: 6, review_interval: 5 },
         timeEnabled: false,
         timetrace: { atlas_inject_enabled: false }
       },
       full: {
         label: "\u5B8C\u6574\u6863\u6848\u7248",
-        desc: "\u5168\u5F00\uFF1A\u5267\u60C5\u603B\u7ED3 + \u8BBE\u5B9A\u7EF4\u57FA + \u56DE\u58F0\u65F6\u75D5\u4E0E\u4EBA\u7269\u56FE\u9274\u6CE8\u5165\uFF0C\u9002\u5408\u91CD\u5EA6\u957F\u7BC7\u4E0E\u8DD1\u56E2\u8003\u636E\u3002",
+        desc: "\u5168\u5F00\uFF1A\u5267\u60C5\u603B\u7ED3 + \u8BBE\u5B9A\u7EF4\u57FA\uFF08\u8DDF\u968F\u603B\u7ED3\u540C\u6B65\uFF09 + \u56DE\u58F0\u65F6\u75D5\u4E0E\u4EBA\u7269\u56FE\u9274\u6CE8\u5165\uFF0C\u9002\u5408\u91CD\u5EA6\u957F\u7BC7\u4E0E\u8DD1\u56E2\u8003\u636E\u3002",
         memory: { keep_floors: 3, trigger_floors: 5, merge_segments: 0, recent_segments: 2 },
-        bible: { enabled: true, auto_review: true, review_interval: 2 },
+        bible: { enabled: true, auto_review: true, sync_with_summary: true, keep_recent_floors: 6, review_interval: 5 },
         timeEnabled: true,
         timetrace: { mode: "api", facts_enabled: true, atlas_inject_enabled: true }
       }
@@ -95209,7 +95426,20 @@ function openRetrievalWindow(options2 = {}) {
                             <label class="t-recall-check-line"><input type="checkbox" data-recall-config="include_history" ${cfg.include_history ? "checked" : ""}> <span>\u515C\u5E95\u8865\u67E5\u5DF2\u9690\u85CF\u7684\u65E9\u671F\u804A\u5929\u65E7\u697C\uFF08\u8865\u5145\u5C1A\u672A\u5F52\u6863\u8FDB\u8003\u636E\u5377\u7684\u539F\u8BDD\u7EC6\u8282\uFF09</span></label>
                             <hr class="t-recall-hairline">
                             <label class="t-recall-check-line"><input type="checkbox" data-lore-config="auto_index" ${loreView.config.auto_index ? "checked" : ""}> <span>\u89D2\u8272\u56DE\u590D\u540E\u540E\u53F0\u81EA\u52A8\u5F52\u6863\u8003\u636E\u76EE\u5F55</span></label>
+                            <label class="t-recall-check-line"><input type="checkbox" data-lore-config="sync_with_summary" ${loreView.config.sync_with_summary ? "checked" : ""}> <span>\u8DDF\u968F\u300C\u5267\u60C5\u603B\u7ED3\u300D\u540C\u6B65\u5F52\u6863\uFF08\u63A8\u8350\uFF1A\u603B\u7ED3\u9690\u85CF\u54EA\u6279\u65E7\u697C\u5C31\u81EA\u52A8\u63A5\u529B\u5F52\u6863\u54EA\u6279\uFF0C\u4E0D\u7FFB\u627E\u8FD8\u5728\u4E0A\u4E0B\u6587\u91CC\u7684\u6700\u65B0\u5BF9\u8BDD\uFF09</span></label>
                             <label class="t-recall-check-line"><input type="checkbox" data-lore-config="include_user_floors" ${loreView.config.include_user_floors ? "checked" : ""}> <span>\u5F52\u6863\u65F6\u4E5F\u7EB3\u5165\u6211\u7684\u53D1\u8A00\u697C\u5C42</span></label>
+                        </div>
+                        <div class="t-memory-settings-grid t-recall-maint-grid">
+                            <label class="t-memory-field">
+                                <span>\u4FDD\u7559\u6700\u65B0\u51E0\u697C\u4E0D\u81EA\u52A8\u5F52\u6863</span>
+                                <input class="t-input" type="number" min="0" max="30" step="1" data-lore-config="keep_recent_floors" value="${loreView.config.keep_recent_floors}">
+                                <small>\u9ED8\u8BA4 6 \u697C\uFF08\u7EA6 3 \u8F6E\u5BF9\u8BDD\uFF0C\u7559\u7ED9\u4E0A\u4E0B\u6587\uFF09\uFF1B\u5F53\u524D\u804A\u5929\u672A\u542F\u7528\u5267\u60C5\u603B\u7ED3\u6216\u5173\u95ED\u201C\u8DDF\u968F\u603B\u7ED3\u201D\u65F6\u6309\u6B64\u4FDD\u7559\u3002</small>
+                            </label>
+                            <label class="t-memory-field">
+                                <span>\u672A\u8DDF\u968F\u603B\u7ED3\u65F6\u6512\u6EE1\u51E0\u697C\u5F52\u6863\u4E00\u6B21</span>
+                                <input class="t-input" type="number" min="1" max="30" step="1" data-lore-config="index_interval" value="${loreView.config.index_interval}">
+                                <small>\u9ED8\u8BA4 5 \u697C\uFF1B\u4FDD\u7559\u7A97\u53E3\u4E4B\u5916\u7684\u65E7\u697C\u6512\u591F\u6B64\u6570\u540E\u81EA\u52A8\u5F52\u6863\u4E00\u6279\u3002</small>
+                            </label>
                         </div>
                     </div>
                 </details>
@@ -95288,7 +95518,11 @@ function openRetrievalWindow(options2 = {}) {
                         <div class="t-recall-maint-sheet">
                             <label class="t-recall-check-line">
                                 <input type="checkbox" data-lore-config="auto_index" ${loreView.config.auto_index ? "checked" : ""}>
-                                <span>\u89D2\u8272\u65B0\u56DE\u590D\u540E\u5728\u540E\u53F0\u81EA\u52A8\u5F52\u6863\uFF08\u6BCF\u6512\u6EE1 ${loreView.config.index_interval} \u697C\u81EA\u52A8\u6574\u7406\u4E00\u6279\uFF09</span>
+                                <span>\u5F00\u542F\u540E\u53F0\u81EA\u52A8\u5F52\u6863\uFF08${loreView.autoWindow?.mode === "summary" ? "\u5F53\u524D\u804A\u5929\u5DF2\u8054\u52A8\u8DDF\u968F\u300C\u5267\u60C5\u603B\u7ED3\u300D\u540C\u6B65\u5F52\u6863" : `\u4FDD\u7559\u6700\u65B0 ${loreView.config.keep_recent_floors} \u697C\uFF0C\u65E7\u697C\u6BCF\u6EE1 ${loreView.config.index_interval} \u697C\u81EA\u52A8\u6574\u7406`}\uFF09</span>
+                            </label>
+                            <label class="t-recall-check-line">
+                                <input type="checkbox" data-lore-config="sync_with_summary" ${loreView.config.sync_with_summary ? "checked" : ""}>
+                                <span>\u8DDF\u968F\u300C\u5267\u60C5\u603B\u7ED3\u300D\u540C\u6B65\u5F52\u6863\uFF08\u63A8\u8350\uFF1A\u603B\u7ED3\u6536\u8D77\u54EA\u6279\u65E7\u697C\u5C31\u81EA\u52A8\u5F52\u6863\u54EA\u6279\uFF0C\u907F\u5F00\u4ECD\u5728\u4E0A\u4E0B\u6587\u91CC\u7684\u6700\u65B0\u51E0\u8F6E\u5BF9\u8BDD\uFF09</span>
                             </label>
                             <label class="t-recall-check-line">
                                 <input type="checkbox" data-lore-config="include_user_floors" ${loreView.config.include_user_floors ? "checked" : ""}>
@@ -95296,14 +95530,19 @@ function openRetrievalWindow(options2 = {}) {
                             </label>
                             <div class="t-recall-maint-grid">
                                 <label class="t-memory-field">
-                                    <span>\u6BCF\u6279\u5B8C\u6574\u53D1\u9001\u51E0\u697C\u539F\u6587</span>
-                                    <input class="t-input" type="number" min="1" max="10" step="1" data-lore-config="batch_size" value="${loreView.config.batch_size}">
-                                    <small>\u9ED8\u8BA4 4 \u697C\uFF1B\u5355\u697C\u5B57\u6570\u5F88\u957F\u65F6\u53EF\u8C03\u4E3A 2\uFF5E3 \u697C\uFF0C\u786E\u4FDD\u6BCF\u697C\u539F\u6587\u5B8C\u6574\u9001\u5165\u3002</small>
+                                    <span>\u4FDD\u7559\u6700\u65B0\u51E0\u697C\u4E0D\u81EA\u52A8\u5F52\u6863</span>
+                                    <input class="t-input" type="number" min="0" max="30" step="1" data-lore-config="keep_recent_floors" value="${loreView.config.keep_recent_floors}">
+                                    <small>\u9ED8\u8BA4 6 \u697C\uFF08\u7EA6 3 \u8F6E\u5BF9\u8BDD\uFF09\uFF1B\u672A\u5F00\u5267\u60C5\u603B\u7ED3\u6216\u5173\u95ED\u201C\u8DDF\u968F\u603B\u7ED3\u201D\u65F6\u6309\u6B64\u4FDD\u7559\u3002</small>
                                 </label>
                                 <label class="t-memory-field">
-                                    <span>\u81EA\u52A8\u5F52\u6863\u89E6\u53D1\u95F4\u9694\uFF08\u697C\uFF09</span>
-                                    <input class="t-input" type="number" min="1" max="10" step="1" data-lore-config="index_interval" value="${loreView.config.index_interval}">
-                                    <small>\u5F00\u542F\u540E\u53F0\u81EA\u52A8\u5F52\u6863\u540E\uFF0C\u6BCF\u65B0\u589E\u51E0\u697C\u81EA\u52A8\u53D1\u9001\u4E00\u6279\u3002</small>
+                                    <span>\u672A\u8DDF\u968F\u603B\u7ED3\u65F6\u6512\u6EE1\u51E0\u697C\u5F52\u6863</span>
+                                    <input class="t-input" type="number" min="1" max="30" step="1" data-lore-config="index_interval" value="${loreView.config.index_interval}">
+                                    <small>\u9ED8\u8BA4 5 \u697C\uFF1B\u4FDD\u7559\u7A97\u53E3\u5916\u7684\u65E7\u697C\u6512\u591F\u6B64\u6570\u540E\u540E\u53F0\u5F52\u6863\u4E00\u6279\u3002</small>
+                                </label>
+                                <label class="t-memory-field">
+                                    <span>\u624B\u52A8/\u5927\u79EF\u538B\u65F6\u6BCF\u6279\u53D1\u9001\u51E0\u697C</span>
+                                    <input class="t-input" type="number" min="1" max="12" step="1" data-lore-config="batch_size" value="${loreView.config.batch_size}">
+                                    <small>\u9ED8\u8BA4 6 \u697C\uFF1B\u5355\u697C\u5B57\u6570\u5F88\u957F\u65F6\u53EF\u8C03\u4E3A 2\uFF5E3 \u697C\uFF0C\u786E\u4FDD\u6BCF\u697C\u539F\u6587\u5B8C\u6574\u9001\u5165\u3002</small>
                                 </label>
                                 <label class="t-memory-field">
                                     <span>\u5355\u6279\u5F52\u6863\u56DE\u590D\u4E0A\u9650\uFF08Token\uFF09</span>
@@ -96898,12 +97137,7 @@ function openSettingsWindow() {
                     <div class="t-form-group"><label class="t-form-label" for="cfg-max-tokens">\u8F93\u51FA Token \u4E0A\u9650</label>
                         <input id="cfg-max-tokens" type="number" class="t-input" min="256" max="32768" step="256" value="${cfg.max_tokens || 4096}">
                         <p class="t-conn-hint">\u63A7\u5236\u5C0F\u5267\u573A\u4E0E\u89C6\u89C9\u5C0F\u8BF4\u5236\u4F5C\u7684\u81EA\u5B9A\u4E49 API \u5355\u6B21\u8F93\u51FA\uFF1B\u9152\u9986\u4E3B\u8FDE\u63A5\u6CBF\u7528\u9152\u9986\u8BBE\u7F6E\u3002</p></div>
-                    <div class="t-form-group"><label class="t-form-label" for="cfg-output-exclusions">\u751F\u6210\u5185\u5BB9\u6392\u9664\u6807\u7B7E</label>
-                        <textarea id="cfg-output-exclusions" class="t-input" rows="3" maxlength="8192" placeholder="\u4F8B\u5982\uFF1Ascratchpad, extra_info, \u5907\u6CE8"></textarea>
-                        <p class="t-conn-hint">\u586B\u5199\u6807\u7B7E\u540D\uFF0C\u591A\u4E2A\u7528\u4E2D\u6587/\u82F1\u6587\u9017\u53F7\u6216\u6362\u884C\u5206\u9694\uFF0C\u4E0D\u533A\u5206\u5927\u5C0F\u5199\uFF1B\u4F1A\u79FB\u9664\u6574\u4E2A\u6807\u7B7E\u5757\u53CA\u5185\u90E8\u5185\u5BB9\u3002\u4E5F\u652F\u6301 &lt;\u6807\u7B7E&gt; \u5199\u6CD5\uFF0C\u6392\u9664 HTML \u6CE8\u91CA\u53EF\u586B &lt;!-- --&gt;\u3002\u7559\u7A7A\u4ECD\u4F7F\u7528\u5185\u7F6E\u6E05\u6D17\u3002</p>
-                        <p class="t-conn-hint">\u4FDD\u5B58\u540E\u7528\u4E8E\u540E\u7EED\u5C0F\u5267\u573A\u751F\u6210\u3001\u91CD\u6F14\u548C\u4E3B\u52A8\u7EED\u5199\uFF1A\u6D41\u5F0F\u9884\u89C8\u3001\u5B8C\u6210\u5B58\u6863\u4E0E\u4E2D\u65AD\u4FDD\u7559\u5171\u7528\u672C\u6B21\u89C4\u5219\u3002\u4E0D\u5F71\u54CD\u9152\u9986\u4E3B\u804A\u5929\u3001\u65E7\u5B58\u6863\uFF0C\u4E5F\u4E0D\u5904\u7406\u914D\u56FE/\u89C6\u89C9\u5C0F\u8BF4\u7684\u5206\u6790\u54CD\u5E94\u3002</p>
-                        <p class="t-conn-hint">\u4E0D\u8981\u8BEF\u586B\u6B63\u6587\u6216\u6837\u5F0F\u6807\u7B7E\uFF08\u5982 \u5C0F\u5267\u573A\u3001html\u3001body\u3001div\u3001style\uFF09\uFF0C\u9664\u975E\u786E\u5B9E\u60F3\u5220\u9664\u6574\u5757\u3002\u5168\u90E8\u8FC7\u6EE4\u65F6\u4F1A\u63D0\u793A\uFF0C\u4E0D\u4F1A\u56DE\u586B\u88AB\u6392\u9664\u7684\u5185\u5BB9\u3002</p>
-                    </div>
+                    <p class="t-conn-hint">\u5C0F\u5267\u573A\u4FDD\u7559\u6A21\u578B\u8FD4\u56DE\u7684\u6587\u672C\uFF1B\u5982\u679C\u6536\u5230\u6A21\u578B\u601D\u8003\uFF0C\u53EF\u5728\u7ED3\u679C\u4E2D\u5C55\u5F00\u67E5\u770B\u3002</p>
                 </div>
 
                 <!-- Tab 8: \u5BFC\u6F14\u6A21\u5F0F -->
@@ -97084,7 +97318,6 @@ function openSettingsWindow() {
         </div>
     </div>`;
   $("#t-overlay").append(html);
-  $("#cfg-output-exclusions").val(typeof cfg.output_exclusions === "string" ? cfg.output_exclusions : "");
   applyStudioTheme(document.getElementById("t-settings-view"));
   mountToolboxSettingsLink(document.getElementById("t-theater-extraction-link"), "theater", { api: false });
   const apiSelector = mountToolboxApiSelector(document.getElementById("t-theater-api-selector"), "theater");
@@ -98276,14 +98509,6 @@ function openSettingsWindow() {
     }
   });
   $("#t-set-save").on("click", () => {
-    let outputExclusions;
-    try {
-      outputExclusions = normalizeTheaterOutputExclusions($("#cfg-output-exclusions").val() || "");
-    } catch (error4) {
-      if (window.toastr) toastr.warning(error4.message);
-      else alert(error4.message);
-      return;
-    }
     try {
       apiSelector.save();
     } catch (error4) {
@@ -98298,7 +98523,6 @@ function openSettingsWindow() {
     const finalCfg = {
       generation_mode: cfg.generation_mode || "narrative",
       history_limit: parseInt($("#cfg-history").val()) || 10,
-      output_exclusions: outputExclusions,
       max_tokens: parseInt($("#cfg-max-tokens").val()) || 4096,
       auto_generate: $("#cfg-auto").is(":checked"),
       auto_chance: parseInt($("#cfg-chance").val()),
@@ -98463,7 +98687,6 @@ var init_settingsWindow = __esm({
     init_studioTheme();
     init_logger();
     init_defaults();
-    init_theaterOutputCleaning();
     init_helpers();
     init_floatingImage();
     init_imageCropper();
@@ -103382,11 +103605,11 @@ function getContinuationSessionRounds(scriptId) {
     round: Number(item2?.round) || idx + 1,
     type: String(item2?.type || "continuation"),
     instruction: String(item2?.instruction || "").trim(),
-    content: String(item2?.content || "").trim(),
+    content: String(item2?.content || ""),
     status: String(item2?.status || "legacy"),
     generationId: String(item2?.generationId || ""),
     timestamp: Number(item2?.timestamp) || 0
-  })).filter((item2) => item2.content.length > 0);
+  })).filter((item2) => item2.content.trim().length > 0);
 }
 function createContinuationRoundKey() {
   const ts = Date.now().toString(36);
@@ -103404,12 +103627,12 @@ function normalizeContinuationRounds(rounds, options2 = {}) {
       round: index2 + 1,
       type: String(item2?.type || (index2 === 0 ? "initial" : "continuation")),
       instruction: String(item2?.instruction || "").trim(),
-      content: String(item2?.content || "").trim(),
+      content: String(item2?.content || ""),
       status: String(item2?.status || "legacy"),
       generationId: String(item2?.generationId || ""),
       timestamp: Number(item2?.timestamp) || 0
     };
-  }).filter((item2) => item2.content.length > 0).slice(0, CONTINUATION_SESSION_MAX_ROUNDS);
+  }).filter((item2) => item2.content.trim().length > 0).slice(0, CONTINUATION_SESSION_MAX_ROUNDS);
 }
 function archiveContinuationBranch(entry) {
   const branchKey = String(entry?.branchKey || "").trim();
@@ -103441,7 +103664,7 @@ function findContinuationRoundAnchor(scriptId, probe6 = {}) {
     for (const candidate of candidates) {
       if (!candidate.branchKey) continue;
       const rounds = normalizeContinuationRounds(candidate.rounds, { persistRoundKeys: false });
-      const index2 = rounds.findIndex((item2) => matchById ? String(item2.generationId || "").trim() === wantedId : item2.content === wantedContent);
+      const index2 = rounds.findIndex((item2) => matchById ? String(item2.generationId || "").trim() === wantedId : item2.content.trim() === wantedContent);
       if (index2 < 0) continue;
       return {
         branchKey: candidate.branchKey,
@@ -103518,8 +103741,8 @@ function restoreContinuationBranchAfterFailedGeneration(scriptId, branchResult) 
 }
 function setContinuationSessionBaseRound(scriptId, scriptName, content, options2 = {}) {
   if (!scriptId) return;
-  const textContent = String(content || "").trim();
-  if (!textContent) return;
+  const textContent = String(content || "");
+  if (!textContent.trim()) return;
   const forceNewBranch = options2?.forceNewBranch === true;
   const providedBranchKey = typeof options2?.branchKey === "string" ? options2.branchKey.trim() : "";
   const instruction = typeof options2?.instruction === "string" ? options2.instruction.trim() : "";
@@ -103556,8 +103779,8 @@ function setContinuationSessionBaseRound(scriptId, scriptName, content, options2
 }
 function appendContinuationSessionRound(scriptId, scriptName, instruction, content, options2 = {}) {
   if (!scriptId) return;
-  const textContent = String(content || "").trim();
-  if (!textContent) return;
+  const textContent = String(content || "");
+  if (!textContent.trim()) return;
   const byScript = getContinuationRuntimeStore();
   if (!byScript[scriptId] || typeof byScript[scriptId] !== "object") {
     byScript[scriptId] = {
@@ -103658,7 +103881,7 @@ function buildContinuationSessionInjection(scriptId, injectRoundsCount) {
 ${instructionText}
 
 [${roundLabel} \u7ED3\u679C]
-${item2.content}`;
+${withoutTheaterReasoning(item2.content)}`;
   }).join("\n\n");
   const estimatedChars = block.length;
   return {
@@ -103699,7 +103922,7 @@ function buildContinuationBranchInjection(rounds) {
 ${instructionText}
 
 [\u7B2C${item2.round}\u8F6E \u7ED3\u679C]
-${item2.content}`;
+${withoutTheaterReasoning(item2.content)}`;
   }).join("\n\n");
   return {
     totalRounds: selectedRounds.length,
@@ -103823,7 +104046,7 @@ function getContinuationBranches(scriptId) {
       continuationIndex: item2.type === "initial" ? 0 : index2,
       instruction: item2.instruction,
       content: item2.content,
-      contentPreview: item2.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 80),
+      contentPreview: withoutTheaterReasoning(item2.content).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 80),
       contentLength: item2.content.length,
       timestamp: item2.timestamp
     }))
@@ -104002,7 +104225,7 @@ function getContinuationRoundsForFav(scriptId) {
     )
   };
 }
-function renderGeneratedContent(content, scriptName = "\u573A\u666F", isStreaming = false) {
+function renderGeneratedContent(content, scriptName = "\u573A\u666F", isStreaming = false, finishingStream = false) {
   const container = document.getElementById("t-output-content");
   if (!container) {
     TitaniaLogger.warn("renderGeneratedContent: \u5BB9\u5668\u4E0D\u5B58\u5728");
@@ -104025,24 +104248,20 @@ function renderGeneratedContent(content, scriptName = "\u573A\u666F", isStreamin
     $("#t-interactive-fab").remove();
   }
   try {
-    const shadowContentEl = ensureShadowContentElement(container, content);
+    const shadowContentEl = ensureShadowContentElement(container);
     if (shadowContentEl) {
-      if (isStreaming) {
-        applyStreamingShadowUpdate(shadowContentEl, content);
-      } else {
-        shadowContentEl.innerHTML = String(content || "");
-        lastStreamRenderedContent = String(content || "");
-      }
+      applyTheaterShadowUpdate(shadowContentEl, content, isStreaming, finishingStream);
     } else {
       renderToShadowDOMReal(container, content);
-      lastStreamRenderedContent = String(content || "");
+      lastStreamContentElement = null;
     }
     if (!isStreaming) {
       TitaniaLogger.info("Shadow DOM \u6E32\u67D3\u5B8C\u6210");
     }
   } catch (e) {
     TitaniaLogger.error("Shadow DOM \u6E32\u67D3\u5931\u8D25", e);
-    container.innerHTML = content;
+    lastStreamContentElement = null;
+    container.innerHTML = formatTheaterReplyForDisplay(content);
   }
   if (streamScrollState && scrollContainer) {
     requestAnimationFrame(() => {
@@ -104059,20 +104278,25 @@ function renderGeneratedContent(content, scriptName = "\u573A\u666F", isStreamin
   }
   window.dispatchEvent(new CustomEvent("titania:scene-rendered"));
 }
-function ensureShadowContentElement(container, initialContent = "") {
-  const host7 = container.querySelector(".t-shadow-host");
-  const existingShadow = host7 && host7.shadowRoot ? host7.shadowRoot : null;
-  const existingContentEl = existingShadow ? existingShadow.querySelector(".t-shadow-content") : null;
-  if (existingContentEl) return existingContentEl;
-  const shadow = renderToShadowDOMReal(container, initialContent || "");
-  return shadow ? shadow.querySelector(".t-shadow-content") : null;
+function ensureShadowContentElement(container) {
+  const existing = container.querySelector(".t-shadow-host")?.shadowRoot?.querySelector(".t-shadow-content");
+  return existing || renderToShadowDOMReal(container, "")?.querySelector(".t-shadow-content");
 }
-function applyStreamingShadowUpdate(contentEl, nextContent) {
-  const normalizedNext = String(nextContent || "");
-  if (!contentEl) return;
-  if (normalizedNext === lastStreamRenderedContent) return;
-  contentEl.innerHTML = normalizedNext;
-  lastStreamRenderedContent = normalizedNext;
+function applyTheaterShadowUpdate(contentEl, content, isStreaming, finishingStream) {
+  const raw = String(content ?? "");
+  const sameStream = lastStreamContentElement === contentEl && (isStreaming || finishingStream);
+  if (sameStream && isStreaming && raw === lastStreamRenderedContent) return;
+  const selector = "details.t-theater-reasoning";
+  const previous = sameStream ? Array.from(contentEl.querySelectorAll(selector)) : [];
+  const active6 = contentEl.getRootNode().activeElement;
+  const focused = previous.findIndex((block) => block.firstElementChild === active6);
+  contentEl.innerHTML = formatTheaterReplyForDisplay(raw);
+  if (previous.length) contentEl.querySelectorAll(selector).forEach((block, index2) => {
+    if (previous[index2]?.open) block.open = true;
+    if (index2 === focused) block.firstElementChild?.focus({ preventScroll: true });
+  });
+  lastStreamContentElement = isStreaming ? contentEl : null;
+  lastStreamRenderedContent = isStreaming ? raw : "";
 }
 function clearPendingInteractiveDetection() {
   if (interactiveDetectionIdleHandle !== null && typeof window !== "undefined" && typeof window.cancelIdleCallback === "function") {
@@ -104223,7 +104447,7 @@ function finalizeStreamRender(content, scriptName) {
   pendingStreamContent = "";
   lastRenderTime = 0;
   clearPendingInteractiveDetection();
-  renderGeneratedContent(content, scriptName, false);
+  renderGeneratedContent(content, scriptName, false, true);
 }
 function showInteractiveFAB(scriptName, html, reasons2) {
   $("#t-interactive-fab").remove();
@@ -104577,14 +104801,6 @@ ${processedPrompt}`;
 async function handleGenerate(forceScriptId = null, silent = false, generationOverrides = null) {
   const data = getExtData();
   const cfg = data.config || {};
-  let outputExclusions;
-  try {
-    outputExclusions = normalizeTheaterOutputExclusions(cfg.output_exclusions ?? "");
-  } catch (error4) {
-    if (!silent) alert(`\u751F\u6210\u5185\u5BB9\u6392\u9664\u6807\u7B7E\u914D\u7F6E\u65E0\u6548\uFF1A${error4.message}`);
-    TitaniaLogger.warn("\u751F\u6210\u5185\u5BB9\u6392\u9664\u6807\u7B7E\u914D\u7F6E\u65E0\u6548", { error: error4.message });
-    return false;
-  }
   const dirDefaults = data.director || { instruction: "" };
   const startTime = Date.now();
   const generationId = `generation_${startTime}_${Math.random().toString(36).slice(2, 8)}`;
@@ -104725,6 +104941,7 @@ async function handleGenerate(forceScriptId = null, silent = false, generationOv
   $floatBtn.addClass("t-loading");
   startStreamingCache(script.id, script.name);
   lastStreamRenderedContent = "";
+  lastStreamContentElement = null;
   if (typeof window.updateRunButtonsState === "function") {
     window.updateRunButtonsState();
   }
@@ -104952,8 +105169,9 @@ ${processedPrompt}`;
     });
     TitaniaLogger.info(`\u5F00\u59CB\u751F\u6210: ${script.name}`, { profile: conn.profileName });
     diagnostics.phase = "fetch_start";
-    rawContent = await sendChatRequestWithConnection(conn, messages2, {
+    const reply = await sendChatRequestWithConnection(conn, messages2, {
       alignWithHost: true,
+      preserveTheaterReply: true,
       model: finalModel,
       stream: useStream,
       // 主连接沿用宿主上限，独立方案保留插件的输出上限。
@@ -104961,15 +105179,19 @@ ${processedPrompt}`;
       promptPostProcessing: traceMeta.promptProcessing.mode,
       signal,
       diagnostics,
-      // 非流式也同步原文；取消或读取失败时沿用现有部分内容保存流程。
-      onProgress: (accumulated) => {
-        rawContent = accumulated;
-        if (useStream && rawContent.length > 0 && ($("#t-output-content").length > 0 || $("#t-main-view").length > 0)) {
-          const streamCleanContent = sanitizeAIOutputLite(rawContent, outputExclusions);
-          scheduleStreamRender(streamCleanContent, script.name);
+      // 中断时也保留最后一次收到的正文与思考，任意一类有更新都要记录。
+      onProgress: (accumulated, reasoning) => {
+        rawContent = packTheaterReply(accumulated, reasoning);
+        if (useStream && rawContent.length > 0) {
+          if ($("#t-output-content").length > 0 || $("#t-main-view").length > 0) {
+            scheduleStreamRender(rawContent, script.name);
+          } else {
+            updateStreamingCache(rawContent);
+          }
         }
       }
     });
+    rawContent = packTheaterReply(reply.content, reply.reasoning);
     TitaniaLogger.info("\u5267\u573A\u8BF7\u6C42\u5B8C\u6210", {
       network: diagnostics.network,
       stream: diagnostics.stream_stats,
@@ -104977,22 +105199,10 @@ ${processedPrompt}`;
       diagnostics
     });
     diagnostics.phase = "validation";
-    if (!rawContent) {
-      throw new Error("ERR_EMPTY_RESPONSE: API \u672A\u8FD4\u56DE\u4EFB\u4F55\u5185\u5BB9");
+    if (!rawContent.trim()) {
+      throw new Error("ERR_EMPTY_RESPONSE: API \u672A\u8FD4\u56DE\u6B63\u6587\u6216\u601D\u8003\u5185\u5BB9");
     }
-    const trimmedRaw = rawContent.trim();
-    if (trimmedRaw.length === 0) {
-      throw new Error("ERR_EMPTY_RESPONSE: API \u8FD4\u56DE\u4E86\u7A7A\u767D\u5185\u5BB9");
-    }
-    let cleanContent = sanitizeAIOutput(rawContent, outputExclusions);
-    if (!cleanContent || cleanContent.trim().length === 0) {
-      TitaniaLogger.warn("\u5185\u5BB9\u6E05\u6D17\u540E\u4E3A\u7A7A", {
-        rawLength: rawContent.length,
-        hasOutputExclusions: Boolean(outputExclusions)
-      });
-      throw new Error("ERR_CONTENT_FILTERED: AI \u8FD4\u56DE\u5185\u5BB9\u6309\u5185\u7F6E\u53CA\u989D\u5916\u6392\u9664\u6807\u7B7E\u6E05\u6D17\u540E\u4E3A\u7A7A\uFF0C\u672A\u56DE\u586B\u88AB\u6392\u9664\u539F\u6587\uFF0C\u8BF7\u68C0\u67E5\u6392\u9664\u540D\u5355\u4E0E\u63D0\u793A\u8BCD");
-    }
-    let finalOutput = cleanContent;
+    let finalOutput = rawContent;
     const autoContinueCfg = data.auto_continue || {};
     if (!AUTO_CONTINUE_RETIRED && autoContinueCfg.enabled) {
       const truncationResult = detectTruncation(finalOutput, autoContinueCfg.detection_mode || "html");
@@ -105071,13 +105281,16 @@ ${processedPrompt}`;
         generationId
       });
     }
-    maybeAutoIllustrate({
-      source: generationSource,
-      generationId,
-      scriptId: script.id,
-      scriptName: script.name,
-      content: finalOutput
-    });
+    const narrativeOutput = withoutTheaterReasoning(finalOutput);
+    if (narrativeOutput.trim()) {
+      maybeAutoIllustrate({
+        source: generationSource,
+        generationId,
+        scriptId: script.id,
+        scriptName: script.name,
+        content: finalOutput
+      });
+    }
     recordScriptGenerated(script.id, {
       isQueue: silent === true && GlobalState.queueState.isRunning,
       mode: GlobalState.generationMode,
@@ -105086,7 +105299,7 @@ ${processedPrompt}`;
     diagnostics.phase = "complete";
     removeNewContentIndicator();
     GlobalState.lastUsedModelName = finalModel;
-    const stats = countContentStats(finalOutput);
+    const stats = countContentStats(narrativeOutput);
     GlobalState.contentStats = {
       totalChars: stats.totalChars,
       chineseChars: stats.chineseChars,
@@ -105123,52 +105336,37 @@ ${processedPrompt}`;
       console.error("Titania Generate Error:", e);
     }
     let partialSaved = false;
-    let partialOutput = "";
-    if (typeof rawContent === "string" && rawContent.trim().length > 0) {
+    const partialOutput = rawContent;
+    if (partialOutput.trim()) {
       try {
-        const sanitizedPartial = sanitizeAIOutput(rawContent, outputExclusions, { partial: true });
-        partialOutput = sanitizedPartial && sanitizedPartial.trim().length > 0 ? sanitizedPartial : sanitizeAIOutputLite(rawContent, outputExclusions);
-      } catch (partialSanitizeErr) {
-        TitaniaLogger.warn("\u90E8\u5206\u5185\u5BB9\u6E05\u6D17\u5931\u8D25\uFF0C\u4E0D\u56DE\u586B\u88AB\u6392\u9664\u539F\u6587", {
-          error: partialSanitizeErr?.message || "sanitize_failed"
-        });
-        try {
-          partialOutput = sanitizeAIOutputLite(rawContent, outputExclusions);
-        } catch {
-          partialOutput = "";
+        endStreamingCache();
+        const partialStatus = isAbortError2 ? "aborted" : "partial";
+        pushSceneToHistory(partialOutput, script.id, script.name, { status: partialStatus, generationId, error: e?.message });
+        partialSaved = true;
+        if (generationSource === "user_continuation") {
+          appendContinuationSessionRound(
+            script.id,
+            script.name,
+            generationOverrides?.continuationInstruction || "\uFF08\u4E2D\u65AD\u540E\u4FDD\u7559\u7684\u7EED\u5199\uFF09",
+            partialOutput,
+            { status: partialStatus, generationId }
+          );
+        } else {
+          setContinuationSessionBaseRound(script.id, script.name, partialOutput, {
+            instruction: effectiveScriptInstruction,
+            status: partialStatus,
+            generationId
+          });
         }
-      }
-      if (partialOutput.trim()) {
-        try {
-          endStreamingCache();
-          const partialStatus = isAbortError2 ? "aborted" : "partial";
-          pushSceneToHistory(partialOutput, script.id, script.name, { status: partialStatus, generationId, error: e?.message });
-          partialSaved = true;
-          if (generationSource === "user_continuation") {
-            appendContinuationSessionRound(
-              script.id,
-              script.name,
-              generationOverrides?.continuationInstruction || "\uFF08\u4E2D\u65AD\u540E\u4FDD\u7559\u7684\u7EED\u5199\uFF09",
-              partialOutput,
-              { status: partialStatus, generationId }
-            );
-          } else {
-            setContinuationSessionBaseRound(script.id, script.name, partialOutput, {
-              instruction: effectiveScriptInstruction,
-              status: partialStatus,
-              generationId
-            });
-          }
-          if (shouldRenderStreamToUI() && $("#t-output-content").length > 0) {
-            finalizeStreamRender(partialOutput, script.name);
-          }
-          if (typeof window.updateSceneHistoryNav === "function") {
-            window.updateSceneHistoryNav();
-          }
-        } catch (savePartialErr) {
-          TitaniaLogger.error("\u4FDD\u5B58\u5F02\u5E38\u4E2D\u65AD\u7684\u90E8\u5206\u5185\u5BB9\u5931\u8D25", savePartialErr);
-          partialSaved = false;
+        if (shouldRenderStreamToUI() && $("#t-output-content").length > 0) {
+          finalizeStreamRender(partialOutput, script.name);
         }
+        if (typeof window.updateSceneHistoryNav === "function") {
+          window.updateSceneHistoryNav();
+        }
+      } catch (savePartialErr) {
+        TitaniaLogger.error("\u4FDD\u5B58\u5F02\u5E38\u4E2D\u65AD\u7684\u90E8\u5206\u5185\u5BB9\u5931\u8D25", savePartialErr);
+        partialSaved = false;
       }
     }
     stopTimer();
@@ -105207,8 +105405,6 @@ ${processedPrompt}`;
       diagnosisHint = "\u6D41\u5F0F\u4F20\u8F93\u5931\u8D25\u3002\u53EF\u80FD\u539F\u56E0\uFF1A\u7F51\u7EDC\u4E0D\u7A33\u5B9A\uFF0C\u5C1D\u8BD5\u5173\u95ED\u6D41\u5F0F\u4F20\u8F93\u6216\u91CD\u8BD5\u3002";
     } else if (errMsg.includes("ERR_EMPTY_RESPONSE")) {
       diagnosisHint = "API \u8FD4\u56DE\u7A7A\u5185\u5BB9\u3002\u53EF\u80FD\u539F\u56E0\uFF1A\u8BF7\u6C42\u88AB\u62D2\u7EDD\u3001\u5185\u5BB9\u5BA1\u6838\u89E6\u53D1\u3001\u6A21\u578B\u65E0\u54CD\u5E94\u3002";
-    } else if (errMsg.includes("ERR_CONTENT_FILTERED")) {
-      diagnosisHint = "AI \u8F93\u51FA\u5DF2\u88AB\u6807\u7B7E\u89C4\u5219\u5168\u90E8\u8FC7\u6EE4\u3002\u8BF7\u68C0\u67E5\u300C\u5C0F\u5267\u573A\u8BBE\u7F6E \u2192 API \u8FDE\u63A5 \u2192 \u751F\u6210\u5185\u5BB9\u6392\u9664\u6807\u7B7E\u300D\uFF0C\u4E0D\u8981\u8BEF\u586B\u6B63\u6587\u6839\u6807\u7B7E\uFF1B\u4E5F\u53EF\u80FD\u6A21\u578B\u53EA\u8FD4\u56DE\u4E86\u601D\u8003\u6216\u5143\u4FE1\u606F\u3002\u4E0D\u4F1A\u56DE\u586B\u88AB\u6392\u9664\u7684\u5185\u5BB9\u3002";
     } else if (errMsg.includes("ERR_INVALID_ST_RESPONSE")) {
       diagnosisHint = "ST \u540E\u7AEF\u54CD\u5E94\u5F02\u5E38\u3002\u5C1D\u8BD5\u5237\u65B0\u9875\u9762\u6216\u68C0\u67E5 SillyTavern \u65E5\u5FD7\u3002";
     } else if (errMsg.includes("ERR_ST_STREAM")) {
@@ -105382,7 +105578,6 @@ async function performContinuation(script, ctx2, cfg, finalUrl, finalKey, finalM
   const generationId = `generation_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const useStream = getToolboxStream(getExtData(), "theater");
   const signal = GlobalState.abortController?.signal;
-  const outputExclusions = normalizeTheaterOutputExclusions(cfg.output_exclusions ?? "");
   const continuationSource = continuationType === "user" ? "user_continuation" : "auto_continuation";
   const promptTraceId = createPromptTrace({
     source: continuationSource,
@@ -105609,8 +105804,7 @@ Generate ONLY the continuation (no repetition):`;
     if (!rawContent || rawContent.trim().length === 0) {
       throw new Error("ERR_EMPTY_CONTINUATION");
     }
-    let cleanContent = sanitizeAIOutput(rawContent, outputExclusions);
-    let continuationOutput = cleanContent;
+    const continuationOutput = rawContent;
     const truncationResult = detectTruncation(continuationOutput, autoContinueCfg.detection_mode || "html");
     const maxRetries = autoContinueCfg.max_retries || 2;
     if (truncationResult.isTruncated && GlobalState.continuation.retryCount < maxRetries) {
@@ -105778,8 +105972,8 @@ async function handleUserContinuation(options2 = {}) {
     scriptName: "\u573A\u666F",
     generationId: String(GlobalState.currentGenerationResult?.generationId || "")
   };
-  const baseContent = (display?.content || "").trim();
-  if (!baseContent) {
+  const baseContent = String(display?.content || "");
+  if (!baseContent.trim()) {
     if (window.toastr) toastr.warning("\u6CA1\u6709\u53EF\u7EED\u5199\u7684\u5185\u5BB9\uFF0C\u8BF7\u5148\u751F\u6210\u573A\u666F", "Titania");
     return false;
   }
@@ -105911,12 +106105,12 @@ async function handleUserContinuation(options2 = {}) {
   }
   return success;
 }
-var CONTINUATION_SESSION_MAX_ROUNDS, CONTINUATION_INJECT_MAX, CONTINUATION_INJECT_MIN, CONTINUATION_ARCHIVED_BRANCH_MAX, DEFAULT_CONTINUATION_INSTRUCTION, interactiveDetectionIdleHandle, interactiveDetectionTimer, interactiveDetectionToken, lastStreamRenderedContent, streamRenderTimer, pendingStreamContent, lastRenderTime, STREAM_RENDER_INTERVAL;
+var CONTINUATION_SESSION_MAX_ROUNDS, CONTINUATION_INJECT_MAX, CONTINUATION_INJECT_MIN, CONTINUATION_ARCHIVED_BRANCH_MAX, DEFAULT_CONTINUATION_INSTRUCTION, interactiveDetectionIdleHandle, interactiveDetectionTimer, interactiveDetectionToken, lastStreamRenderedContent, lastStreamContentElement, streamRenderTimer, pendingStreamContent, lastRenderTime, STREAM_RENDER_INTERVAL;
 var init_api = __esm({
   "src/core/api.js"() {
     init_storage();
-    init_theaterOutputCleaning();
     init_toolboxSettings();
+    init_textExtraction();
     init_defaults();
     init_state();
     init_logger();
@@ -105943,6 +106137,7 @@ var init_api = __esm({
     interactiveDetectionTimer = null;
     interactiveDetectionToken = 0;
     lastStreamRenderedContent = "";
+    lastStreamContentElement = null;
     streamRenderTimer = null;
     pendingStreamContent = "";
     lastRenderTime = 0;
@@ -107322,7 +107517,7 @@ function initRetrievalFeedback() {
             <button type="button" class="t-retrieval-feedback-settings" data-fb-action="open">\u67E5\u6863\u9762\u677F</button>
         </div>
         ${expanded && hasDetails ? `<div class="t-retrieval-feedback-details">
-            ${fb.reason ? `<p class="t-recall-fb-reason">\u67E5\u6863\u5224\u65AD\uFF1A${escapeHtml(fb.reason)}</p>` : ""}
+            ${fb.reason ? `<p class="t-recall-fb-reason" tabindex="0">\u67E5\u6863\u5224\u65AD\uFF1A${escapeHtml(fb.reason)}</p>` : ""}
             ${floorChips ? `<div class="t-recall-fb-chips">${floorChips}</div>` : ""}
             ${previewFloorText ? `<pre class="t-recall-fb-excerpt">[${escapeHtml(previewFloorText.title)}]
 ${escapeHtml(previewFloorText.excerpt || "")}</pre>` : ""}
