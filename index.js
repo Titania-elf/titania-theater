@@ -4867,8 +4867,8 @@ function createBuiltinScheme(mode, systemContent) {
     name: mode === "visual" ? "\u6C1B\u56F4\u7F8E\u5316" : "\u5185\u5BB9\u4F18\u5148",
     type: "builtin",
     entries: [
-      { id: `${mode}_system`, name: "\u7CFB\u7EDF\u63D0\u793A\u8BCD", role: "system", type: "text", enabled: true, content: systemContent },
-      { id: `${mode}_user`, name: "\u751F\u6210\u4E0A\u4E0B\u6587", role: "user", type: "text", enabled: true, content: "" }
+      { id: `${mode}_system`, name: "\u7CFB\u7EDF\u63D0\u793A\u8BCD", role: "system", type: "text", enabled: true, ...normalizePromptPlacement() || {}, content: systemContent },
+      { id: `${mode}_user`, name: "\u751F\u6210\u4E0A\u4E0B\u6587", role: "user", type: "text", enabled: true, ...normalizePromptPlacement() || {}, content: "" }
     ]
   };
 }
@@ -4906,16 +4906,30 @@ function ensurePromptManager(data) {
     manager.active_preset_id = typeof manager.active_preset_id === "string" ? manager.active_preset_id : "";
     manager.builtin = manager.builtin && typeof manager.builtin === "object" ? manager.builtin : {};
     for (const mode of BUILTIN_MODES) {
-      if (!manager.builtin[mode] || !Array.isArray(manager.builtin[mode].entries) || !manager.builtin[mode].entries.some((entry) => entry?.role === "system")) {
+      if (!manager.builtin[mode] || !Array.isArray(manager.builtin[mode].entries) || !manager.builtin[mode].entries.some((entry) => entry?.id === `${mode}_system` || entry?.role === "system")) {
         manager.builtin[mode] = defaults2.builtin[mode];
         changed = true;
+      } else {
+        for (const entry of manager.builtin[mode].entries) {
+          if (!entry || typeof entry !== "object") continue;
+          if (!MESSAGE_ROLES.includes(entry.role)) {
+            entry.role = entry.id === `${mode}_system` ? "system" : "user";
+            changed = true;
+          }
+          const placement = normalizePromptPlacement(entry) || {};
+          for (const [key, value] of Object.entries(placement)) {
+            if (entry[key] === value) continue;
+            entry[key] = value;
+            changed = true;
+          }
+        }
       }
     }
     if (previousVersion < 2 && data.custom_prompts?.override_enabled === true) {
       const content = String(data.custom_prompts.content_mode || "").trim();
       const visual = String(data.custom_prompts.visual_mode || "").trim();
-      const contentEntry = manager.builtin.narrative.entries.find((entry) => entry?.role === "system");
-      const visualEntry = manager.builtin.visual.entries.find((entry) => entry?.role === "system");
+      const contentEntry = manager.builtin.narrative.entries.find((entry) => entry?.id === "narrative_system" || entry?.role === "system");
+      const visualEntry = manager.builtin.visual.entries.find((entry) => entry?.id === "visual_system" || entry?.role === "system");
       if (content && contentEntry) contentEntry.content = content;
       if (visual && visualEntry) visualEntry.content = visual;
       changed = true;
@@ -4947,7 +4961,7 @@ function ensurePromptManager(data) {
         }
         for (const entry of Array.isArray(preset.entries) ? preset.entries : []) {
           if (!entry || typeof entry !== "object") continue;
-          const placement = normalizePromptPlacement(entry);
+          const placement = normalizePromptPlacement(entry) || {};
           for (const [key, value] of Object.entries(placement)) {
             if (entry[key] === value) continue;
             entry[key] = value;
@@ -4980,22 +4994,6 @@ function getPresetEntrySummary(preset) {
     content: entry.content || ""
   }));
 }
-function createCustomPresetEntry(overrides = {}) {
-  return {
-    id: createEntryId("custom"),
-    source_identifier: null,
-    name: "\u81EA\u5B9A\u4E49\u6761\u76EE",
-    role: "system",
-    type: "text",
-    marker: null,
-    enabled: true,
-    required: false,
-    custom: true,
-    content: "",
-    ...overrides,
-    ...normalizePromptPlacement(overrides)
-  };
-}
 function getPromptScheme(data, mode = "narrative") {
   ensurePromptManager(data);
   const manager = data.prompt_manager;
@@ -5006,7 +5004,7 @@ function getPromptScheme(data, mode = "narrative") {
   const normalizedMode = BUILTIN_MODES.includes(mode) ? mode : "narrative";
   const scheme = JSON.parse(JSON.stringify(manager.builtin[normalizedMode]));
   const defaultContent = normalizedMode === "visual" ? DEFAULT_VISUAL_PROMPT : DEFAULT_CONTENT_PROMPT;
-  const systemEntry = scheme.entries.find((entry) => entry?.role === "system") || scheme.entries[0];
+  const systemEntry = scheme.entries.find((entry) => entry?.id === `${normalizedMode}_system` || entry?.role === "system") || scheme.entries[0];
   if (systemEntry && !String(systemEntry.content || "").trim()) {
     systemEntry.content = defaultContent;
   }
@@ -5029,34 +5027,33 @@ function getDeclaredMarker(definition2, identifier) {
 function isAssistantPrefill(entry) {
   return entry?.role === "assistant" && String(entry?.content || "").trim().length > 0;
 }
-function createTitaniaScriptEntry(placement = {}) {
+function createTitaniaScriptEntry(overrides = {}) {
   return {
     id: "titania_script_instruction",
     source_identifier: null,
     name: "\u5C0F\u5267\u573A\u6307\u4EE4",
-    role: "user",
+    role: MESSAGE_ROLES.includes(overrides?.role) ? overrides.role : "user",
     type: "dynamic",
     marker: "titaniaScript",
     enabled: true,
     required: true,
     readonly: true,
-    ...normalizePromptPlacement(placement),
+    ...normalizePromptPlacement(overrides) || {},
     content: ""
   };
 }
-function createTitaniaOutputContractEntry() {
+function createTitaniaOutputContractEntry(overrides = {}) {
   return {
     id: "titania_output_contract",
     source_identifier: null,
     name: "\u5C0F\u5267\u573A\u8F93\u51FA\u89C4\u8303",
-    role: "system",
+    role: MESSAGE_ROLES.includes(overrides?.role) ? overrides.role : "system",
     type: "text",
     marker: null,
     enabled: true,
     required: true,
-    // 内容开放编辑；条目本身仍受管（不能禁用/删除），UI 提供「恢复默认」
-    readonly: false,
-    ...normalizePromptPlacement(),
+    readonly: true,
+    ...normalizePromptPlacement(overrides) || {},
     content: TITANIA_OUTPUT_CONTRACT
   };
 }
@@ -5065,8 +5062,8 @@ function getTitaniaEntryKind(entry) {
   if (entry?.id === "titania_script_instruction" || entry?.marker === "titaniaScript") return "instruction";
   return "";
 }
-function isTitaniaOutputContractEntry(entry) {
-  return getTitaniaEntryKind(entry) === "contract";
+function isTitaniaManagedEntry(entry) {
+  return Boolean(getTitaniaEntryKind(entry));
 }
 function isCanonicalEntry(entry, canonical) {
   if (!entry || typeof entry !== "object") return false;
@@ -5080,9 +5077,7 @@ function hasCanonicalTitaniaEntries(entries) {
     const kind = getTitaniaEntryKind(entry);
     if (!kind) continue;
     if (seen.has(kind)) return false;
-    if (kind === "contract") {
-      if (entry?.readonly === true) return false;
-    } else if (!isCanonicalEntry(entry, TITANIA_ENTRY_FACTORIES[kind](entry))) {
+    if (!isCanonicalEntry(entry, TITANIA_ENTRY_FACTORIES[kind](entry))) {
       return false;
     }
     seen.add(kind);
@@ -5103,15 +5098,7 @@ function ensureTitaniaPresetEntries(preset) {
     }
     if (kept.has(kind)) continue;
     kept.add(kind);
-    if (kind === "contract") {
-      entry.readonly = false;
-      entry.required = true;
-      entry.type = "text";
-      entry.role = "system";
-      entries.push(entry);
-    } else {
-      entries.push(TITANIA_ENTRY_FACTORIES[kind](entry));
-    }
+    entries.push(TITANIA_ENTRY_FACTORIES[kind](entry));
   }
   let insertAt = entries.length;
   while (insertAt > 0 && isAssistantPrefill(entries[insertAt - 1])) insertAt--;
@@ -5314,6 +5301,120 @@ function buildPromptMessageDetails(scheme, contentByEntry = {}, runtimeContext =
   } finally {
     restoreVariables();
   }
+}
+function extractTavernRuntimePreset(oaiSettings, stPromptManager2 = null) {
+  if (!oaiSettings || typeof oaiSettings !== "object") {
+    throw new Error("\u672A\u68C0\u6D4B\u5230\u9152\u9986\u5F53\u524D\u9884\u8BBE\u6570\u636E");
+  }
+  const rawPrompts = Array.isArray(oaiSettings.prompts) ? oaiSettings.prompts : [];
+  const prompts = JSON.parse(JSON.stringify(rawPrompts));
+  const legacyBackfills = [
+    ["main", "Main Prompt", "system", oaiSettings.main_prompt],
+    ["nsfw", "Auxiliary Prompt", "system", oaiSettings.nsfw_prompt],
+    ["jailbreak", "Post-History Instructions", "system", oaiSettings.jailbreak_prompt],
+    ["enhanceDefinitions", "Enhance Definitions", "system", oaiSettings.enhance_definitions]
+  ];
+  for (const [identifier, fallbackName, role, legacyContent] of legacyBackfills) {
+    if (typeof legacyContent !== "string" || !legacyContent.trim()) continue;
+    const existing = prompts.find((item2) => item2?.identifier === identifier);
+    if (!existing) {
+      prompts.push({ identifier, name: fallbackName, role, content: legacyContent });
+    } else if (!String(existing.content || "").trim()) {
+      existing.content = legacyContent;
+    }
+  }
+  let promptOrder = [];
+  if (stPromptManager2 && stPromptManager2.activeCharacter && typeof stPromptManager2.getPromptOrderForCharacter === "function") {
+    const activeOrder = stPromptManager2.getPromptOrderForCharacter(stPromptManager2.activeCharacter);
+    if (Array.isArray(activeOrder) && activeOrder.length > 0) {
+      promptOrder = [{ character_id: 100001, order: JSON.parse(JSON.stringify(activeOrder)) }];
+    }
+  }
+  if (promptOrder.length === 0 && Array.isArray(oaiSettings.prompt_order)) {
+    promptOrder = JSON.parse(JSON.stringify(oaiSettings.prompt_order));
+  }
+  if (prompts.length === 0 && promptOrder.length === 0) {
+    throw new Error("\u9152\u9986\u5F53\u524D\u672A\u52A0\u8F7D\u53EF\u7528\u7684\u5BF9\u8BDD\u8865\u5168\u9884\u8BBE\u6761\u76EE");
+  }
+  const presetName = String(oaiSettings.preset_settings_openai || oaiSettings.name || "").trim() || "\u9152\u9986\u5F53\u524D\u9884\u8BBE";
+  const snapshot = {
+    name: presetName,
+    prompts,
+    prompt_order: promptOrder,
+    custom_prompt_post_processing: oaiSettings.custom_prompt_post_processing,
+    ...Array.isArray(oaiSettings.extensions?.entryGrouping) ? { extensions: { entryGrouping: JSON.parse(JSON.stringify(oaiSettings.extensions.entryGrouping)) } } : {},
+    model: oaiSettings.openai_model || oaiSettings.model || "",
+    temperature: oaiSettings.temp_openai ?? oaiSettings.temperature,
+    top_p: oaiSettings.top_p_openai ?? oaiSettings.top_p,
+    openai_max_tokens: oaiSettings.openai_max_tokens ?? oaiSettings.max_tokens
+  };
+  return normalizeChatCompletionPreset(snapshot, { name: presetName });
+}
+function buildPromptEntryDisplayItems(entries = []) {
+  const list = Array.isArray(entries) ? entries : [];
+  const items = [];
+  const titleOccurrences = /* @__PURE__ */ new Map();
+  let i = 0;
+  while (i < list.length) {
+    const current2 = list[i];
+    const title = String(current2?.name || "").trim();
+    let matchIndex = -1;
+    if (title.length > 0) {
+      for (let j = i + 1; j < list.length; j++) {
+        if (String(list[j]?.name || "").trim() === title) {
+          matchIndex = j;
+          break;
+        }
+      }
+    }
+    if (matchIndex > i) {
+      const occurrence = (titleOccurrences.get(title) || 0) + 1;
+      titleOccurrences.set(title, occurrence);
+      const groupEntries = list.slice(i, matchIndex + 1);
+      const enabledCount = groupEntries.filter((entry) => entry?.enabled !== false).length;
+      const toggleable = groupEntries.filter((entry) => entry?.required !== true);
+      const allToggleableEnabled = toggleable.length > 0 && toggleable.every((entry) => entry?.enabled !== false);
+      items.push({
+        kind: "group",
+        groupKey: `${title}::${occurrence}`,
+        title,
+        startIndex: i,
+        endIndex: matchIndex,
+        entries: groupEntries,
+        totalCount: groupEntries.length,
+        enabledCount,
+        toggleableCount: toggleable.length,
+        allToggleableEnabled
+      });
+      i = matchIndex + 1;
+    } else {
+      items.push({
+        kind: "entry",
+        entry: current2,
+        entryIndex: i
+      });
+      i += 1;
+    }
+  }
+  return items;
+}
+function movePromptEntrySlice(entries = [], fromStart, fromEnd, targetIndex, position = "before") {
+  const list = Array.isArray(entries) ? [...entries] : [];
+  const len = list.length;
+  if (len <= 1) return list;
+  const start = Math.max(0, Math.min(len - 1, Number(fromStart)));
+  const end = Math.max(start, Math.min(len - 1, Number(fromEnd)));
+  const target = Math.max(0, Math.min(len - 1, Number(targetIndex)));
+  if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(target)) return list;
+  const rawInsert = position === "after" ? target + 1 : target;
+  if (rawInsert >= start && rawInsert <= end + 1) {
+    return list;
+  }
+  const slice = list.slice(start, end + 1);
+  const rest = [...list.slice(0, start), ...list.slice(end + 1)];
+  const adjustedInsert = rawInsert > end ? rawInsert - slice.length : rawInsert;
+  rest.splice(Math.max(0, Math.min(rest.length, adjustedInsert)), 0, ...slice);
+  return rest;
 }
 var DEFAULT_CONTENT_PROMPT, DEFAULT_VISUAL_PROMPT, TITANIA_OUTPUT_CONTRACT, BUILTIN_MODES, EDITOR_VIEWS, MESSAGE_ROLES, REMOVED_MARKERS, DYNAMIC_MARKERS, BASIC_MACRO_CONTEXT_KEYS, DYNAMIC_MARKER_CONTEXT_KEYS, TITANIA_ENTRY_FACTORIES, TITANIA_ENTRY_KINDS;
 var init_promptManager = __esm({
@@ -20888,7 +20989,8 @@ textarea.t-input {\r
 }\r
 \r
 /* \u9884\u8BBE\u4E2D\u7684\u6761\u76EE\u53EF\u663E\u5F0F\u590D\u5236\u5230\u5267\u672C\u5E93\uFF0C\u4E0D\u590D\u7528\u542F\u7528/\u7981\u7528\u5F00\u5173\u3002 */\r
-#t-prompt-extract-scripts[hidden] {\r
+#t-prompt-extract-scripts[hidden],\r
+#t-prompt-extract-scripts.t-pm-extract-btn[hidden] {\r
     display: none;\r
 }\r
 \r
@@ -21585,6 +21687,366 @@ textarea.t-input {\r
     .t-root .t-prompt-entry-toggle::before { transition: none; }\r
 }\r
 \r
+/* === \u6781\u7B80\u79FB\u52A8\u7AEF\u4F18\u5148\uFF1A\u63D0\u793A\u8BCD\u7BA1\u7406\u5DE5\u4F5C\u53F0\uFF08#page-prompts .t-pm-*\uFF09 === */\r
+\r
+.t-pm-workspace {\r
+    display: flex;\r
+    flex-direction: column;\r
+    gap: 12px;\r
+}\r
+\r
+.t-pm-toolbar {\r
+    display: flex;\r
+    flex-direction: column;\r
+    align-items: stretch;\r
+    gap: 6px;\r
+    padding: 10px 12px 6px;\r
+    background: var(--t-color-surface-inset);\r
+    border: 1px solid var(--t-color-border);\r
+    border-radius: var(--t-radius-container);\r
+}\r
+\r
+.t-pm-selectors {\r
+    display: flex;\r
+    align-items: center;\r
+    flex-wrap: nowrap;\r
+    gap: 8px;\r
+    width: 100%;\r
+    min-width: 0;\r
+}\r
+\r
+#t-prompt-view {\r
+    width: auto;\r
+    min-width: 104px;\r
+    flex: 0 0 auto;\r
+}\r
+\r
+#t-prompt-preset-select {\r
+    width: 0;\r
+    min-width: 0;\r
+    flex: 1.25 1 0;\r
+    overflow: hidden;\r
+    text-overflow: ellipsis;\r
+    white-space: nowrap;\r
+}\r
+\r
+#t-prompt-preset-select.is-hidden,\r
+#page-prompts .t-pm-icon-btn.is-hidden,\r
+.t-pm-processing-host[hidden] {\r
+    display: none;\r
+}\r
+\r
+.t-pm-processing-host {\r
+    flex: 1 1 0;\r
+    min-width: 0;\r
+}\r
+\r
+#t-prompt-post-processing {\r
+    width: 100%;\r
+    min-width: 0;\r
+    overflow: hidden;\r
+    text-overflow: ellipsis;\r
+    white-space: nowrap;\r
+}\r
+\r
+.t-pm-actions {\r
+    display: flex;\r
+    align-items: center;\r
+    flex-wrap: nowrap;\r
+    gap: 4px;\r
+}\r
+\r
+#page-prompts .t-pm-icon-btn {\r
+    width: 28px;\r
+    height: 28px;\r
+    min-width: 0;\r
+    min-height: 0;\r
+    padding: 0;\r
+    margin: 0;\r
+    display: inline-flex;\r
+    align-items: center;\r
+    justify-content: center;\r
+    flex-shrink: 0;\r
+    border: none;\r
+    box-shadow: none;\r
+    border-radius: var(--t-radius-inline);\r
+    background: transparent;\r
+    color: var(--t-color-text-secondary);\r
+    font-size: 0.88em;\r
+    line-height: 1;\r
+    cursor: pointer;\r
+    user-select: none;\r
+    -webkit-tap-highlight-color: transparent;\r
+    transition: background 0.16s ease, color 0.16s ease;\r
+}\r
+\r
+#page-prompts .t-pm-icon-btn:hover:not(:disabled) {\r
+    background: var(--t-color-surface-hover);\r
+    color: var(--t-color-brand);\r
+}\r
+\r
+#page-prompts .t-pm-icon-btn:active:not(:disabled) {\r
+    background: var(--t-color-surface-active);\r
+}\r
+\r
+#page-prompts .t-pm-icon-btn:focus-visible {\r
+    outline: none;\r
+    box-shadow: var(--t-shadow-focus);\r
+}\r
+\r
+#page-prompts .t-pm-icon-btn.is-danger:hover:not(:disabled) {\r
+    background: var(--t-color-surface-hover);\r
+    color: var(--t-color-danger);\r
+}\r
+\r
+#page-prompts .t-pm-icon-btn:disabled {\r
+    opacity: 0.45;\r
+    cursor: not-allowed;\r
+}\r
+\r
+/* \u63D0\u53D6\u5267\u672C\u6309\u94AE\uFF1A\u4FDD\u6301 textContent \u4F9B\u81EA\u52A8\u5316\u6821\u9A8C\uFF0C\u89C6\u89C9\u4EC5\u5448\u73B0\u65E0\u8FB9\u6846\u7EAF\u56FE\u6807\u4E0E\u89D2\u6807\u5706\u70B9 */\r
+#page-prompts #t-prompt-extract-scripts.t-pm-extract-btn {\r
+    position: relative;\r
+    font-size: 0;\r
+    line-height: 0;\r
+}\r
+\r
+#page-prompts #t-prompt-extract-scripts.t-pm-extract-btn::before {\r
+    content: "\\f70e";\r
+    font-family: "Font Awesome 6 Free", "Font Awesome 5 Free", sans-serif;\r
+    font-weight: 900;\r
+    font-size: calc(10.5px * var(--t-ui-font-scale, 1));\r
+    line-height: 1;\r
+}\r
+\r
+#page-prompts #t-prompt-extract-scripts.t-pm-extract-btn[data-extract-count]::after {\r
+    content: "";\r
+    position: absolute;\r
+    top: 4px;\r
+    right: 4px;\r
+    width: 5px;\r
+    height: 5px;\r
+    border-radius: var(--t-radius-circle);\r
+    background: var(--t-color-brand);\r
+}\r
+\r
+.t-pm-list {\r
+    gap: 6px;\r
+}\r
+\r
+.t-pm-empty {\r
+    display: flex;\r
+    align-items: center;\r
+    justify-content: center;\r
+    gap: 8px;\r
+    padding: 32px 16px;\r
+    border: 1px dashed var(--t-color-border);\r
+    border-radius: var(--t-radius-container);\r
+    color: var(--t-color-text-faint);\r
+    font-size: var(--t-text-body);\r
+}\r
+\r
+.t-pm-entry-row {\r
+    padding: 0 10px 0 4px;\r
+    border-radius: var(--t-radius-container);\r
+    cursor: pointer;\r
+    user-select: none;\r
+}\r
+\r
+.t-pm-entry-row:active {\r
+    cursor: pointer;\r
+}\r
+\r
+.t-pm-entry-row .t-prompt-entry-header {\r
+    height: auto;\r
+    min-height: 40px;\r
+    gap: 6px;\r
+}\r
+\r
+.t-pm-drag-handle {\r
+    width: 30px;\r
+    height: 38px;\r
+    display: inline-flex;\r
+    align-items: center;\r
+    justify-content: center;\r
+    flex-shrink: 0;\r
+    color: var(--t-color-text-faint);\r
+    font-size: 0.85em;\r
+    cursor: grab;\r
+    touch-action: none;\r
+    user-select: none;\r
+}\r
+\r
+.t-pm-drag-handle:hover {\r
+    color: var(--t-color-text-secondary);\r
+}\r
+\r
+.t-pm-drag-handle:active {\r
+    cursor: grabbing;\r
+    color: var(--t-color-brand);\r
+}\r
+\r
+.t-pm-lock-icon {\r
+    flex-shrink: 0;\r
+    font-size: 0.74em;\r
+    color: var(--t-color-text-faint);\r
+}\r
+\r
+.t-pm-chips {\r
+    display: inline-flex;\r
+    align-items: center;\r
+    gap: 4px;\r
+    flex-shrink: 0;\r
+}\r
+\r
+.t-pm-depth-chip {\r
+    padding: 2px 5px;\r
+    border-radius: var(--t-radius-inline);\r
+    border: 1px solid var(--t-color-border-control);\r
+    background: var(--t-color-brand-veil);\r
+    color: var(--t-color-brand);\r
+    font-family: var(--t-font-mono);\r
+    font-size: var(--t-text-micro);\r
+    line-height: 1.3;\r
+    white-space: nowrap;\r
+}\r
+\r
+.t-pm-entry-row .t-prompt-entry-badge {\r
+    border-radius: var(--t-radius-inline);\r
+    padding: 2px 6px;\r
+    font-family: var(--t-font-mono);\r
+    line-height: 1.3;\r
+}\r
+\r
+.t-pm-entry-row .t-prompt-entry-badge[data-role="user"] {\r
+    color: var(--t-color-text-secondary);\r
+    background: var(--t-color-surface-raised);\r
+    border-color: var(--t-color-border-strong);\r
+}\r
+\r
+.t-pm-entry-row .t-prompt-entry-badge[data-role="assistant"] {\r
+    color: var(--t-color-notify);\r
+    background: var(--t-color-surface-raised);\r
+    border-color: var(--t-color-notify);\r
+}\r
+\r
+/* \u540C\u540D\u6761\u76EE\u6298\u53E0\u5206\u7EC4 */\r
+.t-pm-group {\r
+    border: 1px solid var(--t-color-border-strong);\r
+    border-radius: var(--t-radius-container);\r
+    background: var(--t-color-surface-inset);\r
+    transition: border-color 0.16s ease, background 0.16s ease;\r
+}\r
+\r
+.t-pm-group:hover {\r
+    border-color: var(--t-color-border-bright);\r
+}\r
+\r
+.t-pm-group.is-disabled {\r
+    opacity: 0.62;\r
+}\r
+\r
+.t-pm-group-header {\r
+    display: flex;\r
+    align-items: center;\r
+    gap: 4px;\r
+    min-height: 42px;\r
+    padding: 0 10px 0 4px;\r
+}\r
+\r
+.t-pm-group-trigger {\r
+    flex: 1;\r
+    min-width: 0;\r
+    min-height: 42px;\r
+    padding: 0 4px;\r
+    border: 0;\r
+    background: transparent;\r
+    color: var(--t-color-text-strong);\r
+    font: inherit;\r
+    display: flex;\r
+    align-items: center;\r
+    gap: 8px;\r
+    cursor: pointer;\r
+    text-align: left;\r
+}\r
+\r
+.t-pm-group-trigger:focus-visible {\r
+    outline: 2px solid var(--t-color-brand);\r
+    outline-offset: -2px;\r
+    border-radius: var(--t-radius-inline);\r
+}\r
+\r
+.t-pm-group-chevron {\r
+    width: 12px;\r
+    flex-shrink: 0;\r
+    text-align: center;\r
+    font-size: 0.76em;\r
+    color: var(--t-color-text-muted);\r
+    transition: transform 0.18s ease, color 0.18s ease;\r
+}\r
+\r
+.t-pm-group.is-expanded .t-pm-group-chevron {\r
+    transform: rotate(90deg);\r
+    color: var(--t-color-brand);\r
+}\r
+\r
+.t-pm-group-title {\r
+    flex: 1;\r
+    min-width: 0;\r
+    font-weight: 600;\r
+    overflow: hidden;\r
+    text-overflow: ellipsis;\r
+    white-space: nowrap;\r
+}\r
+\r
+.t-pm-group-count {\r
+    flex-shrink: 0;\r
+    padding: 2px 8px;\r
+    border-radius: var(--t-radius-track);\r
+    border: 1px solid var(--t-color-border-control);\r
+    background: var(--t-color-surface-raised);\r
+    color: var(--t-color-text-muted);\r
+    font-family: var(--t-font-mono);\r
+    font-size: var(--t-text-micro);\r
+    line-height: 1.35;\r
+}\r
+\r
+.t-pm-group-body {\r
+    position: relative;\r
+    display: flex;\r
+    flex-direction: column;\r
+    gap: 5px;\r
+    padding: 6px 8px 8px 18px;\r
+    border-top: 1px solid var(--t-color-border-dim);\r
+}\r
+\r
+.t-pm-group-body::before {\r
+    content: "";\r
+    position: absolute;\r
+    left: 10px;\r
+    top: 8px;\r
+    bottom: 10px;\r
+    width: 2px;\r
+    border-radius: var(--t-radius-track);\r
+    background: var(--t-color-border-strong);\r
+}\r
+\r
+.t-pm-entry-row.is-dragging,\r
+.t-pm-group.is-dragging {\r
+    opacity: 0.42;\r
+    border-style: dashed;\r
+}\r
+\r
+.t-pm-entry-row.is-drop-before,\r
+.t-pm-group.is-drop-before {\r
+    box-shadow: 0 -2px 0 0 var(--t-color-brand);\r
+}\r
+\r
+.t-pm-entry-row.is-drop-after,\r
+.t-pm-group.is-drop-after {\r
+    box-shadow: 0 2px 0 0 var(--t-color-brand);\r
+}\r
+\r
 /* === \u6807\u9898\u680F\u56FE\u6807\u914D\u7F6E === */\r
 \r
 .t-header-action-count {\r
@@ -21699,6 +22161,76 @@ textarea.t-input {\r
         padding: 2px 4px;\r
         overflow: hidden;\r
         text-overflow: ellipsis;\r
+    }\r
+\r
+    .t-pm-toolbar {\r
+        gap: 6px;\r
+        padding: 9px 10px 5px;\r
+    }\r
+\r
+    .t-pm-selectors {\r
+        gap: 6px;\r
+    }\r
+\r
+    #t-prompt-view {\r
+        min-width: 84px;\r
+        padding: 7px 6px;\r
+    }\r
+\r
+    #t-prompt-preset-select,\r
+    #t-prompt-post-processing {\r
+        padding: 7px 6px;\r
+    }\r
+\r
+    .t-pm-actions {\r
+        gap: 4px;\r
+    }\r
+\r
+    #page-prompts .t-pm-icon-btn {\r
+        width: 30px;\r
+        height: 30px;\r
+        font-size: 0.9em;\r
+    }\r
+\r
+    #page-prompts #t-prompt-extract-scripts.t-pm-extract-btn::before {\r
+        font-size: calc(10.8px * var(--t-ui-font-scale, 1));\r
+    }\r
+\r
+    .t-pm-entry-row {\r
+        padding: 0 8px 0 2px;\r
+    }\r
+\r
+    .t-pm-entry-row .t-prompt-entry-header {\r
+        min-height: 44px;\r
+        height: auto;\r
+        gap: 5px;\r
+    }\r
+\r
+    .t-pm-entry-row .t-prompt-entry-badge {\r
+        max-width: none;\r
+        padding: 2px 5px;\r
+    }\r
+\r
+    .t-pm-group-header {\r
+        min-height: 46px;\r
+        padding: 0 8px 0 2px;\r
+    }\r
+\r
+    .t-pm-group-trigger {\r
+        min-height: 46px;\r
+    }\r
+\r
+    .t-pm-drag-handle {\r
+        width: 34px;\r
+        height: 42px;\r
+    }\r
+\r
+    .t-pm-group-body {\r
+        padding: 5px 6px 7px 14px;\r
+    }\r
+\r
+    .t-pm-group-body::before {\r
+        left: 7px;\r
     }\r
 }\r
 \r
@@ -21977,6 +22509,8 @@ textarea.t-input {\r
 .t-studio-workspace#t-settings-view .t-upload-card,\r
 .t-studio-workspace#t-settings-view .t-css-hints,\r
 .t-studio-workspace#t-settings-view .t-prompt-entry-card,\r
+.t-studio-workspace#t-settings-view .t-pm-toolbar,\r
+.t-studio-workspace#t-settings-view .t-pm-group,\r
 .t-studio-workspace#t-settings-view .t-log-box,\r
 .t-studio-workspace#t-settings-view .t-code-editor {\r
     background: var(--t-studio-deep);\r
@@ -21984,7 +22518,8 @@ textarea.t-input {\r
 }\r
 \r
 .t-studio-workspace#t-settings-view .t-anim-option:hover,\r
-.t-studio-workspace#t-settings-view .t-prompt-entry-card:hover {\r
+.t-studio-workspace#t-settings-view .t-prompt-entry-card:hover,\r
+.t-studio-workspace#t-settings-view .t-pm-group:hover {\r
     background: var(--t-studio-raised);\r
     border-color: var(--t-studio-gold-border);\r
 }\r
@@ -33427,7 +33962,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 `;
-    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 343769], "04-features/visual-selection.css": [343818, 349077], "04-features/storyboard.css": [349120, 366200], "04-features/echo-imaging.css": [366245, 442703], "04-features/settings-drawer.css": [442751, 460985], "04-features/settings.css": [461026, 489223], "04-features/manager.css": [489263, 502561], "04-features/workshop.css": [502602, 525384], "04-features/favs.css": [525421, 566905], "04-features/debug.css": [566943, 583708], "04-features/story-outline.css": [583754, 633984], "04-features/outline-entry-menu.css": [634035, 640788], "04-features/rewrite.css": [640828, 700342], "04-features/paragraph-editor.css": [700391, 704174], "04-features/reader.css": [704213, 713572], "04-features/chat-book.css": [713614, 720155], "04-features/story-memory.css": [720200, 764290], "04-features/story-character-atlas.css": [764344, 787156], "04-features/retrieval.css": [787198, 814901], "04-features/character-evolution.css": [814953, 849627], "04-features/story-memory-notifications.css": [849686, 852898], "04-features/story-timetrace.css": [852946, 876781], "04-features/tts.css": [876817, 912506], "04-features/confirm-dialog.css": [912553, 916551], "04-features/image-cropper.css": [916597, 921381], "04-features/st-embedded.css": [921425, 953107], "04-features/scene-advance.css": [953153, 986474], "04-features/theater-midnight.css": [986523, 1011851] };
+    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 343769], "04-features/visual-selection.css": [343818, 349077], "04-features/storyboard.css": [349120, 366200], "04-features/echo-imaging.css": [366245, 442703], "04-features/settings-drawer.css": [442751, 460985], "04-features/settings.css": [461026, 498797], "04-features/manager.css": [498837, 512135], "04-features/workshop.css": [512176, 534958], "04-features/favs.css": [534995, 576479], "04-features/debug.css": [576517, 593282], "04-features/story-outline.css": [593328, 643558], "04-features/outline-entry-menu.css": [643609, 650362], "04-features/rewrite.css": [650402, 709916], "04-features/paragraph-editor.css": [709965, 713748], "04-features/reader.css": [713787, 723146], "04-features/chat-book.css": [723188, 729729], "04-features/story-memory.css": [729774, 773864], "04-features/story-character-atlas.css": [773918, 796730], "04-features/retrieval.css": [796772, 824475], "04-features/character-evolution.css": [824527, 859201], "04-features/story-memory-notifications.css": [859260, 862472], "04-features/story-timetrace.css": [862520, 886355], "04-features/tts.css": [886391, 922080], "04-features/confirm-dialog.css": [922127, 926125], "04-features/image-cropper.css": [926171, 930955], "04-features/st-embedded.css": [930999, 962681], "04-features/scene-advance.css": [962727, 996048], "04-features/theater-midnight.css": [996097, 1021425] };
     CSS_FILES = Object.keys(CSS_RANGES);
   }
 });
@@ -50161,14 +50696,11 @@ function mountPresetPromptProcessing(host7, preset) {
   host7.replaceChildren();
   host7.hidden = !preset;
   if (!preset) return;
-  const label3 = document.createElement("label");
-  label3.className = "t-form-label";
-  label3.htmlFor = "t-prompt-post-processing";
-  label3.textContent = "\u63D0\u793A\u8BCD\u540E\u5904\u7406\uFF08\u5F53\u524D\u9884\u8BBE\uFF09";
   const select3 = document.createElement("select");
   select3.id = "t-prompt-post-processing";
-  select3.className = "t-input";
-  select3.setAttribute("aria-describedby", "t-prompt-post-processing-help");
+  select3.className = "t-input t-pm-processing-select";
+  select3.title = "\u63D0\u793A\u8BCD\u540E\u5904\u7406";
+  select3.setAttribute("aria-label", "\u63D0\u793A\u8BCD\u540E\u5904\u7406");
   for (const item2 of PROMPT_PROCESSING_OPTIONS) {
     const option = document.createElement("option");
     option.value = item2.value;
@@ -50179,11 +50711,7 @@ function mountPresetPromptProcessing(host7, preset) {
   select3.addEventListener("change", () => {
     preset.custom_prompt_post_processing = normalizePromptProcessing(select3.value);
   });
-  const help = document.createElement("div");
-  help.id = "t-prompt-post-processing-help";
-  help.style.cssText = "margin-top:0.5em; font-size:0.85em; color:var(--t-color-text-muted); line-height:1.6;";
-  help.textContent = "\u968F\u5F53\u524D\u9884\u8BBE\u4FDD\u5B58\uFF0C\u5BF9\u81EA\u5B9A\u4E49 API \u548C\u9152\u9986\u8FDE\u63A5\u5747\u751F\u6548\u3002Kemini \u9009\u62E9\u201C\u4E25\u683C\uFF08\u4E0D\u5E26\u5DE5\u5177\uFF09\u201D\uFF1B\u6696\u9633\u9009\u62E9\u201C\u4E0D\u5904\u7406\u201D\u3002\u6CBF\u7528\u8FDE\u63A5\u65F6\uFF0C\u81EA\u5B9A\u4E49 API \u4E0D\u5904\u7406\uFF0C\u9152\u9986\u8FDE\u63A5\u4F7F\u7528\u9152\u9986\u8BBE\u7F6E\u3002\u4E25\u683C\u6A21\u5F0F\u4F1A\u5408\u5E76\u6D88\u606F\u5E76\u8C03\u6574\u4E2D\u9014\u7684\u7CFB\u7EDF\u89D2\u8272\uFF0C\u4FDD\u7559\u6587\u672C\u3002";
-  host7.append(label3, select3, help);
+  host7.append(select3);
 }
 var init_presetPromptProcessing = __esm({
   "src/ui/shared/presetPromptProcessing.js"() {
@@ -50544,7 +51072,12 @@ ${entry.content}`.toLowerCase().includes(term)));
     const target = getPreset();
     button7.hidden = !target;
     const count3 = target ? getPresetScriptCandidates(target).filter((entry) => entry.suggested).length : 0;
-    button7.textContent = pendingCount ? "\u91CD\u8BD5\u4FDD\u5B58\u5267\u672C" : count3 ? `\u63D0\u53D6\u4E3A\u5267\u672C\uFF08${count3}\uFF09` : "\u63D0\u53D6\u4E3A\u5267\u672C";
+    const label3 = pendingCount ? "\u91CD\u8BD5\u4FDD\u5B58\u5267\u672C" : count3 ? `\u63D0\u53D6\u4E3A\u5267\u672C\uFF08${count3}\uFF09` : "\u63D0\u53D6\u4E3A\u5267\u672C";
+    button7.textContent = label3;
+    button7.title = label3;
+    button7.setAttribute("aria-label", label3);
+    if (pendingCount || count3) button7.dataset.extractCount = String(pendingCount || count3);
+    else delete button7.dataset.extractCount;
     button7.disabled = saving;
   }
   button7.addEventListener("click", () => open());
@@ -96673,6 +97206,7 @@ var init_headerActions = __esm({
 });
 
 // src/ui/settingsWindow.js
+import { oai_settings as oai_settings5, promptManager as stPromptManager } from "../../../openai.js";
 function applyCustomCSS(cssText) {
   let styleEl = document.getElementById("t-custom-style");
   if (!styleEl) {
@@ -97261,28 +97795,28 @@ function openSettingsWindow() {
 
                 <!-- Tab 1: \u63D0\u793A\u8BCD\u7BA1\u7406 -->
                 <div id="page-prompts" class="t-set-page active">
-                    <div style="background:var(--t-color-surface-inset); padding:15px; border-radius:6px; border:1px solid var(--t-color-border); margin-bottom:20px;">
-                        <div style="font-weight:bold; color:var(--t-color-accent); margin-bottom:8px;"><i class="fa-solid fa-list-check"></i> \u63D0\u793A\u8BCD\u7BA1\u7406</div>
-                        <div style="font-size:0.85em; color:var(--t-color-text-muted); line-height:1.6;">\u7BA1\u7406\u5185\u7F6E\u63D0\u793A\u8BCD\u65B9\u6848\u548C\u5BFC\u5165\u7684 SillyTavern Chat Completion \u9884\u8BBE\u3002\u4E3B\u754C\u9762\u7684\u201C\u9009\u7528\u9884\u8BBE\u201D\u4F7F\u7528\u5F53\u524D\u6D3B\u52A8\u9884\u8BBE\u3002</div>
-                    </div>
-                    <div class="t-form-group" style="background:var(--t-color-surface-inset); padding:15px; border:1px solid var(--t-color-border); border-radius:6px;">
-                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                            <label class="t-form-label" style="margin:0;">\u67E5\u770B\u65B9\u6848</label>
-                            <select id="t-prompt-view" class="t-input" style="width:auto; min-width:150px;">
-                                <option value="narrative">\u5185\u5BB9\u4F18\u5148</option>
-                                <option value="visual">\u6C1B\u56F4\u7F8E\u5316</option>
-                                <option value="preset">\u7528\u6237\u9884\u8BBE</option>
-                            </select>
-                            <select id="t-prompt-preset-select" class="t-input" style="width:auto; min-width:210px; display:none;"></select>
-                            <button id="t-prompt-import" class="t-tool-btn" title="\u5BFC\u5165 SillyTavern Chat Completion \u9884\u8BBE"><i class="fa-solid fa-file-import"></i> \u5BFC\u5165\u9884\u8BBE</button>
-                            <button id="t-prompt-export" class="t-tool-btn" title="\u5BFC\u51FA\u5F53\u524D\u9884\u8BBE\u4E3A JSON \u6587\u4EF6\uFF08\u53EF\u91CD\u65B0\u5BFC\u5165\uFF0C\u6216\u7ED9 SillyTavern \u4F7F\u7528\uFF09" style="display:none;"><i class="fa-solid fa-file-export"></i> \u5BFC\u51FA</button>
-                            <button type="button" id="t-prompt-extract-scripts" class="t-tool-btn" hidden>\u63D0\u53D6\u4E3A\u5267\u672C</button>
-                            <button id="t-prompt-delete" class="t-tool-btn" title="\u5220\u9664\u5F53\u524D\u9884\u8BBE" style="display:none;"><i class="fa-solid fa-trash"></i> \u5220\u9664</button>
-                            <button id="t-prompt-reset-builtin" class="t-tool-btn" title="\u6062\u590D\u5F53\u524D\u5185\u7F6E\u65B9\u6848\u9ED8\u8BA4\u503C" style="display:none;"><i class="fa-solid fa-rotate-left"></i> \u6062\u590D\u9ED8\u8BA4</button>
-                            <input type="file" id="t-prompt-file" accept=".json,application/json" style="display:none;">
+                    <div class="t-pm-workspace">
+                        <div class="t-pm-toolbar">
+                            <div class="t-pm-selectors">
+                                <select id="t-prompt-view" class="t-input t-pm-view-select" aria-label="\u63D0\u793A\u8BCD\u65B9\u6848\u6A21\u5F0F">
+                                    <option value="narrative">\u5185\u5BB9\u4F18\u5148</option>
+                                    <option value="visual">\u6C1B\u56F4\u7F8E\u5316</option>
+                                    <option value="preset">\u7528\u6237\u9884\u8BBE</option>
+                                </select>
+                                <select id="t-prompt-preset-select" class="t-input t-pm-preset-select" aria-label="\u9009\u62E9\u7528\u6237\u9884\u8BBE"></select>
+                                <div id="t-prompt-processing-panel" class="t-pm-processing-host" hidden></div>
+                            </div>
+                            <div class="t-pm-actions">
+                                <button type="button" id="t-prompt-sync-tavern" class="t-pm-icon-btn" title="\u8BFB\u53D6\u5F53\u524D\u9152\u9986\u9884\u8BBE" aria-label="\u8BFB\u53D6\u5F53\u524D\u9152\u9986\u9884\u8BBE"><i class="fa-solid fa-arrows-rotate"></i></button>
+                                <button type="button" id="t-prompt-import" class="t-pm-icon-btn" title="\u5BFC\u5165\u9884\u8BBE\u6587\u4EF6" aria-label="\u5BFC\u5165\u9884\u8BBE\u6587\u4EF6"><i class="fa-solid fa-file-import"></i></button>
+                                <button type="button" id="t-prompt-export" class="t-pm-icon-btn" title="\u5BFC\u51FA\u5F53\u524D\u9884\u8BBE" aria-label="\u5BFC\u51FA\u5F53\u524D\u9884\u8BBE"><i class="fa-solid fa-file-export"></i></button>
+                                <button type="button" id="t-prompt-extract-scripts" class="t-pm-icon-btn t-pm-extract-btn" hidden>\u63D0\u53D6\u4E3A\u5267\u672C</button>
+                                <button type="button" id="t-prompt-delete" class="t-pm-icon-btn is-danger" title="\u5220\u9664\u5F53\u524D\u9884\u8BBE" aria-label="\u5220\u9664\u5F53\u524D\u9884\u8BBE"><i class="fa-solid fa-trash-can"></i></button>
+                                <button type="button" id="t-prompt-reset-builtin" class="t-pm-icon-btn" title="\u6062\u590D\u9ED8\u8BA4\u65B9\u6848" aria-label="\u6062\u590D\u9ED8\u8BA4\u65B9\u6848"><i class="fa-solid fa-rotate-left"></i></button>
+                                <input type="file" id="t-prompt-file" class="is-hidden" accept=".json,application/json">
+                            </div>
                         </div>
-                        <div id="t-prompt-processing-panel" hidden style="margin-top:1em;"></div>
-                        <div id="t-prompt-entry-list" class="t-prompt-entry-list" style="margin-top:15px;"></div>
+                        <div id="t-prompt-entry-list" class="t-prompt-entry-list t-pm-list"></div>
                     </div>
                 </div>
 
@@ -97921,152 +98455,308 @@ function openSettingsWindow() {
   $("#cfg-auto-continue").on("change", function() {
     $("#auto-continue-panel").toggle($(this).is(":checked"));
   });
+  const ROLE_SHORT_LABELS = {
+    system: "SYS",
+    user: "USR",
+    assistant: "AST"
+  };
+  const expandedPromptGroups = /* @__PURE__ */ new Set();
+  let suppressPromptRowClickUntil = 0;
   const presetExtraction = bindPresetScriptExtraction(document.getElementById("t-settings-view"), {
     getPreset: () => $("#t-prompt-view").val() === "preset" ? tempPromptManager.presets.find((item2) => item2.id === tempPromptManager.active_preset_id) : null,
     onImported: () => refreshScriptList()
   });
+  const upsertImportedPreset = (preset, sourceLabel2 = "\u5DF2\u5BFC\u5165\u9884\u8BBE") => {
+    const existing = tempPromptManager.presets.findIndex((item2) => item2.name === preset.name);
+    if (existing >= 0) {
+      preset.id = tempPromptManager.presets[existing].id;
+      tempPromptManager.presets[existing] = preset;
+    } else {
+      tempPromptManager.presets.push(preset);
+    }
+    tempPromptManager.active_preset_id = preset.id;
+    $("#t-prompt-view").val("preset");
+    renderPromptManager();
+    if (window.toastr) {
+      toastr.success(`${preset.name}\uFF08${preset.entries.length} \u6761\uFF09`, sourceLabel2);
+    }
+    presetExtraction.notifyImported(preset);
+  };
+  const bindPromptListPointerSort = (listEl, scheme) => {
+    if (!listEl || !scheme) return;
+    let dragState = null;
+    const clearDropIndicators = () => {
+      listEl.querySelectorAll(".is-drop-before, .is-drop-after").forEach((node3) => {
+        node3.classList.remove("is-drop-before", "is-drop-after");
+      });
+    };
+    const stopAutoScroll = () => {
+      if (dragState?.scrollRaf) {
+        cancelAnimationFrame(dragState.scrollRaf);
+        dragState.scrollRaf = 0;
+      }
+    };
+    const cleanupDrag = () => {
+      stopAutoScroll();
+      clearDropIndicators();
+      if (dragState?.sourceEl) {
+        dragState.sourceEl.classList.remove("is-dragging");
+      }
+      dragState = null;
+    };
+    const updateAutoScroll = () => {
+      if (!dragState || !dragState.moved) return;
+      const scroller = listEl.closest(".t-set-content");
+      if (!scroller) return;
+      const rect = scroller.getBoundingClientRect();
+      const edgeZone = 48;
+      let delta = 0;
+      if (dragState.lastY < rect.top + edgeZone) {
+        delta = -Math.ceil((rect.top + edgeZone - dragState.lastY) / edgeZone * 10);
+      } else if (dragState.lastY > rect.bottom - edgeZone) {
+        delta = Math.ceil((dragState.lastY - (rect.bottom - edgeZone)) / edgeZone * 10);
+      }
+      if (delta !== 0) {
+        scroller.scrollTop += delta;
+        dragState.scrollRaf = requestAnimationFrame(updateAutoScroll);
+      } else {
+        dragState.scrollRaf = 0;
+      }
+    };
+    const resolveHoverTarget = (clientY) => {
+      const candidates = [...listEl.querySelectorAll("[data-pm-drop-target]")].filter((node3) => {
+        if (node3 === dragState.sourceEl || dragState.sourceEl.contains(node3)) return false;
+        const start = Number(node3.dataset.sliceStart);
+        const end = Number(node3.dataset.sliceEnd);
+        if (dragState.fromStart !== dragState.fromEnd && node3.dataset.pmDropScope === "nested") {
+          return false;
+        }
+        if (start >= dragState.fromStart && end <= dragState.fromEnd) return false;
+        return true;
+      });
+      let best = null;
+      let bestDist = Infinity;
+      for (const node3 of candidates) {
+        const rect = node3.getBoundingClientRect();
+        if (rect.height <= 0) continue;
+        const centerY = rect.top + rect.height / 2;
+        const dist = Math.abs(clientY - centerY);
+        if (clientY >= rect.top && clientY <= rect.bottom) {
+          return {
+            node: node3,
+            position: clientY < centerY ? "before" : "after"
+          };
+        }
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = {
+            node: node3,
+            position: clientY < centerY ? "before" : "after"
+          };
+        }
+      }
+      return bestDist <= 36 ? best : null;
+    };
+    listEl.onpointerdown = (event) => {
+      const handle = event.target.closest("[data-pm-drag]");
+      if (!handle) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      const sourceEl = handle.closest("[data-pm-draggable]");
+      if (!sourceEl) return;
+      const fromStart = Number(sourceEl.dataset.sliceStart);
+      const fromEnd = Number(sourceEl.dataset.sliceEnd);
+      if (!Number.isFinite(fromStart) || !Number.isFinite(fromEnd)) return;
+      event.preventDefault();
+      try {
+        handle.setPointerCapture(event.pointerId);
+      } catch {
+      }
+      dragState = {
+        pointerId: event.pointerId,
+        handle,
+        sourceEl,
+        fromStart,
+        fromEnd,
+        startY: event.clientY,
+        lastY: event.clientY,
+        moved: false,
+        hover: null,
+        scrollRaf: 0
+      };
+    };
+    listEl.onpointermove = (event) => {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      dragState.lastY = event.clientY;
+      if (!dragState.moved && Math.abs(event.clientY - dragState.startY) < 5) return;
+      if (!dragState.moved) {
+        dragState.moved = true;
+        dragState.sourceEl.classList.add("is-dragging");
+      }
+      event.preventDefault();
+      clearDropIndicators();
+      const hit = resolveHoverTarget(event.clientY);
+      dragState.hover = hit;
+      if (hit) {
+        hit.node.classList.add(hit.position === "before" ? "is-drop-before" : "is-drop-after");
+      }
+      if (!dragState.scrollRaf) {
+        dragState.scrollRaf = requestAnimationFrame(updateAutoScroll);
+      }
+    };
+    const finishPointerDrag = (event, cancelled = false) => {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      const { moved, fromStart, fromEnd, hover, handle, pointerId } = dragState;
+      try {
+        if (handle.hasPointerCapture?.(pointerId)) handle.releasePointerCapture(pointerId);
+      } catch {
+      }
+      cleanupDrag();
+      if (!moved) return;
+      suppressPromptRowClickUntil = Date.now() + 220;
+      if (cancelled || !hover) return;
+      const targetIndex = hover.position === "before" ? Number(hover.node.dataset.sliceStart) : Number(hover.node.dataset.sliceEnd);
+      if (!Number.isFinite(targetIndex)) return;
+      const nextEntries = movePromptEntrySlice(scheme.entries, fromStart, fromEnd, targetIndex, hover.position);
+      const changed = nextEntries.length === scheme.entries.length && nextEntries.some((item2, idx) => item2 !== scheme.entries[idx]);
+      if (changed) {
+        scheme.entries = nextEntries;
+        renderPromptManager();
+      }
+    };
+    listEl.onpointerup = (event) => finishPointerDrag(event, false);
+    listEl.onpointercancel = (event) => finishPointerDrag(event, true);
+  };
+  const createPromptEntryCard = (scheme, entry, entryIndex, nested = false) => {
+    const sourceEntry = scheme.entries[entryIndex] || scheme.entries.find((item2) => item2.id === entry.id);
+    const isManaged = isTitaniaManagedEntry(sourceEntry) || entry.readonly === true;
+    const isEnabled7 = entry.enabled !== false;
+    const isDepth = Number(entry.injection_position) === 1;
+    const roleShort = ROLE_SHORT_LABELS[entry.role] || String(entry.role || "user").toUpperCase();
+    const $row = $(`<div class="t-prompt-entry-card t-pm-entry-row ${isEnabled7 ? "" : "is-disabled"} ${isManaged ? "is-locked" : ""}" data-entry-id="${entry.id}" data-pm-draggable="entry" data-pm-drop-target="entry" data-pm-drop-scope="${nested ? "nested" : "root"}" data-slice-start="${entryIndex}" data-slice-end="${entryIndex}">
+            <div class="t-prompt-entry-header">
+                <span class="t-pm-drag-handle" data-pm-drag title="\u6309\u4F4F\u62D6\u52A8\u6392\u5E8F"><i class="fa-solid fa-grip-vertical"></i></span>
+                <span class="t-prompt-entry-index">#${entry.index}</span>
+                <span class="t-prompt-entry-name"></span>
+                ${isManaged ? '<i class="fa-solid fa-lock t-pm-lock-icon" title="\u53D7\u7BA1\u6761\u76EE\uFF1A\u4EC5\u53EF\u8C03\u8282\u8EAB\u4EFD\u4E0E\u6DF1\u5EA6"></i>' : ""}
+                <div class="t-pm-chips">
+                    ${isDepth ? `<span class="t-pm-depth-chip" title="\u6DF1\u5EA6 ${entry.injection_depth} \xB7 \u987A\u5E8F ${entry.injection_order}">D${entry.injection_depth}</span>` : ""}
+                    <span class="t-prompt-entry-badge" data-role="${entry.role}"></span>
+                </div>
+                <div class="t-prompt-entry-actions">
+                    <button type="button" class="t-prompt-entry-toggle ${isEnabled7 ? "is-enabled" : ""} ${entry.required ? "is-required" : ""}" role="switch" aria-checked="${isEnabled7 ? "true" : "false"}" ${entry.required ? "disabled" : ""}></button>
+                </div>
+            </div>
+        </div>`);
+    $row.find(".t-prompt-entry-name").text(entry.name).attr("title", entry.name);
+    $row.find(".t-prompt-entry-badge").text(roleShort).attr("title", [entry.role, entry.marker ? `{{${entry.marker}}}` : "", isDepth ? `\u6DF1\u5EA6 ${entry.injection_depth}` : ""].filter(Boolean).join(" \xB7 "));
+    const toggleTitle = entry.required ? "\u5FC5\u9700\u6761\u76EE" : isEnabled7 ? "\u5DF2\u542F\u7528" : "\u5DF2\u7981\u7528";
+    $row.find(".t-prompt-entry-toggle").attr("title", toggleTitle).attr("aria-label", `${entry.name}\uFF1A${toggleTitle}`).on("click", function(event) {
+      event.stopPropagation();
+      if (entry.required) return;
+      const target = scheme.entries.find((item2) => item2.id === entry.id);
+      if (!target) return;
+      target.enabled = !isEnabled7;
+      renderPromptManager();
+    });
+    $row.on("click", function(event) {
+      if (Date.now() < suppressPromptRowClickUntil) return;
+      if ($(event.target).closest("button, [data-pm-drag]").length) return;
+      openPromptEntryEditor(scheme, entry.id);
+    });
+    return $row;
+  };
   const renderPromptManager = () => {
     const view = $("#t-prompt-view").val() || "narrative";
     tempPromptManager.editor_view = view;
     const isPreset = view === "preset";
     const $select = $("#t-prompt-preset-select");
-    $select.toggle(isPreset).empty();
+    $select.empty().toggleClass("is-hidden", !isPreset);
     tempPromptManager.presets.forEach((preset) => {
       $select.append($("<option>", { value: preset.id, text: preset.name }));
     });
-    $select.val(tempPromptManager.active_preset_id);
-    $("#t-prompt-delete").toggle(isPreset && !!$select.val());
-    $("#t-prompt-export").toggle(isPreset && !!$select.val());
-    $("#t-prompt-reset-builtin").toggle(!isPreset);
+    if (isPreset && tempPromptManager.presets.length > 0) {
+      if (!tempPromptManager.presets.some((item2) => item2.id === tempPromptManager.active_preset_id)) {
+        tempPromptManager.active_preset_id = tempPromptManager.presets[0].id;
+      }
+      $select.val(tempPromptManager.active_preset_id);
+    }
+    const hasActivePreset = isPreset && Boolean($select.val());
+    $("#t-prompt-delete").toggleClass("is-hidden", !hasActivePreset);
+    $("#t-prompt-export").toggleClass("is-hidden", !hasActivePreset);
+    $("#t-prompt-reset-builtin").toggleClass("is-hidden", isPreset);
     const scheme = isPreset ? tempPromptManager.presets.find((p) => p.id === $select.val()) : tempPromptManager.builtin[view];
     const entries = scheme ? getPresetEntrySummary(scheme) : [];
     presetExtraction.refresh();
     mountPresetPromptProcessing(document.getElementById("t-prompt-processing-panel"), isPreset ? scheme : null);
     const $list = $("#t-prompt-entry-list").empty();
     if (!scheme) {
-      $list.html('<div style="color:var(--t-color-text-muted); padding:12px 0;">\u6682\u65E0\u5BFC\u5165\u7684\u9884\u8BBE</div>');
+      $list.html('<div class="t-pm-empty"><i class="fa-regular fa-folder-open"></i><span>\u6682\u65E0\u9884\u8BBE</span></div>');
       return;
     }
-    const appendInsertSlot = (position) => {
-      if (!isPreset) return;
-      const $slot = $(`<button type="button" class="t-prompt-insert-slot" title="\u5728\u8FD9\u91CC\u63D2\u5165\u4E00\u4E2A\u65B0\u6761\u76EE">
-                <span class="t-prompt-insert-line"></span>
-                <span class="t-prompt-insert-label"><i class="fa-solid fa-plus"></i> \u5728\u6B64\u63D2\u5165</span>
-                <span class="t-prompt-insert-line"></span>
-            </button>`);
-      $slot.on("click", () => openPromptEntryEditor(scheme, null, { mode: "create", position }));
-      $list.append($slot);
-    };
-    entries.forEach((entry, entryIndex) => {
-      appendInsertSlot(entryIndex);
-      const sourceEntry = scheme.entries.find((item2) => item2.id === entry.id);
-      const isContract = isTitaniaOutputContractEntry(sourceEntry);
-      const isLocked = entry.readonly === true;
-      const stateLabel = isLocked ? "\u63D2\u4EF6\u5185\u7F6E" : entry.required ? "\u5FC5\u9700" : entry.enabled ? "\u5DF2\u542F\u7528" : "\u5DF2\u7981\u7528";
-      const $row = $(`<div class="t-prompt-entry-card ${entry.enabled ? "" : "is-disabled"} ${isLocked ? "is-locked" : ""} ${entry.custom ? "is-custom" : ""}" data-entry-id="${entry.id}" draggable="true">
-                <div class="t-prompt-entry-header">
-                    <span class="t-prompt-entry-drag-hint" title="\u62D6\u52A8\u6392\u5E8F"><i class="fa-solid fa-grip-vertical"></i></span>
-                    <span class="t-prompt-entry-index">#${entry.index}</span>
-                    <span class="t-prompt-entry-name"></span>
-                    <span class="t-prompt-entry-badge"></span>
+    const schemeScopeKey = `${view}:${scheme.id || view}`;
+    const displayItems = buildPromptEntryDisplayItems(entries);
+    displayItems.forEach((item2) => {
+      if (item2.kind === "entry") {
+        $list.append(createPromptEntryCard(scheme, item2.entry, item2.entryIndex, false));
+        return;
+      }
+      const stateKey = `${schemeScopeKey}::${item2.groupKey}`;
+      const isExpanded = expandedPromptGroups.has(stateKey);
+      const isAllOff = item2.enabledCount === 0;
+      const $group = $(`<div class="t-pm-group ${isExpanded ? "is-expanded" : "is-collapsed"} ${isAllOff ? "is-disabled" : ""}" data-pm-draggable="group" data-pm-drop-target="group" data-pm-drop-scope="root" data-slice-start="${item2.startIndex}" data-slice-end="${item2.endIndex}">
+                <div class="t-pm-group-header">
+                    <span class="t-pm-drag-handle" data-pm-drag title="\u6309\u4F4F\u62D6\u52A8\u6574\u7EC4"><i class="fa-solid fa-grip-vertical"></i></span>
+                    <button type="button" class="t-pm-group-trigger" aria-expanded="${isExpanded ? "true" : "false"}">
+                        <i class="fa-solid fa-chevron-right t-pm-group-chevron"></i>
+                        <span class="t-pm-group-title"></span>
+                        <span class="t-pm-group-count">${item2.enabledCount}/${item2.totalCount}</span>
+                    </button>
                     <div class="t-prompt-entry-actions">
-                        <button type="button" class="t-prompt-entry-toggle ${entry.enabled ? "is-enabled" : ""} ${entry.required ? "is-required" : ""}" role="switch" aria-checked="${entry.enabled ? "true" : "false"}" title="${isLocked ? "\u63D2\u4EF6\u5185\u7F6E\u6761\u76EE\uFF0C\u5185\u5BB9\u9501\u5B9A\uFF0C\u53EF\u4EE5\u62D6\u52A8\u6392\u5E8F\u6216\u8C03\u6574\u6DF1\u5EA6\uFF0C\u4F46\u4E0D\u80FD\u7981\u7528" : entry.required ? "\u5FC5\u9700\u6761\u76EE\uFF0C\u4E0D\u80FD\u7981\u7528" : `${stateLabel}\uFF0C\u70B9\u51FB\u5207\u6362\u72B6\u6001`}" ${entry.required ? "disabled" : ""}></button>
-                        ${isContract ? '<button type="button" class="t-prompt-entry-restore" title="\u6062\u590D\u9ED8\u8BA4\u7684\u5185\u7F6E\u89C4\u8303\u5185\u5BB9" aria-label="\u6062\u590D\u9ED8\u8BA4\u5185\u5BB9"><i class="fa-solid fa-rotate-left"></i></button>' : ""}
-                        ${entry.custom ? '<button type="button" class="t-prompt-entry-delete" title="\u5220\u9664\u8FD9\u4E2A\u81EA\u5B9A\u4E49\u6761\u76EE" aria-label="\u5220\u9664\u6761\u76EE"><i class="fa-solid fa-trash"></i></button>' : ""}
+                        <button type="button" class="t-prompt-entry-toggle ${item2.allToggleableEnabled ? "is-enabled" : ""}" role="switch" aria-checked="${item2.allToggleableEnabled ? "true" : "false"}" ${item2.toggleableCount === 0 ? "disabled" : ""}></button>
                     </div>
                 </div>
             </div>`);
-      $row.find(".t-prompt-entry-name").text(entry.name).attr("title", entry.name);
-      $row.find(".t-prompt-entry-toggle").attr("aria-label", `${entry.name}\uFF1A${stateLabel}`);
-      const placementLabel = isPreset && entry.injection_position === 1 ? ` \xB7 \u6DF1\u5EA6 ${entry.injection_depth}` : "";
-      $row.find(".t-prompt-entry-badge").text(entry.role + placementLabel).attr("title", [
-        entry.role,
-        entry.marker ? `{{${entry.marker}}}` : "",
-        isPreset ? entry.injection_position === 1 ? `\u4ECE\u6D88\u606F\u5C3E\u90E8\u63D2\u5165\uFF1A\u6DF1\u5EA6 ${entry.injection_depth}\uFF0C\u540C\u6DF1\u5EA6\u987A\u5E8F ${entry.injection_order}` : "\u6309\u5217\u8868\u987A\u5E8F\u63D2\u5165\uFF1B\u70B9\u51FB\u6761\u76EE\u53EF\u8C03\u6574\u6DF1\u5EA6" : ""
-      ].filter(Boolean).join(" \xB7 "));
-      const updateEntry = (changes) => {
-        const target = scheme.entries.find((item2) => item2.id === entry.id);
-        if (!target) return;
-        Object.assign(target, changes);
-        renderPromptManager();
-      };
-      $row.find(".t-prompt-entry-toggle").on("click", function() {
-        if (entry.required) return;
-        updateEntry({ enabled: !entry.enabled });
-      });
-      $row.find(".t-prompt-entry-restore").on("click", function() {
-        const target = scheme.entries.find((item2) => item2.id === entry.id);
-        if (!target) return;
-        target.content = TITANIA_OUTPUT_CONTRACT;
-        renderPromptManager();
-        if (window.toastr) toastr.success("\u5DF2\u6062\u590D\u300C\u5C0F\u5267\u573A\u8F93\u51FA\u89C4\u8303\u300D\u7684\u9ED8\u8BA4\u5185\u5BB9");
-      });
-      $row.find(".t-prompt-entry-delete").on("click", function() {
-        const index2 = scheme.entries.findIndex((item2) => item2.id === entry.id);
-        if (index2 < 0) return;
-        scheme.entries.splice(index2, 1);
+      $group.find(".t-pm-group-title").text(item2.title).attr("title", item2.title);
+      $group.find(".t-pm-group-trigger").on("click", () => {
+        if (Date.now() < suppressPromptRowClickUntil) return;
+        if (expandedPromptGroups.has(stateKey)) expandedPromptGroups.delete(stateKey);
+        else expandedPromptGroups.add(stateKey);
         renderPromptManager();
       });
-      $row.on("click", function(event) {
-        if ($(event.target).closest("button").length) return;
-        if (isLocked && !isPreset) return;
-        openPromptEntryEditor(scheme, entry.id);
-      });
-      $row.on("dragstart", function(event) {
-        const originalEvent = event.originalEvent;
-        if ($(event.target).closest("input, textarea, select, button").length) {
-          originalEvent?.preventDefault();
-          return;
+      const groupToggleLabel = item2.toggleableCount === 0 ? "\u7EC4\u5185\u5747\u4E3A\u5FC5\u9700\u6761\u76EE" : `${item2.title}\uFF08${item2.enabledCount}/${item2.totalCount}\uFF09`;
+      $group.find(".t-pm-group-header .t-prompt-entry-toggle").attr("title", groupToggleLabel).attr("aria-label", groupToggleLabel).on("click", (event) => {
+        event.stopPropagation();
+        if (item2.toggleableCount === 0) return;
+        const nextEnabled = !item2.allToggleableEnabled;
+        for (let idx = item2.startIndex; idx <= item2.endIndex; idx++) {
+          const target = scheme.entries[idx];
+          if (target && target.required !== true) {
+            target.enabled = nextEnabled;
+          }
         }
-        originalEvent.dataTransfer.effectAllowed = "move";
-        originalEvent.dataTransfer.setData("text/plain", entry.id);
-        $(this).addClass("is-dragging");
-      });
-      $row.on("dragover", function(event) {
-        event.preventDefault();
-        const originalEvent = event.originalEvent;
-        const rect = this.getBoundingClientRect();
-        const insertBefore = originalEvent.clientY < rect.top + rect.height / 2;
-        $(this).toggleClass("is-drag-over", insertBefore || !insertBefore);
-        originalEvent.dataTransfer.dropEffect = "move";
-      });
-      $row.on("dragleave", function(event) {
-        if (event.target === this) $(this).removeClass("is-drag-over");
-      });
-      $row.on("drop", function(event) {
-        event.preventDefault();
-        const originalEvent = event.originalEvent;
-        const draggedId = originalEvent.dataTransfer.getData("text/plain");
-        const fromIndex = scheme.entries.findIndex((item2) => item2.id === draggedId);
-        const targetIndex = scheme.entries.findIndex((item2) => item2.id === entry.id);
-        if (fromIndex < 0 || targetIndex < 0 || fromIndex === targetIndex) {
-          renderPromptManager();
-          return;
-        }
-        const rect = this.getBoundingClientRect();
-        const insertBefore = originalEvent.clientY < rect.top + rect.height / 2;
-        const [moved] = scheme.entries.splice(fromIndex, 1);
-        let nextIndex = scheme.entries.findIndex((item2) => item2.id === entry.id);
-        if (!insertBefore) nextIndex++;
-        scheme.entries.splice(Math.max(0, nextIndex), 0, moved);
         renderPromptManager();
       });
-      $row.on("dragend", function() {
-        $(this).removeClass("is-dragging is-drag-over");
-      });
-      $list.append($row);
+      if (isExpanded) {
+        const $body = $('<div class="t-pm-group-body"></div>');
+        for (let offset = 0; offset < item2.entries.length; offset++) {
+          const member = item2.entries[offset];
+          const absIndex = item2.startIndex + offset;
+          $body.append(createPromptEntryCard(scheme, member, absIndex, true));
+        }
+        $group.append($body);
+      }
+      $list.append($group);
     });
-    appendInsertSlot(entries.length);
+    bindPromptListPointerSort($list[0], scheme);
   };
-  const openPromptEntryEditor = (scheme, entryId, options2 = {}) => {
-    const isCreate = options2.mode === "create";
-    const entry = isCreate ? createCustomPresetEntry() : scheme?.entries?.find((item2) => item2.id === entryId);
+  const openPromptEntryEditor = (scheme, entryId) => {
+    const entry = scheme?.entries?.find((item2) => item2.id === entryId);
     if (!entry) return;
-    const canEditPlacement = scheme.type === "preset";
-    const isLocked = !isCreate && entry.readonly === true;
-    if (isLocked && !canEditPlacement) return;
     document.getElementById("t-prompt-editor-modal")?.remove();
+    const isManaged = isTitaniaManagedEntry(entry) || entry.readonly === true;
     const isDynamic = entry.type === "dynamic";
+    const showContentBox = !isDynamic;
+    const canEditText = !isManaged && !isDynamic;
     const host7 = document.createElement("div");
     host7.id = "t-prompt-editor-modal";
     const isolatedHostStyles = {
@@ -98088,6 +98778,7 @@ function openSettingsWindow() {
       transform: "none",
       transition: "none",
       animation: "none",
+      zIndex: "21020",
       colorScheme: "dark"
     };
     for (const [property, value] of Object.entries(isolatedHostStyles)) {
@@ -98102,6 +98793,7 @@ function openSettingsWindow() {
                     inset: 0 !important;
                     width: 100vw !important;
                     height: 100dvh !important;
+                    z-index: 21020 !important;
                     color-scheme: dark;
                 }
                 *, *::before, *::after { box-sizing: border-box; }
@@ -98126,148 +98818,279 @@ function openSettingsWindow() {
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    padding: 20px;
-                    background: rgba(0, 0, 0, 0.72);
-                    font-family: var(--t-font-global, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif);
+                    padding: 16px;
+                    background: rgba(0, 0, 0, 0.68);
+                    backdrop-filter: blur(4px);
+                    font-family: var(--t-font-global, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
                     font-size: 14px;
-                    color: #eee;
+                    color: #ececec;
                 }
                 .editor {
-                    width: min(720px, 100%);
-                    max-height: min(760px, calc(100dvh - 40px));
-                    display: grid;
-                    grid-template-rows: auto minmax(0, 1fr);
+                    width: min(640px, 100%);
+                    max-height: min(760px, calc(100dvh - 32px));
+                    display: flex;
+                    flex-direction: column;
                     overflow: hidden;
-                    background: #171717;
-                    border: 1px solid #4a4a4a;
-                    border-radius: 7px;
-                    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+                    background: #18191c;
+                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    border-radius: 14px;
+                    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
                 }
                 .header {
                     display: flex;
                     align-items: center;
                     gap: 10px;
-                    min-height: 56px;
-                    padding: 12px 14px 12px 16px;
-                    border-bottom: 1px solid #333;
-                    background: #1c1c1c;
+                    min-height: 54px;
+                    padding: 10px 12px 10px 16px;
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                    background: #1f2025;
                 }
-                .title { flex: 1; min-width: 0; color: #eee; font-weight: 600; }
+                .title-wrap {
+                    flex: 1;
+                    min-width: 0;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                }
+                .title {
+                    font-weight: 600;
+                    font-size: 15px;
+                    color: #f3f4f6;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+                .lock-pill {
+                    flex-shrink: 0;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 22px;
+                    height: 22px;
+                    border-radius: 6px;
+                    background: rgba(255, 255, 255, 0.07);
+                    color: #9ca3af;
+                }
+                .lock-pill svg { width: 12px; height: 12px; fill: currentColor; }
                 .icon-button {
-                    width: 34px;
-                    height: 32px;
+                    width: 30px;
+                    height: 30px;
+                    flex-shrink: 0;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
                     padding: 0;
-                    border: 1px solid #444;
-                    border-radius: 4px;
-                    background: #242424;
-                    color: #bbb;
+                    border: none;
+                    border-radius: 8px;
+                    background: transparent;
+                    color: #d1d5db;
                     cursor: pointer;
+                    transition: background 0.15s, color 0.15s;
                 }
-                .icon-button svg { width: 15px; height: 15px; fill: currentColor; }
-                .save { color: #55efc4; }
-                .icon-button:hover, .icon-button:focus-visible { color: #fff; border-color: #90cdf4; outline: none; }
+                .icon-button svg { width: 16px; height: 16px; fill: currentColor; }
+                .save {
+                    color: #34d399;
+                }
+                .save:hover, .save:focus-visible {
+                    color: #6ee7b7;
+                    background: rgba(16, 185, 129, 0.16);
+                    outline: none;
+                }
+                .close:hover, .close:focus-visible {
+                    color: #fff;
+                    background: rgba(255, 255, 255, 0.08);
+                    outline: none;
+                }
                 .body {
                     min-height: 0;
+                    flex: 1;
                     padding: 16px;
                     overflow-y: auto;
                     overscroll-behavior: contain;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
                 }
-                .group { margin: 0 0 14px; }
-                .group.content-group { display: flex; min-height: 280px; flex-direction: column; }
-                label { display: block; margin: 0 0 6px; color: #aaa; font-size: 12px; }
-                input, select, textarea {
+                .field { display: flex; flex-direction: column; gap: 6px; }
+                .field.grow { flex: 1; min-height: 220px; }
+                .field-label {
+                    color: #9ca3af;
+                    font-size: 12px;
+                    font-weight: 500;
+                    letter-spacing: 0.3px;
+                }
+                .segmented {
+                    display: grid;
+                    grid-auto-flow: column;
+                    grid-auto-columns: 1fr;
+                    gap: 4px;
+                    padding: 4px;
+                    border-radius: 10px;
+                    background: #111215;
+                    border: 1px solid rgba(255, 255, 255, 0.08);
+                }
+                .seg-btn {
+                    height: 36px;
+                    border: 0;
+                    border-radius: 7px;
+                    background: transparent;
+                    color: #9ca3af;
+                    font: inherit;
+                    font-size: 13px;
+                    font-weight: 500;
+                    cursor: pointer;
+                    transition: background 0.15s, color 0.15s;
+                }
+                .seg-btn.is-active {
+                    background: #2b2f3a;
+                    color: #f9fafb;
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+                }
+                .depth-grid {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 10px;
+                }
+                .depth-grid[hidden] { display: none; }
+                input, textarea {
                     width: 100%;
                     margin: 0;
-                    padding: 8px 10px;
-                    border: 1px solid #444;
-                    border-radius: 4px;
+                    padding: 9px 12px;
+                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    border-radius: 10px;
                     outline: none;
-                    background: #111;
-                    color: #eee;
+                    background: #111215;
+                    color: #f3f4f6;
                     font: inherit;
+                    font-size: 14px;
                 }
-                input, select { height: 36px; }
+                input { height: 40px; }
                 textarea {
-                    min-height: 280px;
+                    min-height: 220px;
                     flex: 1;
                     resize: vertical;
-                    line-height: 1.45;
+                    line-height: 1.5;
                     font-family: Consolas, Monaco, "Courier New", monospace;
                 }
-                input:focus, select:focus, textarea:focus { border-color: #90cdf4; }
-                textarea:disabled { color: #777; background: #121212; border-style: dashed; }
-                .runtime {
-                    margin-top: 8px;
-                    padding: 10px;
-                    border: 1px dashed #444;
-                    border-radius: 4px;
-                    background: #141414;
-                    color: #888;
-                    font-size: 12px;
+                input:focus, textarea:focus { border-color: #60a5fa; }
+                input:disabled, textarea:disabled {
+                    color: #8b929e;
+                    background: #131418;
+                    border-style: dashed;
                 }
                 @media (max-width: 600px) {
-                    .backdrop { padding: 8px; }
-                    .editor { max-height: calc(100dvh - 16px); }
-                    .header { min-height: 52px; padding: 10px 10px 10px 14px; }
-                    .body { padding: 12px; }
-                    .group.content-group { min-height: 220px; }
-                    textarea { min-height: 220px; }
+                    .backdrop {
+                        align-items: flex-end;
+                        padding: 0;
+                    }
+                    .editor {
+                        width: 100%;
+                        max-height: 88dvh;
+                        border-radius: 18px 18px 0 0;
+                        border-left: 0;
+                        border-right: 0;
+                        border-bottom: 0;
+                    }
+                    .header {
+                        min-height: 56px;
+                        padding: 10px 12px 10px 16px;
+                    }
+                    .icon-button {
+                        width: 32px;
+                        height: 32px;
+                    }
+                    .body {
+                        padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+                    }
+                    .seg-btn { height: 40px; font-size: 14px; }
+                    input, textarea { font-size: 16px; }
+                    input { height: 42px; }
                 }
             </style>
-            <dialog aria-label="${isCreate ? "\u65B0\u589E\u63D0\u793A\u8BCD\u6761\u76EE" : "\u7F16\u8F91\u63D0\u793A\u8BCD\u6761\u76EE"}">
+            <dialog aria-label="\u7F16\u8F91\u6761\u76EE">
                 <div class="backdrop">
                     <section class="editor" role="document">
-                    <header class="header">
-                        <span class="title">${isCreate ? "\u65B0\u589E\u63D0\u793A\u8BCD\u6761\u76EE" : "\u7F16\u8F91\u63D0\u793A\u8BCD\u6761\u76EE"}</span>
-                        <button type="button" class="icon-button save" title="${isCreate ? "\u63D2\u5165\u6761\u76EE" : "\u4FDD\u5B58\u6761\u76EE"}" aria-label="${isCreate ? "\u63D2\u5165\u6761\u76EE" : "\u4FDD\u5B58\u6761\u76EE"}">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4Zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6Zm3-10H5V5h10v4Z"/></svg>
-                        </button>
-                        <button type="button" class="icon-button close" title="\u5173\u95ED" aria-label="\u5173\u95ED">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18.3 5.7-1-1L12 10l-5.3-5.3-1 1L11 11l-5.3 5.3 1 1L12 12l5.3 5.3 1-1L13 11l5.3-5.3Z"/></svg>
-                        </button>
-                    </header>
-                    <div class="body">
-                        <div class="group"><label for="name">\u6761\u76EE\u540D\u79F0</label><input id="name" type="text"></div>
-                        <div class="group"><label for="role">\u6D88\u606F\u89D2\u8272</label><select id="role"><option value="system">system</option><option value="user">user</option><option value="assistant">assistant</option></select></div>
-                        ${canEditPlacement ? `<div class="group"><label for="injection-position">\u63D2\u5165\u4F4D\u7F6E</label><select id="injection-position"><option value="0">\u6309\u5217\u8868\u987A\u5E8F</option><option value="1">\u6309\u6D88\u606F\u6DF1\u5EA6</option></select></div>
-                        <div id="injection-options">
-                            <div class="group"><label for="injection-depth">\u63D2\u5165\u6DF1\u5EA6</label><input id="injection-depth" type="number" min="0" step="1" required></div>
-                            <div class="group"><label for="injection-order">\u540C\u6DF1\u5EA6\u987A\u5E8F\uFF08\u8F83\u5927\u503C\u66F4\u9760\u540E\uFF09</label><input id="injection-order" type="number" min="0" step="1" required></div>
-                            <div class="group runtime">\u4ECE\u672C\u6B21\u8BF7\u6C42\u7684\u6D88\u606F\u5C3E\u90E8\u5012\u6570\uFF1A0 \u4E3A\u672B\u5C3E\uFF0C1 \u4E3A\u6700\u540E\u4E00\u6761\u4E4B\u524D\uFF0C\u8D85\u51FA\u957F\u5EA6\u653E\u5230\u5F00\u5934\u3002\u6DF1\u5EA6\u4E0D\u8BA1\u5176\u4ED6\u6DF1\u5EA6\u6761\u76EE\uFF1B\u540C\u6DF1\u5EA6\u3001\u540C\u987A\u5E8F\u503C\u6309\u5217\u8868\u987A\u5E8F\u6392\u5217\u3002\u804A\u5929\u5386\u53F2\u82E5\u5408\u4E3A\u4E00\u6761\u4E0A\u4E0B\u6587\uFF0C\u5C31\u8BA1\u4E00\u6761\u6D88\u606F\uFF0C\u4E0D\u6309\u9152\u9986\u804A\u5929\u697C\u5C42\u8BA1\u7B97\u3002</div>
-                        </div>` : ""}
-                        <div class="group content-group"><label for="content">\u63D0\u793A\u8BCD\u5185\u5BB9</label><textarea id="content" placeholder="\u63D0\u793A\u8BCD\u5185\u5BB9"></textarea>${isDynamic ? '<div class="runtime">\u8FD9\u662F\u8FD0\u884C\u65F6\u52A8\u6001\u6761\u76EE\uFF0C\u5B9E\u9645\u5185\u5BB9\u7531\u5F53\u524D\u4E0A\u4E0B\u6587\u751F\u6210\u3002</div>' : ""}</div>
-                    </div>
+                        <header class="header">
+                            <div class="title-wrap">
+                                ${isManaged ? '<span class="lock-pill" title="\u6807\u9898\u4E0E\u5185\u5BB9\u5DF2\u9501\u5B9A"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 1 1 4 0v2h-4V7Z"/></svg></span>' : ""}
+                                <span class="title"></span>
+                            </div>
+                            <button type="button" class="icon-button save" title="\u4FDD\u5B58" aria-label="\u4FDD\u5B58">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.55 18.2 3.85 12.5l1.42-1.42 4.28 4.27 9.18-9.18 1.42 1.42-10.6 10.6Z"/></svg>
+                            </button>
+                            <button type="button" class="icon-button close" title="\u5173\u95ED" aria-label="\u5173\u95ED">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18.3 5.7-1-1L12 10l-5.3-5.3-1 1L11 11l-5.3 5.3 1 1L12 12l5.3 5.3 1-1L13 11l5.3-5.3Z"/></svg>
+                            </button>
+                        </header>
+                        <div class="body">
+                            ${!isManaged ? '<div class="field"><span class="field-label">\u6807\u9898</span><input id="name" type="text" autocomplete="off"></div>' : ""}
+                            <div class="field">
+                                <span class="field-label">\u8EAB\u4EFD</span>
+                                <div class="segmented" id="role-seg" role="radiogroup" aria-label="\u8EAB\u4EFD">
+                                    <button type="button" class="seg-btn" data-role="system">System</button>
+                                    <button type="button" class="seg-btn" data-role="user">User</button>
+                                    <button type="button" class="seg-btn" data-role="assistant">Assistant</button>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <span class="field-label">\u4F4D\u7F6E</span>
+                                <div class="segmented" id="pos-seg" role="radiogroup" aria-label="\u4F4D\u7F6E">
+                                    <button type="button" class="seg-btn" data-pos="0">\u5217\u8868\u987A\u5E8F</button>
+                                    <button type="button" class="seg-btn" data-pos="1">\u6307\u5B9A\u6DF1\u5EA6</button>
+                                </div>
+                            </div>
+                            <div class="depth-grid" id="injection-options">
+                                <div class="field"><span class="field-label">\u6DF1\u5EA6</span><input id="injection-depth" type="number" inputmode="numeric" min="0" step="1" required></div>
+                                <div class="field"><span class="field-label">\u987A\u5E8F</span><input id="injection-order" type="number" inputmode="numeric" min="0" step="1" required></div>
+                            </div>
+                            ${showContentBox ? '<div class="field grow"><span class="field-label">\u5185\u5BB9</span><textarea id="content"></textarea></div>' : ""}
+                        </div>
                     </section>
                 </div>
             </dialog>`;
     const modal = shadow.querySelector("dialog");
+    shadow.querySelector(".title").textContent = entry.name || "\u672A\u547D\u540D\u6761\u76EE";
     const nameInput = shadow.querySelector("#name");
-    const roleSelect = shadow.querySelector("#role");
-    const contentInput = shadow.querySelector("#content");
-    nameInput.value = entry.name || "";
-    nameInput.disabled = isLocked;
-    roleSelect.value = entry.role || "user";
-    roleSelect.disabled = isLocked;
-    contentInput.value = entry.content || "";
-    contentInput.disabled = isDynamic || isLocked;
-    const positionSelect = shadow.querySelector("#injection-position");
+    if (nameInput) nameInput.value = entry.name || "";
+    let selectedRole = ["system", "user", "assistant"].includes(entry.role) ? entry.role : "user";
+    const syncRoleButtons = () => {
+      shadow.querySelectorAll("#role-seg .seg-btn").forEach((btn) => {
+        btn.classList.toggle("is-active", btn.dataset.role === selectedRole);
+      });
+    };
+    shadow.querySelectorAll("#role-seg .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedRole = btn.dataset.role;
+        syncRoleButtons();
+      });
+    });
+    syncRoleButtons();
+    const placement = normalizePromptPlacement(entry);
+    let selectedPosition = String(placement.injection_position);
+    const depthGrid = shadow.querySelector("#injection-options");
     const depthInput = shadow.querySelector("#injection-depth");
     const orderInput = shadow.querySelector("#injection-order");
-    if (canEditPlacement) {
-      const placement = normalizePromptPlacement(entry);
-      positionSelect.value = String(placement.injection_position);
-      depthInput.value = String(placement.injection_depth);
-      orderInput.value = String(placement.injection_order);
-      const updatePlacementInputs = () => {
-        const useDepth = positionSelect.value === "1";
-        shadow.querySelector("#injection-options").hidden = !useDepth;
-        depthInput.disabled = orderInput.disabled = !useDepth;
-      };
-      positionSelect.addEventListener("change", updatePlacementInputs);
-      updatePlacementInputs();
+    depthInput.value = String(placement.injection_depth);
+    orderInput.value = String(placement.injection_order);
+    const syncPositionButtons = () => {
+      const useDepth = selectedPosition === "1";
+      shadow.querySelectorAll("#pos-seg .seg-btn").forEach((btn) => {
+        btn.classList.toggle("is-active", btn.dataset.pos === selectedPosition);
+      });
+      depthGrid.hidden = !useDepth;
+      depthInput.disabled = orderInput.disabled = !useDepth;
+    };
+    shadow.querySelectorAll("#pos-seg .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedPosition = btn.dataset.pos;
+        syncPositionButtons();
+      });
+    });
+    syncPositionButtons();
+    const contentInput = shadow.querySelector("#content");
+    if (contentInput) {
+      contentInput.value = entry.content || "";
+      contentInput.disabled = !canEditText;
     }
     const close = () => {
       if (modal.open) modal.close();
@@ -98282,36 +99105,39 @@ function openSettingsWindow() {
       close();
     });
     shadow.querySelector(".save").addEventListener("click", () => {
-      if (canEditPlacement) {
-        if (!depthInput.reportValidity() || !orderInput.reportValidity()) return;
-        Object.assign(entry, normalizePromptPlacement({
-          injection_position: positionSelect.value,
-          injection_depth: depthInput.value,
-          injection_order: orderInput.value
-        }));
+      if (selectedPosition === "1" && (!depthInput.reportValidity() || !orderInput.reportValidity())) {
+        return;
       }
-      if (!isLocked) {
+      Object.assign(entry, normalizePromptPlacement({
+        injection_position: selectedPosition,
+        injection_depth: depthInput.value,
+        injection_order: orderInput.value
+      }));
+      entry.role = selectedRole;
+      if (!isManaged && nameInput) {
         entry.name = nameInput.value.trim() || entry.name || "\u672A\u547D\u540D\u6761\u76EE";
-        entry.role = roleSelect.value || "user";
-        if (!isDynamic) entry.content = contentInput.value;
       }
-      if (isCreate) {
-        const position = Math.min(Math.max(0, options2.position ?? scheme.entries.length), scheme.entries.length);
-        scheme.entries.splice(position, 0, entry);
-        ensureTitaniaPresetEntries(scheme);
+      if (canEditText && contentInput) {
+        entry.content = contentInput.value;
       }
       close();
       renderPromptManager();
     });
     document.body.appendChild(host7);
     modal.showModal();
-    (isLocked ? positionSelect : nameInput).focus();
-    if (isCreate) nameInput.select();
   };
   $("#t-prompt-view").on("change", renderPromptManager);
   $("#t-prompt-preset-select").on("change", function() {
     tempPromptManager.active_preset_id = $(this).val() || "";
     renderPromptManager();
+  });
+  $("#t-prompt-sync-tavern").on("click", () => {
+    try {
+      const preset = extractTavernRuntimePreset(oai_settings5, stPromptManager);
+      upsertImportedPreset(preset, "\u5DF2\u540C\u6B65\u9152\u9986\u5F53\u524D\u9884\u8BBE");
+    } catch (e) {
+      if (window.toastr) toastr.error(`\u8BFB\u53D6\u9152\u9986\u9884\u8BBE\u5931\u8D25\uFF1A${e?.message || e}`, "Titania");
+    }
   });
   $("#t-prompt-import").on("click", () => $("#t-prompt-file").trigger("click"));
   $("#t-prompt-file").on("change", function() {
@@ -98322,19 +99148,7 @@ function openSettingsWindow() {
       try {
         const raw = JSON.parse(String(reader.result || ""));
         const preset = normalizeChatCompletionPreset(raw, { name: file.name.replace(/\.json$/i, "") });
-        const existing = tempPromptManager.presets.findIndex((item2) => item2.name === preset.name);
-        if (existing >= 0) preset.id = tempPromptManager.presets[existing].id;
-        if (existing >= 0) tempPromptManager.presets[existing] = preset;
-        else tempPromptManager.presets.push(preset);
-        tempPromptManager.active_preset_id = preset.id;
-        $("#t-prompt-view").val("preset");
-        renderPromptManager();
-        if (window.toastr) {
-          const stats = preset.import_stats;
-          const summary = stats ? `\u5DF2\u5408\u5E76 ${stats.group_count} \u4E2A\u987A\u5E8F\u5206\u7EC4\uFF1A${stats.reference_count} \u6761\u5F15\u7528\uFF0C${stats.unique_count} \u4E2A\u552F\u4E00\u6761\u76EE\uFF0C\u5BFC\u5165 ${stats.imported_count} \u4E2A` + (stats.duplicate_count ? `\uFF1B\u53BB\u9664 ${stats.duplicate_count} \u6761\u91CD\u590D\u5F15\u7528` : "") + (stats.conflict_count ? `\uFF1B${stats.conflict_count} \u4E2A\u72B6\u6001\u51B2\u7A81\u4EE5\u4E3B\u5206\u7EC4\u4E3A\u51C6` : "") + (stats.removed_marker_count ? `\uFF1B\u8FC7\u6EE4 ${stats.removed_marker_count} \u4E2A\u4E0D\u652F\u6301\u6807\u8BB0` : "") + (stats.missing_definition_count ? `\uFF1B\u8DF3\u8FC7 ${stats.missing_definition_count} \u4E2A\u7F3A\u5931\u5B9A\u4E49` : "") : "";
-          toastr.success(summary, `\u5DF2\u5BFC\u5165\u9884\u8BBE\uFF1A${preset.name}`);
-        }
-        presetExtraction.notifyImported(preset);
+        upsertImportedPreset(preset, "\u5DF2\u5BFC\u5165\u9884\u8BBE");
       } catch (e) {
         if (window.toastr) toastr.error(`\u9884\u8BBE\u5BFC\u5165\u5931\u8D25\uFF1A${e?.message || e}`, "Titania");
       } finally {
@@ -98372,10 +99186,13 @@ function openSettingsWindow() {
   });
   $("#t-prompt-reset-builtin").on("click", () => {
     const mode = $("#t-prompt-view").val();
-    const defaults2 = mode === "visual" ? "You are a Visual Director creating an immersive HTML scene.\n\n[Process]\n1. Analyze the mood/emotion of the scenario\n2. Choose visual effects that represent the mood\n3. Generate HTML with embedded <style>\n\n[Technical Rules]\n1. Output HTML with <style> block\n2. Use CSS animations, gradients, shadows freely\n3. No markdown code blocks\n4. Language: Chinese" : "You are a creative engine. Output ONLY valid HTML content inside a <div> with Inline CSS. Do NOT use markdown code blocks. Language: Chinese.";
+    const defaults2 = mode === "visual" ? DEFAULT_VISUAL_PROMPT : DEFAULT_CONTENT_PROMPT;
     const scheme = tempPromptManager.builtin[mode];
     if (scheme) {
-      scheme.entries = [{ id: `${mode}_system`, name: "\u7CFB\u7EDF\u63D0\u793A\u8BCD", role: "system", type: "text", enabled: true, content: defaults2 }, { id: `${mode}_user`, name: "\u751F\u6210\u4E0A\u4E0B\u6587", role: "user", type: "text", enabled: true, content: "" }];
+      scheme.entries = [
+        { id: `${mode}_system`, name: "\u7CFB\u7EDF\u63D0\u793A\u8BCD", role: "system", type: "text", enabled: true, ...normalizePromptPlacement(), content: defaults2 },
+        { id: `${mode}_user`, name: "\u751F\u6210\u4E0A\u4E0B\u6587", role: "user", type: "text", enabled: true, ...normalizePromptPlacement(), content: "" }
+      ];
       renderPromptManager();
     }
   });
@@ -103569,7 +104386,7 @@ __export(api_exports, {
   syncEditedContentToContinuationSession: () => syncEditedContentToContinuationSession
 });
 import { ChatCompletionService as ChatCompletionService2 } from "../../../custom-request.js";
-import { oai_settings as oai_settings5, getChatCompletionModel as getChatCompletionModel4 } from "../../../openai.js";
+import { oai_settings as oai_settings6, getChatCompletionModel as getChatCompletionModel4 } from "../../../openai.js";
 import { evaluateMacros } from "../../../macros.js";
 function clampContinuationInjectRounds(value) {
   if (String(value ?? "").trim() === "") return 3;
@@ -104632,7 +105449,7 @@ async function buildPromptCompositionPreview(options2 = {}) {
       promptScheme = getPromptScheme(data, "narrative");
       if (window.toastr) toastr.warning("\u672A\u627E\u5230\u6D3B\u52A8\u9884\u8BBE\uFF0C\u5DF2\u56DE\u9000\u5230\u5185\u5BB9\u4F18\u5148\u6A21\u5F0F", "Titania");
     }
-    const systemEntry = promptScheme.entries.find((entry) => entry.role === "system");
+    const systemEntry = promptScheme.entries.find((entry) => entry.id === `${GlobalState.generationMode}_system` || entry.role === "system");
     sys = systemEntry?.content || (GlobalState.generationMode === "visual" ? DEFAULT_VISUAL_PROMPT : DEFAULT_CONTENT_PROMPT);
     let user = "";
     let runtimeChatHistory = "";
@@ -104740,7 +105557,7 @@ ${processedPrompt}`;
       source: generationSource,
       promptProcessing: resolvePromptProcessing(promptScheme, {
         useSTConnection: !!conn.useSTConnection,
-        hostMode: oai_settings5.custom_prompt_post_processing
+        hostMode: oai_settings6.custom_prompt_post_processing
       }),
       hasPromptOverride: hasExplicitOverride,
       promptOverrideLength: promptOverride ? String(promptOverride).length : 0,
@@ -104978,7 +105795,7 @@ async function handleGenerate(forceScriptId = null, silent = false, generationOv
       promptScheme = getPromptScheme(data, "narrative");
       if (window.toastr) toastr.warning("\u672A\u627E\u5230\u6D3B\u52A8\u9884\u8BBE\uFF0C\u5DF2\u56DE\u9000\u5230\u5185\u5BB9\u4F18\u5148\u6A21\u5F0F", "Titania");
     }
-    const systemEntry = promptScheme.entries.find((entry) => entry.role === "system");
+    const systemEntry = promptScheme.entries.find((entry) => entry.id === `${GlobalState.generationMode}_system` || entry.role === "system");
     sys = systemEntry?.content || (GlobalState.generationMode === "visual" ? DEFAULT_VISUAL_PROMPT : DEFAULT_CONTENT_PROMPT);
     appendPromptTraceStage(promptTraceId, "system_selected", {
       mode: GlobalState.generationMode,
@@ -105126,7 +105943,7 @@ ${processedPrompt}`;
       source: generationSource,
       promptProcessing: resolvePromptProcessing(promptScheme, {
         useSTConnection,
-        hostMode: oai_settings5.custom_prompt_post_processing
+        hostMode: oai_settings6.custom_prompt_post_processing
       }),
       hasPromptOverride: typeof promptOverride === "string" && promptOverride.trim().length > 0,
       promptOverrideLength: promptOverride ? String(promptOverride).length : 0,
@@ -105717,14 +106534,14 @@ Generate ONLY the continuation (no repetition):`;
           { role: "system", content: continuationSys },
           { role: "user", content: continuationUser }
         ],
-        chat_completion_source: oai_settings5.chat_completion_source,
+        chat_completion_source: oai_settings6.chat_completion_source,
         model: finalModel,
-        max_tokens: oai_settings5.openai_max_tokens || 2048,
-        temperature: oai_settings5.temp_openai || 0.7,
-        custom_url: oai_settings5.custom_url,
-        reverse_proxy: oai_settings5.reverse_proxy,
-        proxy_password: oai_settings5.proxy_password,
-        custom_prompt_post_processing: oai_settings5.custom_prompt_post_processing
+        max_tokens: oai_settings6.openai_max_tokens || 2048,
+        temperature: oai_settings6.temp_openai || 0.7,
+        custom_url: oai_settings6.custom_url,
+        reverse_proxy: oai_settings6.reverse_proxy,
+        proxy_password: oai_settings6.proxy_password,
+        custom_prompt_post_processing: oai_settings6.custom_prompt_post_processing
       });
       if (useStream) {
         const streamGenerator = await ChatCompletionService2.sendRequest(requestData, false, null);
