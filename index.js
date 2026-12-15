@@ -5052,15 +5052,18 @@ function createTitaniaOutputContractEntry(overrides = {}) {
     marker: null,
     enabled: true,
     required: true,
-    readonly: true,
+    readonly: false,
     ...normalizePromptPlacement(overrides) || {},
-    content: TITANIA_OUTPUT_CONTRACT
+    content: typeof overrides?.content === "string" ? overrides.content : TITANIA_OUTPUT_CONTRACT
   };
 }
 function getTitaniaEntryKind(entry) {
   if (entry?.id === "titania_output_contract" || entry?.source_identifier === "titania_output_contract") return "contract";
   if (entry?.id === "titania_script_instruction" || entry?.marker === "titaniaScript") return "instruction";
   return "";
+}
+function isTitaniaOutputContractEntry(entry) {
+  return getTitaniaEntryKind(entry) === "contract";
 }
 function isTitaniaManagedEntry(entry) {
   return Boolean(getTitaniaEntryKind(entry));
@@ -6449,16 +6452,16 @@ Tag \u4E0D\u9700\u8981\u628A\u6240\u6709\u80FD\u60F3\u5230\u7684\u6807\u7B7E\u90
 var IMAGING_PROMPT_REVISION, IMAGING_AUTO_TASK, IMAGING_MANUAL_TASK, IMAGING_MANUAL_RULES, format, IMAGING_AUTO_FORMAT, IMAGING_MANUAL_FORMAT;
 var init_imagingPromptDefaults = __esm({
   "src/core/imagingPromptDefaults.js"() {
-    IMAGING_PROMPT_REVISION = 2;
+    IMAGING_PROMPT_REVISION = 3;
     IMAGING_AUTO_TASK = `<imaging_auto_task>
 \u672C\u6B21\u662F\u4E00\u7EC4\u4E0D\u540C\u753B\u9762\u7684\u6279\u91CF\u9009\u666F\u4EFB\u52A1\uFF0C\u4E0D\u533A\u5206\u5355\u5F20\u914D\u56FE\u548C\u89C6\u89C9\u5C0F\u8BF4\u3002
-\u8BFB\u53D6\u5E26 unitId \u7684\u5B8C\u6574\u5C0F\u5267\u573A\u6B63\u6587\uFF0C\u4E25\u683C\u4E3A\u8BF7\u6C42\u4E2D\u5217\u51FA\u7684\u6BCF\u4E2A frameId \u9009\u62E9\u4E00\u4E2A\u4E0D\u540C\u7684\u3001\u6709\u539F\u6587\u4F9D\u636E\u7684\u53EF\u7ED8\u5236\u77AC\u95F4\uFF0C\u5E76\u4E00\u6B21\u6027\u4EA4\u4ED8\u5168\u90E8\u82F1\u6587\u7ED8\u753B\u63D0\u793A\u8BCD\u3002
-1. \u6240\u6709 frameId \u5FC5\u987B\u6070\u597D\u5404\u51FA\u73B0\u4E00\u6B21\uFF0C\u4E0D\u589E\u52A0\u3001\u9057\u6F0F\u3001\u5408\u5E76\u753B\u9762\u3002
-2. \u6BCF\u5E45\u753B\u9762\u53EA\u8868\u73B0\u540C\u4E00\u65F6\u95F4\u5730\u70B9\u7684\u4E00\u4E2A\u77AC\u95F4\uFF0C\u4E0D\u62FC\u63A5\u524D\u540E\u4E8B\u4EF6\uFF0C\u4E0D\u8BA9\u5168\u6587\u6240\u6709\u4EBA\u7269\u90FD\u5165\u955C\u3002
-3. \u53D6\u666F\u5FC5\u987B\u7ED1\u5B9A\u6B63\u6587\u7684\u8FDE\u7EED unitId\u3002\u5141\u8BB8\u540C\u4E00\u6BB5\u539F\u6587\u652F\u6301\u4E0D\u540C\u77AC\u95F4\uFF0C\u4F46\u4E0D\u80FD\u7528\u6539\u5199\u6458\u8981\u5192\u5145\u53E6\u4E00\u4E2A\u76F8\u540C\u753B\u9762\u3002
+\u8BFB\u53D6\u5E26\u6570\u5B57\u5E8F\u53F7 id \u7684\u5B8C\u6574\u5C0F\u5267\u573A\u6B63\u6587\uFF0C\u4E3A\u8BF7\u6C42\u4E2D\u5217\u51FA\u7684\u6BCF\u4E2A frameId \u9009\u62E9\u4E00\u4E2A\u4E0D\u540C\u7684\u3001\u6709\u539F\u6587\u4F9D\u636E\u7684\u53EF\u7ED8\u5236\u77AC\u95F4\uFF0C\u5E76\u4E00\u6B21\u6027\u4EA4\u4ED8\u5168\u90E8\u82F1\u6587\u7ED8\u753B\u63D0\u793A\u8BCD\u3002
+1. \u6240\u6709 frameId \u5FC5\u987B\u6070\u597D\u5404\u51FA\u73B0\u4E00\u6B21\uFF0C\u4E00\u4E00\u5BF9\u5E94\u8F93\u5165\u753B\u9762\uFF0C\u4E0D\u589E\u52A0\u3001\u9057\u6F0F\u6216\u5408\u5E76\u3002
+2. \u6BCF\u5E45\u753B\u9762\u53EA\u8868\u73B0\u540C\u4E00\u65F6\u95F4\u5730\u70B9\u7684\u4E00\u4E2A\u77AC\u95F4\uFF0C\u4EBA\u7269\u4E0E\u4E8B\u4EF6\u7D27\u6263\u9009\u5B9A\u77AC\u95F4\uFF0C\u4E0D\u62FC\u63A5\u524D\u540E\u4E8B\u4EF6\uFF0C\u4E0D\u8BA9\u5168\u6587\u6240\u6709\u4EBA\u7269\u90FD\u5165\u955C\u3002
+3. \u53D6\u666F\u901A\u8FC7 unitIds \u7ED1\u5B9A\u6B63\u6587\u4E2D\u8FDE\u7EED\u7684\u6BB5\u843D\u6570\u5B57\u5E8F\u53F7\uFF08\u4F8B\u5982 ["3","4"]\uFF09\uFF0C\u51C6\u786E\u5BF9\u5E94\u753B\u9762\u7684\u539F\u6587\u77AC\u95F4\uFF1B\u540C\u4E00\u6BB5\u539F\u6587\u4E5F\u53EF\u652F\u6301\u4E0D\u540C\u7684\u77AC\u95F4\u3002
 4. AI \u6A21\u5F0F\u6CA1\u6709\u4E34\u65F6\u753B\u9762\u8981\u6C42\uFF1B\u53EA\u4F7F\u7528\u6B63\u6587\u3001\u6765\u6E90\u7ED1\u5B9A\u7684\u5916\u89C2\u8D44\u6599\u3001\u5171\u7528\u9884\u8BBE\u53CA\u672C\u6B21\u753B\u5E45\u89C4\u5219\u3002
-5. \u63D0\u4F9B\u6392\u9664\u753B\u9762\u65F6\uFF0C\u907F\u514D\u4E0E\u4FDD\u7559\u753B\u9762\u91CD\u590D\u3002\u4E0D\u7EED\u5199\u539F\u6587\uFF0C\u4E0D\u521B\u5EFA\u65B0\u7684\u5267\u60C5\u3002
-6. \u6BCF\u5E45\u63D0\u793A\u8BCD\u72EC\u7ACB\u5199\u5168\u4EBA\u7269\u3001\u52A8\u4F5C\u3001\u7A7A\u95F4\u548C\u73AF\u5883\uFF0C\u4E0D\u4F7F\u7528\u201C\u540C\u4E0A\u4E00\u5E45\u201D\u7B49\u7701\u7565\u3002
+5. \u63D0\u4F9B\u6392\u9664\u753B\u9762\u65F6\uFF0C\u9009\u62E9\u4E0E\u4E4B\u4E0D\u540C\u7684\u77AC\u95F4\uFF0C\u907F\u514D\u91CD\u590D\u3002\u4FDD\u6301\u5FE0\u5B9E\u4E8E\u5DF2\u6709\u6B63\u6587\uFF0C\u4E0D\u7EED\u5199\u6216\u65B0\u589E\u5267\u60C5\u3002
+6. \u6BCF\u5E45\u63D0\u793A\u8BCD\u72EC\u7ACB\u5199\u5168\u4EBA\u7269\u3001\u52A8\u4F5C\u3001\u7A7A\u95F4\u548C\u73AF\u5883\uFF0C\u5B8C\u6574\u81EA\u6D3D\u3002
 7. \u6B63\u6587\u786E\u5B9E\u4E0D\u8DB3\u4EE5\u6EE1\u8DB3\u672C\u6B21\u753B\u9762\u4EFB\u52A1\u65F6\uFF0C\u53EA\u8FD4\u56DE {"error":"NO_SCENE"}\uFF0C\u4E0D\u4EA4\u4ED8\u534A\u7EC4\u7ED3\u679C\u3002
 </imaging_auto_task>`;
     IMAGING_MANUAL_TASK = `<imaging_manual_task>
@@ -6480,9 +6483,9 @@ var init_imagingPromptDefaults = __esm({
     format = (manual) => `<imaging_output_format>
 \u53EA\u8FD4\u56DE\u4E00\u4E2A\u5B8C\u6574 JSON \u5BF9\u8C61\uFF0C\u4E0D\u8F93\u51FA Markdown\u3001\u89E3\u91CA\u6216\u5206\u6790\u8FC7\u7A0B\u3002
 \u6B63\u5E38\u683C\u5F0F\uFF1A
-{"frames":[{"id":"\u8F93\u5165\u4E2D\u7684 frameId","summary":"\u4E2D\u6587\u753B\u9762\u63CF\u8FF0",${manual ? "" : '"unitIds":["\u8FDE\u7EED\u7684\u6B63\u6587 unitId"],'}"positivePrompt":"\u5B8C\u6574\u82F1\u6587 Tag \u6BB5\\n\u5B8C\u6574\u82F1\u6587 NL \u6BB5"}]}
-frames \u6570\u91CF\u5FC5\u987B\u7B49\u4E8E\u672C\u6B21\u8F93\u5165\u753B\u9762\u6570\u91CF\uFF0C\u6BCF\u4E2A id \u6070\u597D\u5339\u914D\u4E00\u4E2A\u8F93\u5165 frameId\uFF0C\u4E0D\u81EA\u521B id\uFF1B\u6309\u8F93\u5165\u987A\u5E8F\u5B8C\u6574\u8FD4\u56DE\u3002
-${manual ? "\u4E0D\u6539\u53D8\u7528\u6237\u9009\u6BB5\uFF0C\u4E0D\u589E\u52A0 unitIds \u6216\u65B0\u7684\u5019\u9009\u77AC\u95F4\u3002" : "unitIds \u53EA\u80FD\u6765\u81EA\u6B63\u6587\uFF0C\u5FC5\u987B\u975E\u7A7A\u3001\u8FDE\u7EED\u3001\u6309\u539F\u6587\u987A\u5E8F\uFF0C\u51C6\u786E\u5BF9\u5E94\u8BE5\u753B\u9762\u7684\u77AC\u95F4\uFF1B\u4E0D\u62FC\u63A5\u3001\u91CD\u590D\u6216\u8DF3\u8FC7\u5355\u5143\u3002"}
+{"frames":[{"id":"\u8F93\u5165\u4E2D\u7684 frameId","summary":"\u4E2D\u6587\u753B\u9762\u63CF\u8FF0",${manual ? "" : '"unitIds":["1","2"],'}"positivePrompt":"\u5B8C\u6574\u82F1\u6587 Tag \u6BB5\\n\u5B8C\u6574\u82F1\u6587 NL \u6BB5"}]}
+frames \u6570\u91CF\u5FC5\u987B\u7B49\u4E8E\u672C\u6B21\u8F93\u5165\u753B\u9762\u6570\u91CF\uFF0C\u6BCF\u4E2A id \u6070\u597D\u5339\u914D\u4E00\u4E2A\u8F93\u5165 frameId\uFF0C\u6309\u8F93\u5165\u987A\u5E8F\u5B8C\u6574\u8FD4\u56DE\u3002
+${manual ? "\u4FDD\u6301\u7528\u6237\u9009\u6BB5\u4E0D\u53D8\uFF0C\u4E0D\u589E\u52A0 unitIds \u6216\u65B0\u7684\u5019\u9009\u77AC\u95F4\u3002" : 'unitIds \u586B\u5199\u6B63\u6587\u91CC\u5BF9\u5E94\u6BB5\u843D\u7684\u6570\u5B57\u5E8F\u53F7\uFF08\u4F8B\u5982 ["3","4"]\uFF09\uFF0C\u6309\u539F\u6587\u4ECE\u524D\u5230\u540E\u7684\u8FDE\u7EED\u987A\u5E8F\u6392\u5217\uFF0C\u6CE8\u610F\u4E0E\u753B\u9762 id \u533A\u5206\u3002'}
 summary \u4E0E positivePrompt \u5747\u987B\u975E\u7A7A\u3002positivePrompt \u9075\u5B88\u5171\u7528\u7ED8\u753B\u4E0E\u5916\u8C8C\u89C4\u5219\uFF1ATag \u5728\u524D\uFF0C\u6362\u884C\u540E\u662F NL\uFF1B\u6BCF\u5E45\u72EC\u7ACB\u5199\u5168\u3002\u4E0D\u5F97\u8FFD\u52A0\u540E\u7AEF\u8D1F\u8D23\u7684\u8D28\u91CF\u3001\u753B\u5E08\u3001\u98CE\u683C\u3001LoRA\u3001\u6A21\u578B\u6216\u91C7\u6837\u5668\u8BCD\u3002
 \u4E0D\u8F93\u51FA\u56FE\u7247\u3001\u4E0D\u8F93\u51FA\u64AD\u653E\u5206\u955C\uFF0C\u4E0D\u589E\u52A0\u8D1F\u5411\u63D0\u793A\u8BCD\u3001\u5206\u4EBA\u7269\u5B57\u6BB5\u3001\u5C3A\u5BF8\u6216\u5176\u5B83\u5B57\u6BB5\u3002
 \u53EA\u6709\u672C\u6B21\u753B\u5E45\u89C4\u5219\u660E\u786E\u5141\u8BB8\u65F6\uFF0C\u624D\u5728\u6BCF\u4E2A frame \u5BF9\u8C61\u4E2D\u589E\u52A0 orientation\uFF1B\u5B83\u4E0D\u662F\u9876\u5C42\u5B57\u6BB5\uFF0C\u5FC5\u987B\u6765\u81EA\u672C\u6B21\u5141\u8BB8\u7684\u65B9\u5411\u3002\u753B\u5E45\u6CBF\u7528\u540E\u7AEF\u65F6\u4E0D\u8FD4\u56DE\u6B64\u5B57\u6BB5\u3002
@@ -38562,7 +38565,7 @@ function preparationValues(source2, frames2, settings, participants, previousSce
   const selected = manual ? frames2.flatMap((frame) => frame.selection.ranges) : source2.units;
   const contexts = manual ? frames2.map((frame) => visualSelectionContext(source2, frame.selection)) : [];
   if (!selected.length) throw illustrationError("\u6B63\u6587\u4E3A\u7A7A\uFF0C\u65E0\u6CD5\u51C6\u5907\u753B\u9762\u3002", "NO_CONTENT");
-  const units = selected.map((unit) => ({ id: unit.unitId || unit.id, text: unit.text }));
+  const units = selected.map((unit, index2) => ({ id: String(index2 + 1), text: unit.text }));
   const lockedFrames = manual ? frames2.map((frame, index2) => ({
     frameId: frame.id,
     selectedUnits: frame.selection.ranges.map((range3) => ({ id: range3.unitId, text: range3.text })),
@@ -38612,13 +38615,54 @@ orientation \u4EC5\u52A0\u5230 frames \u4E2D\u7684\u5404\u4E2A\u5BF9\u8C61\uFF0C
 </imaging_composition>`;
   return { available, fixed, content };
 }
-function continuousSelection(unitIds, source2, frameId) {
-  if (!Array.isArray(unitIds) || !unitIds.length) throw invalidReply("AI \u753B\u9762\u7684\u539F\u6587\u8303\u56F4\u4E3A\u7A7A\u3002");
-  const start = source2.units.findIndex((unit) => unit.id === unitIds[0]);
-  if (start < 0 || unitIds.some((id3, offset) => typeof id3 !== "string" || source2.units[start + offset]?.id !== id3)) {
-    throw invalidReply("AI \u8FD4\u56DE\u4E86\u4E0D\u5B58\u5728\u3001\u91CD\u590D\u3001\u8DF3\u6BB5\u6216\u9006\u5E8F\u7684 unitIds\u3002");
+function resolveUnitIndex(raw, source2, rawIdToIndex) {
+  if (typeof raw === "number" && Number.isInteger(raw)) {
+    const index2 = raw - 1;
+    return index2 >= 0 && index2 < source2.units.length ? index2 : -1;
   }
-  return createVisualSelection(source2, start, start + unitIds.length - 1, { id: frameId, request: "" });
+  if (typeof raw !== "string") return -1;
+  const trimmed4 = raw.trim();
+  if (!trimmed4) return -1;
+  if (/^\d+$/.test(trimmed4)) {
+    const index2 = Number(trimmed4) - 1;
+    return index2 >= 0 && index2 < source2.units.length ? index2 : -1;
+  }
+  if (rawIdToIndex.has(trimmed4)) return rawIdToIndex.get(trimmed4);
+  const uMatch = /^u(\d+)$/i.exec(trimmed4);
+  if (uMatch) {
+    const index2 = Number(uMatch[1]) - 1;
+    return index2 >= 0 && index2 < source2.units.length ? index2 : -1;
+  }
+  return -1;
+}
+function continuousSelection(unitIds, source2, frameId, rawIdToIndex) {
+  if (!Array.isArray(unitIds) || !unitIds.length) throw invalidReply("AI \u753B\u9762\u7684\u539F\u6587\u8303\u56F4\u4E3A\u7A7A\u3002");
+  const resolved = unitIds.map((id3) => resolveUnitIndex(id3, source2, rawIdToIndex)).filter((index2) => index2 >= 0);
+  if (!resolved.length) {
+    throw invalidReply("AI \u8FD4\u56DE\u4E86\u4E0D\u5B58\u5728\u7684 unitIds\u3002");
+  }
+  const sorted = [...new Set(resolved)].sort((a, b) => a - b);
+  let start = sorted[0], end = sorted.at(-1);
+  if (end - start > 12) {
+    let bestStart = sorted[0], bestEnd = sorted[0], runStart = sorted[0], runEnd = sorted[0];
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i] === runEnd + 1) runEnd = sorted[i];
+      else {
+        if (runEnd - runStart > bestEnd - bestStart) {
+          bestStart = runStart;
+          bestEnd = runEnd;
+        }
+        runStart = runEnd = sorted[i];
+      }
+    }
+    if (runEnd - runStart > bestEnd - bestStart) {
+      bestStart = runStart;
+      bestEnd = runEnd;
+    }
+    start = bestStart;
+    end = bestEnd;
+  }
+  return createVisualSelection(source2, start, end, { id: frameId, request: "" });
 }
 function draftsFromReply(raw, source2, frames2, settings, backend, directions, composition) {
   const unwrap = (text9) => String(text9 || "").trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1").trim();
@@ -38667,9 +38711,10 @@ function draftsFromReply(raw, source2, frames2, settings, backend, directions, c
     if (directions.available.length && !directions.fixed && !Object.hasOwn(frame, "orientation")) throw invalidReply("\u81F3\u5C11\u4E00\u5E45\u753B\u9762\u7F3A\u5C11\u672C\u6B21\u81EA\u52A8\u753B\u5E45\u3002");
     byId.set(frame.id, frame);
   }
+  const rawIdToIndex = new Map(source2.units.map((unit, index2) => [unit.id, index2]));
   return frames2.map((frame) => {
     const result = byId.get(frame.id);
-    const selection = settings.mode === "manual" ? frame.selection : continuousSelection(result.unitIds, source2, frame.id);
+    const selection = settings.mode === "manual" ? frame.selection : continuousSelection(result.unitIds, source2, frame.id, rawIdToIndex);
     const orientation = directions.fixed || result.orientation;
     const draft2 = draftFromSceneReply(
       JSON.stringify({
@@ -98628,6 +98673,7 @@ function openSettingsWindow() {
   };
   const createPromptEntryCard = (scheme, entry, entryIndex, nested = false) => {
     const sourceEntry = scheme.entries[entryIndex] || scheme.entries.find((item2) => item2.id === entry.id);
+    const isContract = isTitaniaOutputContractEntry(sourceEntry);
     const isManaged = isTitaniaManagedEntry(sourceEntry) || entry.readonly === true;
     const isEnabled7 = entry.enabled !== false;
     const isDepth = Number(entry.injection_position) === 1;
@@ -98637,7 +98683,7 @@ function openSettingsWindow() {
                 <span class="t-pm-drag-handle" data-pm-drag title="\u6309\u4F4F\u62D6\u52A8\u6392\u5E8F"><i class="fa-solid fa-grip-vertical"></i></span>
                 <span class="t-prompt-entry-index">#${entry.index}</span>
                 <span class="t-prompt-entry-name"></span>
-                ${isManaged ? '<i class="fa-solid fa-lock t-pm-lock-icon" title="\u53D7\u7BA1\u6761\u76EE\uFF1A\u4EC5\u53EF\u8C03\u8282\u8EAB\u4EFD\u4E0E\u6DF1\u5EA6"></i>' : ""}
+                ${isManaged ? `<i class="fa-solid fa-lock t-pm-lock-icon" title="${isContract ? "\u53D7\u7BA1\u6761\u76EE\uFF1A\u53EF\u7F16\u8F91\u5185\u5BB9\u3001\u8EAB\u4EFD\u4E0E\u6DF1\u5EA6" : "\u53D7\u7BA1\u6761\u76EE\uFF1A\u4EC5\u53EF\u8C03\u8282\u8EAB\u4EFD\u4E0E\u6DF1\u5EA6"}"></i>` : ""}
                 <div class="t-pm-chips">
                     ${isDepth ? `<span class="t-pm-depth-chip" title="\u6DF1\u5EA6 ${entry.injection_depth} \xB7 \u987A\u5E8F ${entry.injection_order}">D${entry.injection_depth}</span>` : ""}
                     <span class="t-prompt-entry-badge" data-role="${entry.role}"></span>
@@ -98753,10 +98799,11 @@ function openSettingsWindow() {
     const entry = scheme?.entries?.find((item2) => item2.id === entryId);
     if (!entry) return;
     document.getElementById("t-prompt-editor-modal")?.remove();
+    const isContract = isTitaniaOutputContractEntry(entry);
     const isManaged = isTitaniaManagedEntry(entry) || entry.readonly === true;
     const isDynamic = entry.type === "dynamic";
     const showContentBox = !isDynamic;
-    const canEditText = !isManaged && !isDynamic;
+    const canEditText = (!isManaged || isContract) && !isDynamic;
     const host7 = document.createElement("div");
     host7.id = "t-prompt-editor-modal";
     const isolatedHostStyles = {
@@ -98913,6 +98960,28 @@ function openSettingsWindow() {
                 }
                 .field { display: flex; flex-direction: column; gap: 6px; }
                 .field.grow { flex: 1; min-height: 220px; }
+                .field-label-row {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                }
+                .reset-default-btn {
+                    border: 1px solid rgba(255, 255, 255, 0.14);
+                    border-radius: 6px;
+                    background: rgba(255, 255, 255, 0.05);
+                    color: #cbd5e1;
+                    font: inherit;
+                    font-size: 12px;
+                    padding: 2px 8px;
+                    cursor: pointer;
+                    transition: background 0.15s, color 0.15s;
+                }
+                .reset-default-btn:hover, .reset-default-btn:focus-visible {
+                    background: rgba(255, 255, 255, 0.12);
+                    color: #fff;
+                    outline: none;
+                }
                 .field-label {
                     color: #9ca3af;
                     font-size: 12px;
@@ -99012,7 +99081,7 @@ function openSettingsWindow() {
                     <section class="editor" role="document">
                         <header class="header">
                             <div class="title-wrap">
-                                ${isManaged ? '<span class="lock-pill" title="\u6807\u9898\u4E0E\u5185\u5BB9\u5DF2\u9501\u5B9A"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 1 1 4 0v2h-4V7Z"/></svg></span>' : ""}
+                                ${isManaged ? `<span class="lock-pill" title="${isContract ? "\u6807\u9898\u5DF2\u9501\u5B9A\uFF0C\u53EF\u7F16\u8F91\u5185\u5BB9\u3001\u8EAB\u4EFD\u4E0E\u6DF1\u5EA6" : "\u6807\u9898\u4E0E\u5185\u5BB9\u5DF2\u9501\u5B9A"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 1 1 4 0v2h-4V7Z"/></svg></span>` : ""}
                                 <span class="title"></span>
                             </div>
                             <button type="button" class="icon-button save" title="\u4FDD\u5B58" aria-label="\u4FDD\u5B58">
@@ -99043,7 +99112,7 @@ function openSettingsWindow() {
                                 <div class="field"><span class="field-label">\u6DF1\u5EA6</span><input id="injection-depth" type="number" inputmode="numeric" min="0" step="1" required></div>
                                 <div class="field"><span class="field-label">\u987A\u5E8F</span><input id="injection-order" type="number" inputmode="numeric" min="0" step="1" required></div>
                             </div>
-                            ${showContentBox ? '<div class="field grow"><span class="field-label">\u5185\u5BB9</span><textarea id="content"></textarea></div>' : ""}
+                            ${showContentBox ? `<div class="field grow"><div class="field-label-row"><span class="field-label">\u5185\u5BB9</span>${isContract ? '<button type="button" class="reset-default-btn" id="reset-contract-default">\u6062\u590D\u9ED8\u8BA4</button>' : ""}</div><textarea id="content"></textarea></div>` : ""}
                         </div>
                     </section>
                 </div>
@@ -99091,6 +99160,13 @@ function openSettingsWindow() {
     if (contentInput) {
       contentInput.value = entry.content || "";
       contentInput.disabled = !canEditText;
+    }
+    const resetDefaultBtn = shadow.querySelector("#reset-contract-default");
+    if (resetDefaultBtn && contentInput) {
+      resetDefaultBtn.addEventListener("click", () => {
+        contentInput.value = TITANIA_OUTPUT_CONTRACT;
+        contentInput.focus();
+      });
     }
     const close = () => {
       if (modal.open) modal.close();
