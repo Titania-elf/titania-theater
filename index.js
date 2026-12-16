@@ -38700,8 +38700,8 @@ function preparationValues(source2, frames2, settings, participants, previousSce
   if (!selected.length) throw illustrationError("\u6B63\u6587\u4E3A\u7A7A\uFF0C\u65E0\u6CD5\u51C6\u5907\u753B\u9762\u3002", "NO_CONTENT");
   const units = selected.map((unit, index2) => ({ id: String(index2 + 1), text: unit.text }));
   const lockedFrames = manual ? frames2.map((frame, index2) => ({
-    frameId: frame.id,
-    selectedUnits: frame.selection.ranges.map((range3) => ({ id: range3.unitId, text: range3.text })),
+    frameId: frameAlias(index2),
+    selectedUnits: frame.selection.ranges.map((range3, unitIndex) => ({ id: String(unitIndex + 1), text: range3.text })),
     request: frame.request,
     context: contexts[index2]
   })) : null;
@@ -38720,7 +38720,7 @@ ${JSON.stringify(units)}
 ${participants || "\uFF08\u6CA1\u6709\u5339\u914D\u7684\u5916\u89C2\u6863\u6848\u3002\u4EC5\u4F9D\u636E\u6B63\u6587\uFF0C\u7F3A\u5C11\u53EF\u9760\u5916\u89C2\u65F6\u4F7F\u7528\u8FDC\u666F\u3001\u80CC\u5F71\u6216\u5F31\u5316\u672A\u77E5\u7EC6\u8282\u3002\uFF09"}
 </appearance_profiles>`,
     special_request: `<imaging_preparation>
-${JSON.stringify({ frameIds: frames2.map((frame) => frame.id), count: frames2.length, mode: settings.mode })}
+${JSON.stringify({ frameIds: frames2.map((_, index2) => frameAlias(index2)), count: frames2.length, mode: settings.mode })}
 \u672C\u6B21\u53EA\u6709\u4E0A\u8FF0\u753B\u9762\u9700\u8981\u51C6\u5907\uFF0C\u6570\u91CF\u5FC5\u987B\u7CBE\u786E\u76F8\u7B49\uFF1B\u4E00\u5E27\u8BF7\u6C42\u4E5F\u662F\u5B8C\u6574\u7684\u4E00\u7EC4\uFF0C\u4E0D\u8865\u5199\u672A\u5217\u51FA\u7684\u753B\u9762\u3002
 \u6BCF\u5E45 positivePrompt \u6700\u591A${backend === "iphonie" ? 4e3 : 16e3}\u5B57\u7B26\uFF0C\u72EC\u7ACB\u5305\u542B\u672C\u5E45\u4EBA\u7269\u3001\u5916\u89C2\u3001\u8863\u7740\u3001\u52A8\u4F5C\u3001\u7A7A\u95F4\u548C\u73AF\u5883\uFF0C\u4E0D\u4F9D\u8D56\u5176\u5B83\u753B\u9762\u3002
 ${manual ? "\u6BCF\u4E2A\u753B\u9762\u7684 request \u53EA\u5BF9\u5B83\u7684 selectedUnits \u751F\u6548\uFF1Bcontext \u4EC5\u4F9B\u7406\u89E3\u3002" : "AI \u9009\u666F\u6CA1\u6709\u4E34\u65F6\u8981\u6C42\uFF0C\u4E0D\u8BFB\u53D6\u753B\u9762\u5BF9\u8C61\u4E0A\u6B8B\u7559\u7684 request\u3002"}
@@ -38869,7 +38869,11 @@ function alignFrames(rawFrames, frames2, warnings2) {
       issues: [issue2]
     });
   }
-  const expectedIds = new Set(frames2.map((frame) => frame.id));
+  const aliasToFrameId = /* @__PURE__ */ new Map();
+  frames2.forEach((frame, index2) => {
+    aliasToFrameId.set(frame.id, frame.id);
+    aliasToFrameId.set(frameAlias(index2), frame.id);
+  });
   const byId = /* @__PURE__ */ new Map();
   const seenRawIds = /* @__PURE__ */ new Set();
   let matchedCount = 0;
@@ -38883,12 +38887,14 @@ function alignFrames(rawFrames, frames2, warnings2) {
       });
     }
     const rawId = String(item2.id ?? item2.frameId ?? item2.frame_id ?? "").trim();
-    if (rawId) {
-      if (seenRawIds.has(rawId)) hasDuplicateRawId = true;
-      seenRawIds.add(rawId);
+    const resolvedId = rawId ? aliasToFrameId.get(rawId) || aliasToFrameId.get(rawId.toLowerCase()) || "" : "";
+    const dedupeKey = resolvedId || rawId.toLowerCase();
+    if (dedupeKey) {
+      if (seenRawIds.has(dedupeKey)) hasDuplicateRawId = true;
+      seenRawIds.add(dedupeKey);
     }
-    if (rawId && expectedIds.has(rawId) && !byId.has(rawId)) {
-      byId.set(rawId, item2);
+    if (resolvedId && !byId.has(resolvedId)) {
+      byId.set(resolvedId, item2);
       matchedCount += 1;
     }
   }
@@ -38928,7 +38934,7 @@ function parseImagingReply(raw, source2, frames2, settings, backend, directions,
   const preparedItems = [];
   for (let index2 = 0; index2 < aligned.length; index2 += 1) {
     const { frame, raw: item2 } = aligned[index2];
-    const label3 = `\u7B2C ${index2 + 1} \u5E45\uFF08${frame.id}\uFF09`;
+    const label3 = `\u7B2C ${index2 + 1} \u5E45\uFF08${frameAlias(index2)}\uFF09`;
     const positivePrompt = normalizePromptText(item2.positivePrompt ?? item2.positive_prompt ?? item2.prompt);
     let summary = normalizeSummaryText(item2.summary ?? item2.description ?? item2.title);
     if (!summary) {
@@ -39001,7 +39007,7 @@ function parseImagingReply(raw, source2, frames2, settings, backend, directions,
 }
 function buildRetryCorrectionMessage(error4, frames2, settings) {
   const issues = Array.isArray(error4?.issues) && error4.issues.length ? error4.issues : [error4?.message || "\u683C\u5F0F\u4E0D\u7B26\u5408\u8981\u6C42"];
-  const ids2 = frames2.map((frame) => frame.id).join(", ");
+  const ids2 = frames2.map((_, index2) => frameAlias(index2)).join(", ");
   return `\u4E0A\u4E00\u6B21\u56DE\u590D\u672A\u80FD\u901A\u8FC7\u6821\u9A8C\uFF0C\u5B58\u5728\u4EE5\u4E0B\u95EE\u9898\uFF1A
 ${issues.map((item2, index2) => `${index2 + 1}. ${item2}`).join("\n")}
 \u8BF7\u4FEE\u6B63\u4E0A\u8FF0\u95EE\u9898\uFF0C\u91CD\u65B0\u8FD4\u56DE\u5B8C\u6574\u7684\u5355\u4E2A JSON \u5BF9\u8C61\uFF1A{"frames":[...]}\uFF0C\u5FC5\u987B\u5305\u542B\u4E14\u4EC5\u5305\u542B\u4EE5\u4E0B ${frames2.length} \u4E2A id\uFF1A${ids2}\u3002${settings.mode === "auto" ? "\u6BCF\u5E45\u90FD\u5FC5\u987B\u63D0\u4F9B\u6709\u6548\u7684 unitIds \u4E0E\u4E92\u4E0D\u76F8\u540C\u7684 positivePrompt\u3002" : ""}\u4E0D\u8981\u8F93\u51FA\u89E3\u91CA\u6587\u5B57\u3001Markdown \u56F4\u680F\u6216\u622A\u65AD\u5185\u5BB9\u3002`;
@@ -39089,7 +39095,7 @@ async function prepareImagingFrames({
   }
   throw lastError3;
 }
-var invalidReply, ORIENTATION_ALIASES;
+var invalidReply, frameAlias, ORIENTATION_ALIASES;
 var init_imagingScene = __esm({
   "src/core/imagingScene.js"() {
     init_storage();
@@ -39110,6 +39116,7 @@ var init_imagingScene = __esm({
       illustrationError(`${message} \u672A\u8FD4\u56DE\u4EFB\u4F55\u753B\u9762\u8349\u7A3F\uFF0C\u8BF7\u91CD\u65B0\u51C6\u5907\u6574\u7EC4\u3002`, "INVALID_RESPONSE"),
       extra
     );
+    frameAlias = (index2) => `f${index2 + 1}`;
     ORIENTATION_ALIASES = {
       portrait: "portrait",
       vertical: "portrait",
