@@ -39006,6 +39006,17 @@ function buildRetryCorrectionMessage(error4, frames2, settings) {
 ${issues.map((item2, index2) => `${index2 + 1}. ${item2}`).join("\n")}
 \u8BF7\u4FEE\u6B63\u4E0A\u8FF0\u95EE\u9898\uFF0C\u91CD\u65B0\u8FD4\u56DE\u5B8C\u6574\u7684\u5355\u4E2A JSON \u5BF9\u8C61\uFF1A{"frames":[...]}\uFF0C\u5FC5\u987B\u5305\u542B\u4E14\u4EC5\u5305\u542B\u4EE5\u4E0B ${frames2.length} \u4E2A id\uFF1A${ids2}\u3002${settings.mode === "auto" ? "\u6BCF\u5E45\u90FD\u5FC5\u987B\u63D0\u4F9B\u6709\u6548\u7684 unitIds \u4E0E\u4E92\u4E0D\u76F8\u540C\u7684 positivePrompt\u3002" : ""}\u4E0D\u8981\u8F93\u51FA\u89E3\u91CA\u6587\u5B57\u3001Markdown \u56F4\u680F\u6216\u622A\u65AD\u5185\u5BB9\u3002`;
 }
+function normalizeRequestMessageRoles(messages2) {
+  let seenConversation = false;
+  return (Array.isArray(messages2) ? messages2 : []).map((message) => {
+    if (!message || typeof message !== "object") return message;
+    if (message.role !== "system") {
+      seenConversation = true;
+      return message;
+    }
+    return seenConversation ? { ...message, role: "user" } : message;
+  });
+}
 async function prepareImagingFrames({
   source: rawSource,
   frames: rawFrames,
@@ -39046,7 +39057,7 @@ async function prepareImagingFrames({
       }
     }
   };
-  const requestMessages2 = [...baseMessages, { role: "system", content: directions.content }];
+  const requestMessages2 = normalizeRequestMessageRoles([...baseMessages, { role: "system", content: directions.content }]);
   const retryLimit = Number.isInteger(maxFormatRetries) && maxFormatRetries >= 0 ? Math.min(maxFormatRetries, 2) : 1;
   let messages2 = requestMessages2;
   let lastError3 = null;
