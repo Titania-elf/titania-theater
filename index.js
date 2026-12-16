@@ -2727,6 +2727,139 @@ function extractJsonObject(raw) {
   }
   return null;
 }
+function scanBalancedJson(text9) {
+  const raw = String(text9 || "");
+  const objStart = raw.indexOf("{");
+  const arrStart = raw.indexOf("[");
+  let start = -1;
+  if (objStart >= 0 && arrStart >= 0) start = Math.min(objStart, arrStart);
+  else start = Math.max(objStart, arrStart);
+  if (start < 0) return { status: "none" };
+  let out = "";
+  let inString = false;
+  let escaped2 = false;
+  let repaired = false;
+  const stack = [];
+  for (let index2 = start; index2 < raw.length; index2 += 1) {
+    const char = raw[index2];
+    if (inString) {
+      if (escaped2) {
+        out += char;
+        escaped2 = false;
+        continue;
+      }
+      if (char === "\\") {
+        out += char;
+        escaped2 = true;
+        continue;
+      }
+      if (char === '"') {
+        out += char;
+        inString = false;
+        continue;
+      }
+      if (char === "\r") {
+        if (raw[index2 + 1] === "\n") index2 += 1;
+        out += "\\n";
+        repaired = true;
+        continue;
+      }
+      if (char === "\n") {
+        out += "\\n";
+        repaired = true;
+        continue;
+      }
+      out += char;
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      out += char;
+      continue;
+    }
+    if (char === "{" || char === "[") {
+      stack.push(char === "{" ? "}" : "]");
+      out += char;
+      continue;
+    }
+    if (char === "}" || char === "]") {
+      if (!stack.length || stack[stack.length - 1] !== char) {
+        return { status: "invalid" };
+      }
+      stack.pop();
+      out += char;
+      if (!stack.length) {
+        return { status: "complete", text: out, repaired };
+      }
+      continue;
+    }
+    out += char;
+  }
+  if (inString || stack.length > 0) return { status: "truncated" };
+  return { status: "invalid" };
+}
+function tryParseCompleteContainer(text9) {
+  const attempts = [
+    text9,
+    dropTrailingCommas(text9),
+    quoteSingleQuotedValues(quoteSingleQuotedKeys(dropTrailingCommas(normalizeSmartQuotes(text9))))
+  ];
+  for (let index2 = 0; index2 < attempts.length; index2 += 1) {
+    try {
+      const parsed = JSON.parse(attempts[index2]);
+      if (parsed && typeof parsed === "object") {
+        return { ok: true, value: parsed, repaired: index2 > 0 };
+      }
+    } catch {
+    }
+  }
+  return null;
+}
+function extractCompleteJson(raw, options2 = {}) {
+  const text9 = String(raw || "").trim();
+  if (!text9) return { ok: false, code: "INVALID_JSON", reason: "\u6A21\u578B\u8FD4\u56DE\u5185\u5BB9\u4E3A\u7A7A\u3002" };
+  try {
+    const direct = JSON.parse(text9);
+    if (direct && typeof direct === "object") return { ok: true, value: direct, repaired: false };
+  } catch {
+  }
+  const candidates = [];
+  const pushCandidate = (value) => {
+    const trimmed4 = String(value || "").trim();
+    if (trimmed4 && !candidates.includes(trimmed4)) candidates.push(trimmed4);
+  };
+  const cleaned = typeof options2.stripTags === "function" ? String(options2.stripTags(text9) || "").trim() : text9;
+  const sources = cleaned && cleaned !== text9 ? [cleaned, text9] : [text9];
+  for (const source2 of sources) {
+    const fenced = source2.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenced?.[1]) pushCandidate(fenced[1]);
+    const openFence = source2.match(/^```(?:json)?\s*([\s\S]*)$/i);
+    if (openFence?.[1]) pushCandidate(openFence[1]);
+    pushCandidate(source2);
+  }
+  let sawTruncated = false;
+  for (const candidate of candidates) {
+    const directRepaired = tryParseCompleteContainer(candidate);
+    if (directRepaired) return directRepaired;
+    const scanned = scanBalancedJson(candidate);
+    if (scanned.status === "truncated") {
+      sawTruncated = true;
+      continue;
+    }
+    if (scanned.status === "complete") {
+      const parsed = tryParseCompleteContainer(scanned.text);
+      if (parsed) return { ok: true, value: parsed.value, repaired: Boolean(parsed.repaired || scanned.repaired) };
+    }
+  }
+  if (sawTruncated) {
+    return {
+      ok: false,
+      code: "TRUNCATED_JSON",
+      reason: "\u6A21\u578B\u8F93\u51FA\u7591\u4F3C\u88AB\u622A\u65AD\uFF0CJSON \u672A\u5B8C\u6574\u95ED\u5408\uFF08\u53EF\u8C03\u5927 max_tokens \u6216\u51CF\u5C11\u672C\u6B21\u753B\u9762\u6570\u91CF\uFF09\u3002"
+    };
+  }
+  return { ok: false, code: "INVALID_JSON", reason: "\u6A21\u578B\u6CA1\u6709\u8FD4\u56DE\u5B8C\u6574\u3001\u5408\u6CD5\u7684 JSON\u3002" };
+}
 var init_llmJson = __esm({
   "src/core/llmJson.js"() {
   }
@@ -38664,69 +38797,224 @@ function continuousSelection(unitIds, source2, frameId, rawIdToIndex) {
   }
   return createVisualSelection(source2, start, end, { id: frameId, request: "" });
 }
-function draftsFromReply(raw, source2, frames2, settings, backend, directions, composition) {
-  const unwrap = (text9) => String(text9 || "").trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1").trim();
-  let reply;
-  try {
-    reply = JSON.parse(unwrap(raw));
-  } catch {
-    try {
-      reply = JSON.parse(unwrap(removeTextTagBlocks(raw, "thinking,think,analysis,reasoning")));
-    } catch {
-      throw invalidReply("\u6A21\u578B\u6CA1\u6709\u8FD4\u56DE\u5B8C\u6574\u3001\u5408\u6CD5\u7684 JSON\u3002");
+function normalizeOrientationAlias(value) {
+  if (typeof value !== "string") return void 0;
+  const key = value.trim().toLowerCase();
+  return ORIENTATION_ALIASES[key];
+}
+function normalizeUnitIdList(raw) {
+  if (raw === void 0 || raw === null) return [];
+  const items = Array.isArray(raw) ? raw : [raw];
+  const expanded = [];
+  for (const item2 of items) {
+    if (typeof item2 === "number" && Number.isInteger(item2)) {
+      expanded.push(item2);
+      continue;
+    }
+    if (typeof item2 !== "string") continue;
+    for (const token3 of item2.split(/[,，、\s]+/)) {
+      const trimmed4 = token3.trim();
+      if (!trimmed4) continue;
+      const range3 = /^(\d+)\s*[-~—–到至]\s*(\d+)$/.exec(trimmed4);
+      if (range3) {
+        const start = Number(range3[1]), end = Number(range3[2]);
+        if (start <= end && end - start <= 20) {
+          for (let value = start; value <= end; value += 1) expanded.push(String(value));
+          continue;
+        }
+      }
+      expanded.push(trimmed4);
     }
   }
-  if (!reply || typeof reply !== "object" || Array.isArray(reply)) throw invalidReply("\u753B\u9762\u54CD\u5E94\u4E0D\u662F JSON \u5BF9\u8C61\u3002");
-  if (Object.hasOwn(reply, "error")) {
-    if (reply.error === "NO_SCENE" && Object.keys(reply).length === 1) {
-      throw illustrationError(settings.mode === "manual" ? "\u81F3\u5C11\u4E00\u5E45\u9501\u5B9A\u539F\u6587\u4E0D\u8DB3\u4EE5\u786E\u5B9A\u53EF\u7ED8\u5236\u77AC\u95F4\uFF0C\u8BF7\u68C0\u67E5\u9009\u6BB5\u6216\u8BE5\u5E45\u8981\u6C42\u540E\u91CD\u65B0\u51C6\u5907\u6574\u7EC4\u3002" : "\u6B63\u6587\u4E0D\u8DB3\u4EE5\u786E\u5B9A\u672C\u6B21\u6240\u9700\u7684\u4E0D\u540C\u753B\u9762\uFF0C\u8BF7\u8C03\u6574\u753B\u9762\u6570\u91CF\u6216\u6B63\u6587\u540E\u91CD\u65B0\u51C6\u5907\u3002", "NO_SCENE");
-    }
-    throw invalidReply("\u6A21\u578B\u8FD4\u56DE\u4E86\u9519\u8BEF\u6216\u6DF7\u5408\u4E86\u9519\u8BEF\u4E0E\u753B\u9762\u7ED3\u679C\u3002");
+  return expanded;
+}
+function normalizePromptText(raw) {
+  if (typeof raw === "string") return raw.trim();
+  if (Array.isArray(raw)) {
+    const parts = raw.filter((item2) => typeof item2 === "string").map((item2) => item2.trim()).filter(Boolean);
+    return parts.join("\n").trim();
   }
-  if (Object.keys(reply).length !== 1 || !Array.isArray(reply.frames) || reply.frames.length !== frames2.length) {
-    throw invalidReply("\u54CD\u5E94\u753B\u9762\u6570\u91CF\u6216\u9876\u5C42\u683C\u5F0F\u4E0E\u672C\u6B21\u8BF7\u6C42\u4E0D\u4E00\u81F4\u3002");
+  return "";
+}
+function normalizeSummaryText(raw) {
+  return typeof raw === "string" ? raw.trim() : "";
+}
+function extractRawFrameList(reply, expectedCount, settings) {
+  if (Array.isArray(reply)) return reply;
+  if (!reply || typeof reply !== "object") {
+    throw invalidReply("\u753B\u9762\u54CD\u5E94\u4E0D\u662F JSON \u5BF9\u8C61\u3002", { reasonCode: "INVALID_STRUCTURE", retryable: true, issues: ["\u9876\u5C42\u54CD\u5E94\u5FC5\u987B\u662F\u5305\u542B frames \u6570\u7EC4\u7684 JSON \u5BF9\u8C61"] });
   }
-  const expected = new Set(frames2.map((frame) => frame.id)), byId = /* @__PURE__ */ new Map(), autoPrompts = /* @__PURE__ */ new Set();
-  const allowedKeys = /* @__PURE__ */ new Set([
-    "id",
-    "summary",
-    "positivePrompt",
-    ...settings.mode === "auto" ? ["unitIds"] : [],
-    ...directions.available.length ? ["orientation"] : []
-  ]);
-  for (const frame of reply.frames) {
-    if (!frame || typeof frame !== "object" || Array.isArray(frame) || !expected.has(frame.id) || byId.has(frame.id)) {
-      throw invalidReply("\u54CD\u5E94\u753B\u9762\u6807\u8BC6\u7F3A\u5931\u3001\u91CD\u590D\u6216\u4E0D\u5C5E\u4E8E\u672C\u6B21\u8BF7\u6C42\u3002");
+  if (Object.hasOwn(reply, "error") && reply.error !== null && reply.error !== "") {
+    const code = String(reply.error).trim();
+    if (code === "NO_SCENE") {
+      const detail = typeof reply.reason === "string" && reply.reason.trim() ? `\uFF08${reply.reason.trim()}\uFF09` : typeof reply.message === "string" && reply.message.trim() ? `\uFF08${reply.message.trim()}\uFF09` : "";
+      throw illustrationError((settings.mode === "manual" ? "\u81F3\u5C11\u4E00\u5E45\u9501\u5B9A\u539F\u6587\u4E0D\u8DB3\u4EE5\u786E\u5B9A\u53EF\u7ED8\u5236\u77AC\u95F4\uFF0C\u8BF7\u68C0\u67E5\u9009\u6BB5\u6216\u8BE5\u5E45\u8981\u6C42\u540E\u91CD\u65B0\u51C6\u5907\u6574\u7EC4\u3002" : "\u6B63\u6587\u4E0D\u8DB3\u4EE5\u786E\u5B9A\u672C\u6B21\u6240\u9700\u7684\u4E0D\u540C\u753B\u9762\uFF0C\u8BF7\u8C03\u6574\u753B\u9762\u6570\u91CF\u6216\u6B63\u6587\u540E\u91CD\u65B0\u51C6\u5907\u3002") + detail, "NO_SCENE");
     }
-    if (Object.keys(frame).some((key) => !allowedKeys.has(key)) || typeof frame.summary !== "string" || !frame.summary.trim() || typeof frame.positivePrompt !== "string" || !frame.positivePrompt.trim()) {
-      throw invalidReply("\u81F3\u5C11\u4E00\u5E45\u753B\u9762\u7684\u63CF\u8FF0\u3001\u5B8C\u6574\u63D0\u793A\u8BCD\u6216\u5B57\u6BB5\u683C\u5F0F\u65E0\u6548\u3002");
+    if (!Array.isArray(reply.frames)) {
+      throw invalidReply("\u6A21\u578B\u8FD4\u56DE\u4E86\u9519\u8BEF\u7ED3\u679C\u3002", { reasonCode: "MODEL_ERROR", retryable: false, issues: [`\u6A21\u578B\u8FD4\u56DE\u9519\u8BEF\uFF1A${code}`] });
     }
-    if (frame.positivePrompt.length > (backend === "iphonie" ? 4e3 : 16e3)) throw invalidReply("\u81F3\u5C11\u4E00\u5E45\u7ED8\u753B\u63D0\u793A\u8BCD\u8D85\u8FC7\u540E\u7AEF\u957F\u5EA6\u9650\u5236\u3002");
-    if (settings.mode === "auto") {
-      const promptKey = frame.positivePrompt.trim().replace(/\s+/g, " ").toLowerCase();
-      if (autoPrompts.has(promptKey)) throw invalidReply("AI \u4E3A\u4E0D\u540C\u753B\u9762\u8FD4\u56DE\u4E86\u5B8C\u5168\u76F8\u540C\u7684\u7ED8\u753B\u63D0\u793A\u8BCD\u3002");
-      autoPrompts.add(promptKey);
-    }
-    if (Object.hasOwn(frame, "orientation") && (!directions.available.includes(frame.orientation) || directions.fixed && frame.orientation !== directions.fixed)) throw invalidReply("\u81F3\u5C11\u4E00\u5E45\u753B\u5E45\u4E0E\u672C\u6B21\u53EF\u7528\u65B9\u6848\u4E0D\u4E00\u81F4\u3002");
-    if (directions.available.length && !directions.fixed && !Object.hasOwn(frame, "orientation")) throw invalidReply("\u81F3\u5C11\u4E00\u5E45\u753B\u9762\u7F3A\u5C11\u672C\u6B21\u81EA\u52A8\u753B\u5E45\u3002");
-    byId.set(frame.id, frame);
   }
+  if (Array.isArray(reply.frames)) return reply.frames;
+  if (expectedCount === 1 && (reply.positivePrompt || reply.positive_prompt || reply.prompt)) {
+    return [reply];
+  }
+  throw invalidReply("\u54CD\u5E94\u7F3A\u5C11 frames \u6570\u7EC4\u3002", { reasonCode: "INVALID_STRUCTURE", retryable: true, issues: ["\u54CD\u5E94\u9876\u5C42\u5FC5\u987B\u5305\u542B frames \u6570\u7EC4"] });
+}
+function alignFrames(rawFrames, frames2, warnings2) {
+  if (rawFrames.length !== frames2.length) {
+    const issue2 = `\u8FD4\u56DE\u4E86 ${rawFrames.length} \u5E45\u753B\u9762\uFF0C\u4F46\u672C\u6B21\u8BF7\u6C42\u9700\u8981\u6070\u597D ${frames2.length} \u5E45`;
+    throw invalidReply(`\u54CD\u5E94\u753B\u9762\u6570\u91CF\u4E0E\u672C\u6B21\u8BF7\u6C42\u4E0D\u4E00\u81F4\uFF08${issue2}\uFF09\u3002`, {
+      reasonCode: "FRAME_COUNT_MISMATCH",
+      retryable: true,
+      issues: [issue2]
+    });
+  }
+  const expectedIds = new Set(frames2.map((frame) => frame.id));
+  const byId = /* @__PURE__ */ new Map();
+  const seenRawIds = /* @__PURE__ */ new Set();
+  let matchedCount = 0;
+  let hasDuplicateRawId = false;
+  for (const item2 of rawFrames) {
+    if (!item2 || typeof item2 !== "object" || Array.isArray(item2)) {
+      throw invalidReply("\u54CD\u5E94\u4E2D\u5B58\u5728\u975E\u5BF9\u8C61\u683C\u5F0F\u7684\u753B\u9762\u6761\u76EE\u3002", {
+        reasonCode: "INVALID_STRUCTURE",
+        retryable: true,
+        issues: ["frames \u4E2D\u7684\u6BCF\u4E00\u9879\u90FD\u5FC5\u987B\u662F JSON \u5BF9\u8C61"]
+      });
+    }
+    const rawId = String(item2.id ?? item2.frameId ?? item2.frame_id ?? "").trim();
+    if (rawId) {
+      if (seenRawIds.has(rawId)) hasDuplicateRawId = true;
+      seenRawIds.add(rawId);
+    }
+    if (rawId && expectedIds.has(rawId) && !byId.has(rawId)) {
+      byId.set(rawId, item2);
+      matchedCount += 1;
+    }
+  }
+  if (matchedCount === frames2.length && !hasDuplicateRawId) {
+    return frames2.map((frame) => ({ frame, raw: byId.get(frame.id) }));
+  }
+  if (matchedCount === 0 && !hasDuplicateRawId) {
+    warnings2.push("\u6A21\u578B\u672A\u539F\u6837\u56DE\u4F20\u753B\u9762\u6807\u8BC6\uFF0C\u5DF2\u6309\u8F93\u5165\u987A\u5E8F\u5B8C\u6210\u5BF9\u9F50\u3002");
+    return frames2.map((frame, index2) => ({ frame, raw: rawFrames[index2] }));
+  }
+  const issue = hasDuplicateRawId ? "\u54CD\u5E94\u4E2D\u5B58\u5728\u91CD\u590D\u7684\u753B\u9762 id" : `\u54CD\u5E94\u753B\u9762 id \u4EC5\u90E8\u5206\u5339\u914D\uFF08\u547D\u4E2D ${matchedCount} / ${frames2.length}\uFF09\uFF0C\u65E0\u6CD5\u5B89\u5168\u5BF9\u9F50`;
+  throw invalidReply(`\u54CD\u5E94\u753B\u9762\u6807\u8BC6\u7F3A\u5931\u3001\u91CD\u590D\u6216\u65E0\u6CD5\u5B89\u5168\u5BF9\u9F50\uFF08${issue}\uFF09\u3002`, {
+    reasonCode: "FRAME_ID_AMBIGUOUS",
+    retryable: true,
+    issues: [issue]
+  });
+}
+function parseImagingReply(raw, source2, frames2, settings, backend, directions, composition) {
+  const extracted = extractCompleteJson(raw, {
+    stripTags: (value) => removeTextTagBlocks(value, "thinking,think,analysis,reasoning")
+  });
+  if (!extracted.ok) {
+    const truncated = extracted.code === "TRUNCATED_JSON";
+    throw invalidReply(extracted.reason, {
+      reasonCode: extracted.code,
+      retryable: !truncated,
+      issues: [extracted.reason]
+    });
+  }
+  const warnings2 = [];
+  const rawFrames = extractRawFrameList(extracted.value, frames2.length, settings);
+  const aligned = alignFrames(rawFrames, frames2, warnings2);
+  const maxPromptLength = backend === "iphonie" ? 4e3 : 16e3;
   const rawIdToIndex = new Map(source2.units.map((unit, index2) => [unit.id, index2]));
-  return frames2.map((frame) => {
-    const result = byId.get(frame.id);
-    const selection = settings.mode === "manual" ? frame.selection : continuousSelection(result.unitIds, source2, frame.id, rawIdToIndex);
-    const orientation = directions.fixed || result.orientation;
+  const issues = [];
+  const autoPrompts = /* @__PURE__ */ new Map();
+  const preparedItems = [];
+  for (let index2 = 0; index2 < aligned.length; index2 += 1) {
+    const { frame, raw: item2 } = aligned[index2];
+    const label3 = `\u7B2C ${index2 + 1} \u5E45\uFF08${frame.id}\uFF09`;
+    const positivePrompt = normalizePromptText(item2.positivePrompt ?? item2.positive_prompt ?? item2.prompt);
+    let summary = normalizeSummaryText(item2.summary ?? item2.description ?? item2.title);
+    if (!summary) {
+      summary = `\u753B\u9762 ${index2 + 1}`;
+      warnings2.push(`${label3}\u7F3A\u5C11\u4E2D\u6587\u6458\u8981\uFF0C\u5DF2\u4F7F\u7528\u9ED8\u8BA4\u6807\u9898\u3002`);
+    }
+    if (!positivePrompt) {
+      issues.push(`${label3}\u7F3A\u5C11\u6709\u6548\u7684 positivePrompt`);
+    } else if (positivePrompt.length > maxPromptLength) {
+      issues.push(`${label3}\u7684 positivePrompt \u957F\u5EA6\u4E3A ${positivePrompt.length}\uFF0C\u8D85\u8FC7\u540E\u7AEF\u4E0A\u9650 ${maxPromptLength} \u5B57\u7B26`);
+    }
+    if (settings.mode === "auto" && positivePrompt) {
+      const promptKey = positivePrompt.replace(/\s+/g, " ").toLowerCase();
+      if (autoPrompts.has(promptKey)) {
+        issues.push(`${label3}\u4E0E\u7B2C ${autoPrompts.get(promptKey)} \u5E45\u7684 positivePrompt \u5B8C\u5168\u91CD\u590D`);
+      } else {
+        autoPrompts.set(promptKey, index2 + 1);
+      }
+    }
+    let selection = frame.selection;
+    if (settings.mode === "auto") {
+      const unitIds = normalizeUnitIdList(item2.unitIds ?? item2.unit_ids ?? item2.units);
+      try {
+        selection = continuousSelection(unitIds, source2, frame.id, rawIdToIndex);
+      } catch {
+        issues.push(`${label3}\u7F3A\u5C11\u6709\u6548\u7684\u6B63\u6587\u6BB5\u843D\u7F16\u53F7 unitIds`);
+      }
+    }
+    let orientation;
+    if (directions.available.length) {
+      const rawOrientation = item2.orientation ?? item2.aspect ?? item2.aspectRatio;
+      const normalizedOrientation = normalizeOrientationAlias(rawOrientation);
+      if (directions.fixed) {
+        orientation = directions.fixed;
+        if (rawOrientation !== void 0 && normalizedOrientation !== directions.fixed) {
+          warnings2.push(`${label3}\u8FD4\u56DE\u7684\u753B\u5E45\u4E0E\u7EDF\u4E00\u8BBE\u7F6E\u4E0D\u4E00\u81F4\uFF0C\u5DF2\u6309\u7EDF\u4E00\u753B\u5E45\uFF08${directions.fixed}\uFF09\u5E94\u7528\u3002`);
+        }
+      } else if (normalizedOrientation && directions.available.includes(normalizedOrientation)) {
+        orientation = normalizedOrientation;
+      } else {
+        warnings2.push(`${label3}\u672A\u8FD4\u56DE\u53EF\u7528\u753B\u5E45\uFF0C\u5DF2\u6CBF\u7528\u540E\u7AEF\u9ED8\u8BA4\u5C3A\u5BF8\u3002`);
+      }
+    }
+    preparedItems.push({ frame, summary, positivePrompt, selection, orientation });
+  }
+  if (issues.length) {
+    throw invalidReply(`\u753B\u9762\u6821\u9A8C\u672A\u901A\u8FC7\uFF1A${issues.join("\uFF1B")}\u3002`, {
+      reasonCode: "VALIDATION_FAILED",
+      retryable: true,
+      issues
+    });
+  }
+  const drafts = preparedItems.map((item2) => {
     const draft2 = draftFromSceneReply(
       JSON.stringify({
-        summary: result.summary,
-        positivePrompt: result.positivePrompt,
-        ...orientation ? { orientation } : {}
+        summary: item2.summary,
+        positivePrompt: item2.positivePrompt,
+        ...item2.orientation ? { orientation: item2.orientation } : {}
       }),
-      visualSelectionText(selection),
+      visualSelectionText(item2.selection),
       backend,
-      { visualSelection: selection, ...backend === "cosmos" && directions.available.length ? { composition, size: orientation } : {} }
+      {
+        visualSelection: item2.selection,
+        ...backend === "cosmos" && directions.available.length && item2.orientation ? { composition, size: item2.orientation } : {}
+      }
     );
     return normalizeIllustrationDraft({ ...draft2, selectionMode: settings.mode });
+  });
+  return { drafts, warnings: warnings2 };
+}
+function buildRetryCorrectionMessage(error4, frames2, settings) {
+  const issues = Array.isArray(error4?.issues) && error4.issues.length ? error4.issues : [error4?.message || "\u683C\u5F0F\u4E0D\u7B26\u5408\u8981\u6C42"];
+  const ids2 = frames2.map((frame) => frame.id).join(", ");
+  return `\u4E0A\u4E00\u6B21\u56DE\u590D\u672A\u80FD\u901A\u8FC7\u6821\u9A8C\uFF0C\u5B58\u5728\u4EE5\u4E0B\u95EE\u9898\uFF1A
+${issues.map((item2, index2) => `${index2 + 1}. ${item2}`).join("\n")}
+\u8BF7\u4FEE\u6B63\u4E0A\u8FF0\u95EE\u9898\uFF0C\u91CD\u65B0\u8FD4\u56DE\u5B8C\u6574\u7684\u5355\u4E2A JSON \u5BF9\u8C61\uFF1A{"frames":[...]}\uFF0C\u5FC5\u987B\u5305\u542B\u4E14\u4EC5\u5305\u542B\u4EE5\u4E0B ${frames2.length} \u4E2A id\uFF1A${ids2}\u3002${settings.mode === "auto" ? "\u6BCF\u5E45\u90FD\u5FC5\u987B\u63D0\u4F9B\u6709\u6548\u7684 unitIds \u4E0E\u4E92\u4E0D\u76F8\u540C\u7684 positivePrompt\u3002" : ""}\u4E0D\u8981\u8F93\u51FA\u89E3\u91CA\u6587\u5B57\u3001Markdown \u56F4\u680F\u6216\u622A\u65AD\u5185\u5BB9\u3002`;
+}
+function normalizeRequestMessageRoles(messages2) {
+  let seenConversation = false;
+  return (Array.isArray(messages2) ? messages2 : []).map((message) => {
+    if (!message || typeof message !== "object") return message;
+    if (message.role !== "system") {
+      seenConversation = true;
+      return message;
+    }
+    return seenConversation ? { ...message, role: "user" } : message;
   });
 }
 async function prepareImagingFrames({
@@ -38738,7 +39026,8 @@ async function prepareImagingFrames({
   composition,
   previousScenes = [],
   signal,
-  onProgress
+  onProgress,
+  maxFormatRetries = 1
 } = {}) {
   checkAbort(signal);
   const source2 = createImagingSource(rawSource), settings = normalizeImagingSettings(rawSettings);
@@ -38768,23 +39057,39 @@ async function prepareImagingFrames({
       }
     }
   };
-  progress2({ stage: "selecting" });
-  checkAbort(signal);
-  const raw = await sendChatRequestWithConnection(connection, [...baseMessages, { role: "system", content: directions.content }], {
-    alignWithHost: true,
-    maxTokens,
-    temperature: 0.2,
-    stream: connection.stream === true,
-    signal,
-    onProgress: (text9) => progress2({ stage: "selecting", text: text9 })
-  });
-  checkAbort(signal);
-  const drafts = draftsFromReply(raw, source2, frames2, settings, backendId, directions, snapshot);
-  progress2({ stage: "prepared", completed: frames2.length });
-  checkAbort(signal);
-  return drafts;
+  const requestMessages2 = normalizeRequestMessageRoles([...baseMessages, { role: "system", content: directions.content }]);
+  const retryLimit = Number.isInteger(maxFormatRetries) && maxFormatRetries >= 0 ? Math.min(maxFormatRetries, 2) : 1;
+  let messages2 = requestMessages2;
+  let lastError3 = null;
+  for (let attempt2 = 0; attempt2 <= retryLimit; attempt2 += 1) {
+    progress2({ stage: "selecting", retrying: attempt2 > 0 });
+    checkAbort(signal);
+    const raw = await sendChatRequestWithConnection(connection, messages2, {
+      alignWithHost: true,
+      maxTokens,
+      temperature: 0.2,
+      stream: connection.stream === true,
+      signal,
+      onProgress: (text9) => progress2({ stage: "selecting", retrying: attempt2 > 0, text: text9 })
+    });
+    checkAbort(signal);
+    try {
+      const { drafts, warnings: warnings2 } = parseImagingReply(raw, source2, frames2, settings, backendId, directions, snapshot);
+      progress2({ stage: "prepared", completed: frames2.length, warnings: warnings2 });
+      checkAbort(signal);
+      return drafts;
+    } catch (error4) {
+      lastError3 = error4;
+      if (!error4?.retryable || attempt2 >= retryLimit || signal?.aborted) throw error4;
+      messages2 = [
+        ...requestMessages2,
+        { role: "user", content: buildRetryCorrectionMessage(error4, frames2, settings) }
+      ];
+    }
+  }
+  throw lastError3;
 }
-var invalidReply;
+var invalidReply, ORIENTATION_ALIASES;
 var init_imagingScene = __esm({
   "src/core/imagingScene.js"() {
     init_storage();
@@ -38799,8 +39104,28 @@ var init_imagingScene = __esm({
     init_visualSelection();
     init_illustrationScene();
     init_illustrationData();
+    init_llmJson();
     init_textExtraction();
-    invalidReply = (message) => illustrationError(`${message} \u672A\u8FD4\u56DE\u4EFB\u4F55\u753B\u9762\u8349\u7A3F\uFF0C\u8BF7\u91CD\u65B0\u51C6\u5907\u6574\u7EC4\u3002`, "INVALID_RESPONSE");
+    invalidReply = (message, extra = {}) => Object.assign(
+      illustrationError(`${message} \u672A\u8FD4\u56DE\u4EFB\u4F55\u753B\u9762\u8349\u7A3F\uFF0C\u8BF7\u91CD\u65B0\u51C6\u5907\u6574\u7EC4\u3002`, "INVALID_RESPONSE"),
+      extra
+    );
+    ORIENTATION_ALIASES = {
+      portrait: "portrait",
+      vertical: "portrait",
+      tall: "portrait",
+      "\u7AD6\u5E45": "portrait",
+      "\u7AD6\u56FE": "portrait",
+      landscape: "landscape",
+      horizontal: "landscape",
+      wide: "landscape",
+      "\u6A2A\u5E45": "landscape",
+      "\u6A2A\u56FE": "landscape",
+      square: "square",
+      "1:1": "square",
+      "\u65B9\u5F62": "square",
+      "\u65B9\u56FE": "square"
+    };
   }
 });
 
@@ -44887,6 +45212,7 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       const composition = await getIllustrationComposition(backend, { signal: job4.controller.signal });
       const kept = workspace.frames.filter((frame) => !frames2.includes(frame)).map((frame) => frame.draft?.scene).filter(Boolean);
       const previousScenes = kept;
+      let prepareWarnings = [];
       const drafts = await prepareImagingFrames({
         source: current2.source,
         frames: structuredClone(frames2),
@@ -44897,8 +45223,12 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
         previousScenes,
         signal: job4.controller.signal,
         onProgress: (event) => {
-          job4.status = event.stage === "selecting" ? `\u6B63\u5728\u4E00\u6B21\u51C6\u5907 ${frames2.length} \u4E2A\u753B\u9762\u7684\u63D0\u793A\u8BCD\u2026` : job4.status;
-          notify2(current2);
+          if (event.stage === "selecting") {
+            job4.status = event.retrying ? `\u8FD4\u56DE\u683C\u5F0F\u6709\u504F\u5DEE\uFF0C\u6B63\u5728\u81EA\u52A8\u7EA0\u9519\u91CD\u8BD5\uFF08${frames2.length} \u4E2A\u753B\u9762\uFF09\u2026` : `\u6B63\u5728\u4E00\u6B21\u51C6\u5907 ${frames2.length} \u4E2A\u753B\u9762\u7684\u63D0\u793A\u8BCD\u2026`;
+            notify2(current2);
+          } else if (event.stage === "prepared" && Array.isArray(event.warnings)) {
+            prepareWarnings = event.warnings;
+          }
         }
       });
       if (job4.controller.signal.aborted) throw abortError4();
@@ -44915,7 +45245,8 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
       workspace.compiledOnce = true;
       markDirty(current2);
       await persist(current2);
-      current2.notice = `\u5DF2\u901A\u8FC7\u4E00\u6B21\u8BF7\u6C42\u51C6\u5907 ${frames2.length} \u4E2A\u753B\u9762\uFF1B\u786E\u8BA4\u540E\u518D\u751F\u6210\u56FE\u7247\u3002`;
+      const warningNote = prepareWarnings.length ? `\uFF08\u5DF2\u81EA\u52A8\u517C\u5BB9\uFF1A${prepareWarnings[0]}${prepareWarnings.length > 1 ? ` \u7B49 ${prepareWarnings.length} \u9879` : ""}\uFF09` : "";
+      current2.notice = `\u5DF2\u51C6\u5907 ${frames2.length} \u4E2A\u753B\u9762\uFF1B\u786E\u8BA4\u540E\u518D\u751F\u6210\u56FE\u7247\u3002${warningNote}`;
     } catch (error4) {
       current2.notice = formatIllustrationError(error4);
     } finally {
