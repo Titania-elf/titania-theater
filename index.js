@@ -3955,10 +3955,10 @@ async function exportAsHtmlFile(html, scriptName = "\u573A\u666F") {
   console.log("[Titania] \u6784\u5EFA\u540E\u5B8C\u6574HTML\u957F\u5EA6:", fullHtml?.length || 0);
   const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
   const url2 = URL.createObjectURL(blob);
-  const safeFileName = scriptName.replace(/[<>:"/\\|?*]/g, "_").replace(/\s+/g, "_").substring(0, 50);
+  const safeFileName2 = scriptName.replace(/[<>:"/\\|?*]/g, "_").replace(/\s+/g, "_").substring(0, 50);
   const a = document.createElement("a");
   a.href = url2;
-  a.download = `${safeFileName}_\u4E92\u52A8\u573A\u666F.html`;
+  a.download = `${safeFileName2}_\u4E92\u52A8\u573A\u666F.html`;
   a.style.display = "none";
   document.body.appendChild(a);
   a.click();
@@ -7612,7 +7612,7 @@ function abortError() {
 }
 function requestImage(bus, request, options2) {
   const { signal } = options2;
-  const waitMs = Number(options2.timeoutMs) > 0 ? Number(options2.timeoutMs) : RESPONSE_TIMEOUT_MS;
+  const waitMs2 = Number(options2.timeoutMs) > 0 ? Number(options2.timeoutMs) : RESPONSE_TIMEOUT_MS;
   return new Promise((resolve, reject) => {
     let settled = false;
     const cleanup = () => {
@@ -7635,7 +7635,7 @@ function requestImage(bus, request, options2) {
     const timer4 = setTimeout(() => done(Object.assign(
       new Error("\u667A\u7ED8\u59EC\u6CA1\u6709\u56DE\u5E94\u3002\u8BF7\u786E\u8BA4\u5B83\u5728\u8BBE\u7F6E\u91CC\u5DF2\u542F\u7528\u3001\u6E20\u9053\u5DF2\u9009\u597D\uFF0C\u6216\u7A0D\u540E\u91CD\u8BD5\u3002"),
       { code: "NOT_READY" }
-    )), waitMs);
+    )), waitMs2);
     if (signal?.aborted) {
       done(abortError());
       return;
@@ -20345,8 +20345,9 @@ textarea.t-input {\r
     .t-image-library-pick { width: 44px; height: 44px; }\r
     .t-image-library-footer { flex-wrap: wrap; gap: 8px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }\r
     .t-image-library-pagination { flex: 1 1 100%; justify-content: center; }\r
-    .t-image-library-delete { flex: 1 1 100%; justify-content: space-between; }\r
-    .t-image-library-delete > .t-btn { min-width: 132px; }\r
+    .t-image-library-delete { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; }\r
+    .t-image-library-delete > .t-btn { min-width: 96px; }
+    .t-image-library-delete > span { margin-right: auto; }\r
     .t-image-library-notice { padding: 6px 16px 10px; }\r
     .t-illustration-manager-entry { gap: 12px; }
 }
@@ -34098,7 +34099,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 `;
-    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 343769], "04-features/visual-selection.css": [343818, 349077], "04-features/storyboard.css": [349120, 366200], "04-features/echo-imaging.css": [366245, 442703], "04-features/settings-drawer.css": [442751, 460985], "04-features/settings.css": [461026, 498797], "04-features/manager.css": [498837, 512135], "04-features/workshop.css": [512176, 534958], "04-features/favs.css": [534995, 576479], "04-features/debug.css": [576517, 593282], "04-features/story-outline.css": [593328, 643558], "04-features/outline-entry-menu.css": [643609, 650362], "04-features/rewrite.css": [650402, 709916], "04-features/paragraph-editor.css": [709965, 713748], "04-features/reader.css": [713787, 723146], "04-features/chat-book.css": [723188, 729729], "04-features/story-memory.css": [729774, 773864], "04-features/story-character-atlas.css": [773918, 796730], "04-features/retrieval.css": [796772, 824475], "04-features/character-evolution.css": [824527, 859201], "04-features/story-memory-notifications.css": [859260, 862472], "04-features/story-timetrace.css": [862520, 886355], "04-features/tts.css": [886391, 922080], "04-features/confirm-dialog.css": [922127, 926125], "04-features/image-cropper.css": [926171, 930955], "04-features/st-embedded.css": [930999, 962681], "04-features/scene-advance.css": [962727, 996048], "04-features/theater-midnight.css": [996097, 1021425] };
+    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 343769], "04-features/visual-selection.css": [343818, 349077], "04-features/storyboard.css": [349120, 366200], "04-features/echo-imaging.css": [366245, 442773], "04-features/settings-drawer.css": [442821, 461055], "04-features/settings.css": [461096, 498867], "04-features/manager.css": [498907, 512205], "04-features/workshop.css": [512246, 535028], "04-features/favs.css": [535065, 576549], "04-features/debug.css": [576587, 593352], "04-features/story-outline.css": [593398, 643628], "04-features/outline-entry-menu.css": [643679, 650432], "04-features/rewrite.css": [650472, 709986], "04-features/paragraph-editor.css": [710035, 713818], "04-features/reader.css": [713857, 723216], "04-features/chat-book.css": [723258, 729799], "04-features/story-memory.css": [729844, 773934], "04-features/story-character-atlas.css": [773988, 796800], "04-features/retrieval.css": [796842, 824545], "04-features/character-evolution.css": [824597, 859271], "04-features/story-memory-notifications.css": [859330, 862542], "04-features/story-timetrace.css": [862590, 886425], "04-features/tts.css": [886461, 922150], "04-features/confirm-dialog.css": [922197, 926195], "04-features/image-cropper.css": [926241, 931025], "04-features/st-embedded.css": [931069, 962751], "04-features/scene-advance.css": [962797, 996118], "04-features/theater-midnight.css": [996167, 1021495] };
     CSS_FILES = Object.keys(CSS_RANGES);
   }
 });
@@ -42590,6 +42591,24 @@ var init_illustrationLightbox = __esm({
 });
 
 // src/ui/illustrationManagerWindow.js
+function resolveExportExtension(row, blobType) {
+  try {
+    return illustrationExtension(blobType);
+  } catch {
+  }
+  const match = String(row?.path || "").split(/[?#]/)[0].match(/\.(png|jpe?g|webp)$/i);
+  if (match) return match[1].toLowerCase() === "jpeg" ? "jpg" : match[1].toLowerCase();
+  return "png";
+}
+function triggerBlobDownload(blob, filename) {
+  const url2 = URL.createObjectURL(blob), link = document.createElement("a");
+  link.href = url2;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url2), 1e4);
+}
 function openIllustrationManagerWindow(options2 = {}) {
   ensureFeatureCss("illustration.css");
   ensureFeatureCss("echo-imaging.css");
@@ -42622,7 +42641,7 @@ function openIllustrationManagerWindow(options2 = {}) {
         <div class="t-image-library-toolbar"><label><input type="checkbox" data-role="select-all"> \u5168\u9009\u7B5B\u9009\u7ED3\u679C</label><span data-role="count" role="status"></span>${button("clear", "\u53D6\u6D88\u9009\u62E9")}</div>
         <div class="t-image-library-alert" data-role="warning" role="status" hidden></div>
         <main class="t-image-library-scroll"><p class="t-image-library-empty" data-role="empty" role="status"></p><div class="t-image-library-grid" data-role="grid"></div></main>
-        <footer class="t-image-library-footer"><div class="t-image-library-pagination">${button("previous", "\u4E0A\u4E00\u9875")}<span data-role="page"></span>${button("next", "\u4E0B\u4E00\u9875")}</div><div class="t-image-library-delete"><span data-role="selection-count"></span>${button("delete-selected", "\u5220\u9664\u6240\u9009", true)}</div></footer>
+        <footer class="t-image-library-footer"><div class="t-image-library-pagination">${button("previous", "\u4E0A\u4E00\u9875")}<span data-role="page"></span>${button("next", "\u4E0B\u4E00\u9875")}</div><div class="t-image-library-delete"><span data-role="selection-count"></span>${button("export-selected", "\u5BFC\u51FA\u6240\u9009")}${button("delete-selected", "\u5220\u9664\u6240\u9009", true)}</div></footer>
         <p class="t-image-library-notice" data-role="notice" role="status" aria-live="polite" hidden></p>
         <div class="t-unified-sheet t-image-library-confirm" data-role="confirm" hidden><section role="dialog" aria-modal="true" aria-labelledby="t-image-delete-title"><header><h2 id="t-image-delete-title">\u786E\u8BA4\u5220\u9664\u56FE\u7247</h2>${button("cancel-delete", "\u53D6\u6D88")}</header><div data-role="confirm-body"></div><footer class="t-image-library-confirm-footer">${button("confirm-delete", "\u786E\u8BA4\u5220\u9664", true)}</footer></section></div>
     </section>`;
@@ -42652,6 +42671,7 @@ ${row.image.draft?.scene?.summary || ""}`.toLocaleLowerCase().includes(query);
     role("select-all").indeterminate = rows.some((row) => selected.has(row.path)) && !role("select-all").checked;
     role("select-all").disabled = blocked2 || !rows.length;
     action("clear").disabled = blocked2 || !selected.size;
+    action("export-selected").disabled = blocked2 || !selected.size;
     action("delete-selected").disabled = blocked2 || !selected.size;
     role("selection-count").textContent = `\u5DF2\u9009 ${selected.size} \u5F20`;
     for (const checkbox of role("grid").querySelectorAll("[data-select-image]")) checkbox.checked = selected.has(checkbox.dataset.selectImage);
@@ -42769,6 +42789,106 @@ ${row.image.draft?.scene?.summary || ""}`.toLocaleLowerCase().includes(query);
       action("refresh").focus({ preventScroll: true });
     }
   }
+  function exportScopeLabel() {
+    if (scope3 === "work") return `${safeFileName(options2.source?.title || "\u672C\u6B21\u4F5C\u54C1", "\u672C\u6B21\u4F5C\u54C1")}-\u56FE\u7247`;
+    if (scope3 === "chat") return "\u5F53\u524D\u804A\u5929\u56FE\u7247";
+    return "\u5267\u573A\u56FE\u7247";
+  }
+  async function exportSelected() {
+    if (working || loading || !selected.size) return;
+    const ordered = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const row of filteredRows()) {
+      if (selected.has(row.path) && !seen.has(row.path)) {
+        seen.add(row.path);
+        ordered.push(row);
+      }
+    }
+    for (const row of library?.rows || []) {
+      if (selected.has(row.path) && !seen.has(row.path)) {
+        seen.add(row.path);
+        ordered.push(row);
+      }
+    }
+    if (!ordered.length) return;
+    working = true;
+    render2();
+    const baseLabel = exportScopeLabel();
+    try {
+      if (ordered.length === 1) {
+        const row = ordered[0];
+        message("\u6B63\u5728\u5BFC\u51FA\u56FE\u7247\u2026");
+        const response = await fetch(row.path);
+        if (!response.ok) throw new Error("\u56FE\u7247\u8BFB\u53D6\u5931\u8D25\u6216\u5DF2\u635F\u574F\uFF0C\u65E0\u6CD5\u5BFC\u51FA\u3002");
+        const blob = await response.blob();
+        const ext = resolveExportExtension(row, blob.type);
+        triggerBlobDownload(blob, `${safeFileName(row.title)}.${ext}`);
+        message("\u5DF2\u5BFC\u51FA 1 \u5F20\u56FE\u7247\u3002");
+        return;
+      }
+      const pad2 = Math.max(2, String(ordered.length).length);
+      const usedNames = /* @__PURE__ */ new Set();
+      const uniqueEntryName = (index2, row, ext) => {
+        const stem = `${String(index2 + 1).padStart(pad2, "0")}-${safeFileName(row.title)}`;
+        let candidate = `${stem}.${ext}`, n = 2;
+        while (usedNames.has(candidate)) {
+          candidate = `${stem}-${n}.${ext}`;
+          n++;
+        }
+        usedNames.add(candidate);
+        return candidate;
+      };
+      let currentFiles = [], currentBytes = 0, part = 0, exported = 0, skipped = 0;
+      const flushPack = async (isFinal) => {
+        if (!currentFiles.length) return;
+        part += 1;
+        const count3 = currentFiles.length;
+        const multi = part > 1 || !isFinal;
+        const filename = multi ? `${baseLabel}-\u7B2C${part}\u5305.zip` : `${baseLabel}.zip`;
+        message(`\u6B63\u5728\u6253\u5305\u5E76\u4E0B\u8F7D\u7B2C ${part} \u5305\uFF08${count3} \u5F20\uFF09\u2026`);
+        const zipBlob = new Blob([bookZip(currentFiles)], { type: "application/zip" });
+        triggerBlobDownload(zipBlob, filename);
+        currentFiles = [];
+        currentBytes = 0;
+        if (!isFinal) await waitMs(EXPORT_DOWNLOAD_DELAY_MS);
+      };
+      for (const [index2, row] of ordered.entries()) {
+        if (disposed) break;
+        message(`\u6B63\u5728\u6253\u5305 ${index2 + 1} / ${ordered.length} \u5F20\u2026`);
+        try {
+          const response = await fetch(row.path);
+          if (!response.ok) {
+            skipped += 1;
+            continue;
+          }
+          const blob = await response.blob();
+          const data = new Uint8Array(await blob.arrayBuffer());
+          if (currentFiles.length > 0 && (currentFiles.length >= EXPORT_MAX_COUNT || currentBytes + data.length > EXPORT_MAX_BYTES)) {
+            await flushPack(false);
+          }
+          const ext = resolveExportExtension(row, blob.type);
+          currentFiles.push({ name: uniqueEntryName(index2, row, ext), data });
+          currentBytes += data.length;
+          exported += 1;
+        } catch {
+          skipped += 1;
+        }
+      }
+      if (currentFiles.length) await flushPack(true);
+      if (!exported) {
+        message(`\u672A\u80FD\u5BFC\u51FA\u6240\u9009\u56FE\u7247\uFF08${skipped} \u5F20\u8BFB\u53D6\u5931\u8D25\uFF09\u3002`);
+      } else {
+        const packNote = part > 1 ? `\uFF0C\u5171\u5206\u6210 ${part} \u4E2A\u538B\u7F29\u5305` : "";
+        const skipNote = skipped ? ` \u5DF2\u8DF3\u8FC7 ${skipped} \u5F20\u65E0\u6CD5\u8BFB\u53D6\u7684\u56FE\u7247\u3002` : "";
+        message(`\u5DF2\u5BFC\u51FA ${exported} \u5F20\u56FE\u7247${packNote}\u3002${skipNote}`);
+      }
+    } catch (error4) {
+      message(error4?.message || "\u5BFC\u51FA\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002");
+    } finally {
+      working = false;
+      render2();
+    }
+  }
   root.addEventListener("click", (event) => {
     const preview = event.target.closest("[data-preview-image]");
     if (preview && !working) {
@@ -42805,7 +42925,8 @@ ${row.image.draft?.scene?.summary || ""}`.toLocaleLowerCase().includes(query);
       page += name === "next" ? 1 : -1;
       render2();
       role("grid").parentElement.scrollTop = 0;
-    } else if (name === "delete-selected") confirmDeletion([...selected]);
+    } else if (name === "export-selected") void exportSelected();
+    else if (name === "delete-selected") confirmDeletion([...selected]);
     else if (name === "cancel-delete") cancelDelete();
     else if (name === "confirm-delete") void removeConfirmed();
   }, { signal: events.signal });
@@ -42856,7 +42977,7 @@ ${row.image.draft?.scene?.summary || ""}`.toLocaleLowerCase().includes(query);
   function close() {
     if (disposed) return;
     if (working) {
-      message("\u6B63\u5728\u4FDD\u5B58\u5F15\u7528\u548C\u5220\u9664\u6587\u4EF6\uFF0C\u8BF7\u7B49\u5F85\u5B8C\u6210\u540E\u5173\u95ED\u3002");
+      message("\u6B63\u5728\u5904\u7406\u6240\u9009\u56FE\u7247\uFF0C\u8BF7\u7B49\u5F85\u5B8C\u6210\u540E\u5173\u95ED\u3002");
       return;
     }
     disposed = true;
@@ -42877,20 +42998,26 @@ ${row.image.draft?.scene?.summary || ""}`.toLocaleLowerCase().includes(query);
   void refreshLibrary();
   return { close };
 }
-var PAGE_SIZE, button;
+var PAGE_SIZE, EXPORT_MAX_COUNT, EXPORT_MAX_BYTES, EXPORT_DOWNLOAD_DELAY_MS, button, safeFileName, waitMs;
 var init_illustrationManagerWindow = __esm({
   "src/ui/illustrationManagerWindow.js"() {
     init_illustrationManager();
     init_illustrationStore();
     init_imagingData();
     init_illustrationData();
+    init_chatBookEpub();
     init_context();
     init_dom();
     init_studioTheme();
     init_floatingWindow();
     init_illustrationLightbox();
     PAGE_SIZE = 40;
+    EXPORT_MAX_COUNT = 50;
+    EXPORT_MAX_BYTES = 150 * 1024 * 1024;
+    EXPORT_DOWNLOAD_DELAY_MS = 400;
     button = (name, label3, primary = false) => `<button type="button" class="t-btn${primary ? " primary" : ""}" data-action="${name}">${label3}</button>`;
+    safeFileName = (value, fallback = "\u56FE\u7247") => String(value || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/^\.+|\.+$/g, "").trim().slice(0, 60) || fallback;
+    waitMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   }
 });
 
@@ -98729,8 +98856,8 @@ function openSettingsWindow() {
     const url2 = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url2;
-    const safeFileName = themeName.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, "_");
-    a.download = `titania_theme_${safeFileName}_${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "")}.json`;
+    const safeFileName2 = themeName.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, "_");
+    a.download = `titania_theme_${safeFileName2}_${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "")}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
