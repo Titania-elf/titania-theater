@@ -2363,255 +2363,7 @@ function normalizeStoryboardReading(raw, source2) {
   }
   return { version: STORYBOARD_READING_VERSION, sourceFingerprint: source2.fingerprint, roster, overrides: normalized };
 }
-function rosterIndex(roster) {
-  const aliases = /* @__PURE__ */ new Map(), ids2 = /* @__PURE__ */ new Map();
-  for (const role of roster) {
-    if (role.id) ids2.set(role.id, ids2.has(role.id) ? null : role.name);
-    for (const alias of [role.name, ...role.aliases]) {
-      const key = alias.toLocaleLowerCase();
-      aliases.set(key, aliases.has(key) && aliases.get(key) !== role.name ? null : role.name);
-    }
-  }
-  return { aliases, ids: ids2 };
-}
-function resolveName(value, index2) {
-  const raw = trimmed(value), key = raw.toLocaleLowerCase();
-  if (index2.aliases.has(key)) return index2.aliases.get(key);
-  return safeName(raw);
-}
-function clauseBefore(text9, at) {
-  const tail = text9.slice(Math.max(0, at - 160), at).replace(/[\s：:,，]+$/u, "");
-  return tail.slice(Math.max(...["\n", "\u3002", ".", "\uFF01", "\uFF1F", "!", "?", "\uFF1B", ";", "\uFF0C", ",", "\uFF09", ")", "\u3011", "]"].map((mark) => tail.lastIndexOf(mark))) + 1).replace(/^[”’」』"'\s]+/u, "").trim();
-}
-function speechEvidence(text9, start, end, names) {
-  const before = BEFORE.exec(clauseBefore(text9, start));
-  const tail = text9.slice(end, end + 160);
-  let after = AFTER.exec(tail);
-  if (after && quoteOpener(tail.slice(after[0].length).replace(/^[\s：:,，]+/u, ""), 0)) after = null;
-  const speakers = [before && resolveName(before[1] || before[2], names), after && resolveName(after[1] || after[2], names)].filter(Boolean);
-  return {
-    spoken: Boolean(before || after),
-    speaker: new Set(speakers).size === 1 ? speakers[0] : null,
-    conflict: new Set(speakers).size > 1
-  };
-}
-function authoredRanges(projection, names) {
-  const result = [];
-  for (const run2 of projection.runs) {
-    const markers = (run2.elements || []).filter((element3) => ["dialogue", "\u5BF9\u8BDD", "narration", "\u65C1\u767D", "echo-tts"].includes(element3.tag));
-    if (!markers.length) continue;
-    const marker = markers.at(-1), matches2 = [...marker.attributes.matchAll(/\bspeaker\s*=\s*(?:"([^"]*)"|'([^']*)')/giu)];
-    const value = matches2.length === 1 ? matches2[0][1] ?? matches2[0][2] : "";
-    const speaker = marker.tag === "echo-tts" ? names.ids.get(value) || null : resolveName(value, names);
-    const kind = ["narration", "\u65C1\u767D"].includes(marker.tag) ? "narration" : "dialogue";
-    const key = JSON.stringify(markers.map((item2) => [item2.tag, item2.attributes]));
-    const previous = result.at(-1);
-    if (previous?.key === key && !projection.text.slice(previous.end, run2.projectionStart).trim()) previous.end = run2.projectionEnd;
-    else result.push({
-      start: run2.projectionStart,
-      end: run2.projectionEnd,
-      kind,
-      speaker: kind === "dialogue" ? speaker : null,
-      reason: "\u6B63\u6587\u4E2D\u7684\u660E\u786E\u6807\u8BB0",
-      key
-    });
-  }
-  return result;
-}
-function bodyBounds(text9, start, end) {
-  let bodyStart = start, bodyEnd = end;
-  while (bodyStart < bodyEnd && /\s/u.test(text9[bodyStart])) bodyStart++;
-  while (bodyEnd > bodyStart && /\s/u.test(text9[bodyEnd - 1])) bodyEnd--;
-  if (quoteOpener(text9, bodyStart) && quoteEnd(text9, bodyStart) === bodyEnd) {
-    bodyStart++;
-    bodyEnd--;
-  }
-  return { bodyStart, bodyEnd };
-}
-function scanPart(text9, names, marks, breaks) {
-  const candidates = [];
-  let at = 0, markIndex = 0;
-  while (at < text9.length) {
-    const mark = marks[markIndex];
-    if (mark && at === mark.start) {
-      candidates.push({ ...mark, ...bodyBounds(text9, mark.start, mark.end) });
-      at = mark.end;
-      markIndex++;
-      continue;
-    }
-    const limit = mark?.start ?? text9.length;
-    if (at >= limit) {
-      at = limit;
-      continue;
-    }
-    if (/[（(\[【〔《]/u.test(text9[at])) {
-      const pairs = { "\uFF08": "\uFF09", "(": ")", "[": "]", "\u3010": "\u3011", "\u3014": "\u3015", "\u300A": "\u300B" }, stack = [pairs[text9[at]]];
-      let end2 = at + 1;
-      while (end2 < limit && stack.length) {
-        if (pairs[text9[end2]]) stack.push(pairs[text9[end2]]);
-        else if (text9[end2] === stack.at(-1)) stack.pop();
-        end2++;
-      }
-      at = end2;
-      continue;
-    }
-    const boundary = at === 0 || /[\n。！？.!?；;”’」』"']/u.test(text9[at - 1]);
-    const prefix = boundary && PREFIX2.exec(text9.slice(at, Math.min(limit, at + 100)));
-    const prefixName = prefix && resolveName(prefix[1], names);
-    const knownPrefix = prefix && (names.aliases.has(prefix[1].toLocaleLowerCase()) || /^[小阿][\p{Script=Han}]{1,3}$/u.test(prefix[1]) || /^[A-Z][\p{L} .'-]{1,39}$/u.test(prefix[1]));
-    if (prefix && prefixName && knownPrefix) {
-      const start = at, bodyStart = at + prefix[0].length;
-      const quoted = quoteOpener(text9, bodyStart);
-      const end2 = quoted ? quoteEnd(text9, bodyStart) : sentenceEnd(text9, bodyStart, limit).end;
-      if (end2 !== null && end2 <= limit && end2 > bodyStart) {
-        candidates.push({
-          start,
-          end: end2,
-          bodyStart: bodyStart + (quoted ? 1 : 0),
-          bodyEnd: end2 - (quoted ? 1 : 0),
-          kind: "dialogue",
-          speaker: prefixName,
-          reason: "\u660E\u786E\u59D3\u540D\u524D\u7F00"
-        });
-        at = end2;
-        continue;
-      }
-    }
-    if (!quoteOpener(text9, at)) {
-      at++;
-      continue;
-    }
-    const end = quoteEnd(text9, at);
-    if (end === null || end > limit) {
-      candidates.push({
-        start: at,
-        end: limit,
-        bodyStart: at,
-        bodyEnd: limit,
-        kind: "text",
-        speaker: null,
-        reason: "\u5F15\u53F7\u8FB9\u754C\u4E0D\u5B8C\u6574\uFF0C\u4FDD\u7559\u539F\u6587",
-        uncertain: true
-      });
-      at = limit;
-      continue;
-    }
-    const evidence2 = speechEvidence(text9, at, end, names);
-    const reference = !evidence2.spoken && (NON_SPEECH.test(clauseBefore(text9, at)) || QUOTE_SUFFIX.test(text9.slice(end, end + 30)));
-    const previous = candidates.at(-1), gap2 = previous && text9.slice(previous.end, at);
-    const canContinue = previous?.kind === "dialogue" && previous.speaker && !/\n\s*\n/u.test(gap2) && !breaks.some((point2) => previous.end <= point2 && point2 <= at) && gap2.length <= 60 && CONTINUATION.test(gap2);
-    const speaker = evidence2.speaker || (canContinue && !evidence2.conflict ? previous.speaker : null);
-    const spoken = evidence2.spoken || canContinue;
-    candidates.push({
-      start: at,
-      end,
-      bodyStart: at + 1,
-      bodyEnd: end - 1,
-      kind: reference ? "narration" : spoken ? "dialogue" : "text",
-      speaker: spoken && !reference ? speaker : null,
-      reason: reference ? "\u5F15\u7528\u3001\u60F3\u6CD5\u6216\u4E66\u9762\u6587\u5B57" : evidence2.conflict ? "\u524D\u540E\u8BF4\u8BDD\u4EBA\u51B2\u7A81" : canContinue && !evidence2.speaker ? "\u660E\u786E\u7684\u7EE7\u7EED\u53D1\u8A00" : spoken ? "\u660E\u786E\u53D1\u58F0\u63CF\u8FF0" : "\u5F15\u53F7\u5185\u5BB9\u7F3A\u5C11\u53D1\u58F0\u4F9D\u636E",
-      uncertain: !reference && (!spoken || !speaker)
-    });
-    at = end;
-  }
-  const result = [];
-  const gap = (start, end) => {
-    while (start < end) {
-      const stop = text9[start] === "\n" ? start + 1 : Math.max(start + 1, sentenceEnd(text9, start, end).end);
-      result.push({ start, end: stop, kind: "narration", speaker: null, reason: "\u5F15\u8BED\u4E4B\u5916\u7684\u539F\u6587" });
-      start = stop;
-    }
-  };
-  let position = 0;
-  for (const candidate of candidates) {
-    gap(position, candidate.start);
-    result.push(candidate);
-    position = candidate.end;
-  }
-  gap(position, text9.length);
-  return result;
-}
-function analyzeStoryboardDialogue(source2, rawReading, sceneBreaks = []) {
-  const reading = normalizeStoryboardReading(rawReading, source2), names = rosterIndex(reading.roster), result = [];
-  for (const part of source2.parts) {
-    const projection = extractTextProjection(part.content, "", "", { allowPartial: true }), text9 = projection.text;
-    const marks = authoredRanges(projection, names);
-    const breaks = sceneBreaks.filter((point2) => point2.partId === part.id).map((point2) => point2.start);
-    let spans = scanPart(text9, names, marks, breaks);
-    for (const override of reading.overrides.filter((item2) => item2.partId === part.id)) {
-      const original = spans.find((span) => span.start === override.start && span.end === override.end);
-      const bounds = original?.bodyStart !== void 0 ? { bodyStart: original.bodyStart, bodyEnd: original.bodyEnd } : bodyBounds(text9, override.start, override.end);
-      const revised = [];
-      for (const span of spans) {
-        if (span.end <= override.start || span.start >= override.end) revised.push(span);
-        else {
-          if (span.start < override.start) revised.push({ ...span, end: override.start, bodyEnd: Math.min(span.bodyEnd ?? span.end, override.start) });
-          if (span.end > override.end) revised.push({ ...span, start: override.end, bodyStart: Math.max(span.bodyStart ?? span.start, override.end) });
-        }
-      }
-      revised.push({ ...override, ...bounds, reason: "\u624B\u52A8\u4FEE\u6B63", corrected: true });
-      spans = revised.sort((a, b) => a.start - b.start);
-    }
-    for (const span of spans) {
-      const originalText = text9.slice(span.start, span.end);
-      if (!originalText.trim()) continue;
-      result.push({
-        ...span,
-        partId: part.id,
-        id: `${part.id}:${span.start}:${span.end}`,
-        originalText,
-        text: span.kind === "dialogue" ? text9.slice(span.bodyStart ?? span.start, span.bodyEnd ?? span.end) : originalText,
-        uncertain: span.corrected ? false : span.uncertain === true || span.kind === "dialogue" && !span.speaker
-      });
-    }
-  }
-  return result;
-}
-function localStoryboardBeatSegments(units, spans) {
-  let lookup = spanIndexes.get(spans);
-  if (!lookup) {
-    lookup = /* @__PURE__ */ new Map();
-    for (const span of spans) {
-      if (!lookup.has(span.partId)) lookup.set(span.partId, []);
-      lookup.get(span.partId).push(span);
-    }
-    spanIndexes.set(spans, lookup);
-  }
-  const result = [];
-  let offset = 0, previous = null;
-  for (const unit of units) {
-    if (previous && (previous.partId !== unit.partId || previous.end !== unit.start)) offset += 2;
-    const candidates = lookup.get(unit.partId) || [];
-    let low = 0, high = candidates.length;
-    while (low < high) {
-      const middle = low + high >>> 1;
-      if (candidates[middle].end <= unit.start) low = middle + 1;
-      else high = middle;
-    }
-    for (let index2 = low; index2 < candidates.length && candidates[index2].start < unit.end; index2++) {
-      const span = candidates[index2];
-      let start = Math.max(unit.start, span.kind === "dialogue" ? span.bodyStart ?? span.start : span.start);
-      let end = Math.min(unit.end, span.kind === "dialogue" ? span.bodyEnd ?? span.end : span.end);
-      while (start < end && /\s/u.test(unit.text[start - unit.start])) start++;
-      while (end > start && /\s/u.test(unit.text[end - unit.start - 1])) end--;
-      if (start >= end) continue;
-      const next = {
-        text: unit.text.slice(start - unit.start, end - unit.start),
-        offset: offset + start - unit.start,
-        kind: span.kind,
-        speaker: span.speaker,
-        readingId: span.id
-      };
-      const last = result.at(-1);
-      if (last?.readingId === next.readingId && last.offset + last.text.length === next.offset) last.text += next.text;
-      else result.push(next);
-    }
-    offset += unit.text.length;
-    previous = unit;
-  }
-  return result;
-}
-var STORYBOARD_READING_VERSION, KINDS, MODIFIER, VERB, SUBJECT, BEFORE, AFTER, PREFIX2, NON_SPEECH, QUOTE_SUFFIX, CONTINUATION, BLOCK_LABELS, trimmed, safeName, spanIndexes;
+var STORYBOARD_READING_VERSION, KINDS, MODIFIER, VERB, SUBJECT, BEFORE, AFTER, PREFIX2, BLOCK_LABELS, trimmed, safeName;
 var init_storyboardDialogue = __esm({
   "src/core/storyboardDialogue.js"() {
     init_textExtraction();
@@ -2624,16 +2376,12 @@ var init_storyboardDialogue = __esm({
     BEFORE = new RegExp(`^(${SUBJECT})\\s*${MODIFIER}${VERB}$|^(${SUBJECT})\\s+(?:said|asked|replied|answered|whispered|shouted)$`, "iu");
     AFTER = new RegExp(`^[\\s\uFF0C,]*(${SUBJECT})\\s*${MODIFIER}${VERB}(?=[\uFF0C,\u3002.!\uFF01?\uFF1F\uFF1B;\\s\uFF1A:]|$)|^[\\s,]*(${SUBJECT})\\s+(?:said|asked|replied|answered|whispered|shouted)\\b`, "iu");
     PREFIX2 = new RegExp(`^(${SUBJECT})[ \\t]*[\uFF1A:][ \\t]*`, "u");
-    NON_SPEECH = /(?:心想|心里|心中|想起|想到|默念|暗想|写下|写着|写在|印着|标语|字样|所谓|名为|叫做|书名|标题|引用|thought|remembered|written|sign|called|title)/iu;
-    QUOTE_SUFFIX = /^(?:[，,。\s]*)(?:这(?:个词|句话|个名字)|一词|字样|这个标题|这个词语)/u;
-    CONTINUATION = /^(?:[，,。.!！?？；;\s]*)?(?:(?:他|她|我|he|she|I)[ \t]*)?(?:继续说|又说|接着说|补充道|继续说道|又说道|continued|added)[ \t]*[：:,，]?[ \t]*$/iu;
     BLOCK_LABELS = /^(?:旁白|叙述|心声|内心|心理|时间|地点|场景|天气|标题|备注|注意|例如|原因|结果|姓名|角色|对白|对白框|屏幕|文字|标语|narrator|narration|note)$/iu;
     trimmed = (value) => typeof value === "string" ? value.trim() : "";
     safeName = (value) => {
       const name = trimmed(value);
       return name && name.length <= 80 && !/[\r\n<>]/u.test(name) && !BLOCK_LABELS.test(name) && speakerName(name) !== null && speakerName(name) !== void 0 ? name : null;
     };
-    spanIndexes = /* @__PURE__ */ new WeakMap();
   }
 });
 
@@ -3069,28 +2817,6 @@ function beatUnits(document2, beat, unitMap) {
 function storyboardBeatText(document2, beat, unitMap) {
   return storyboardReadingText(beatUnits(document2, beat, unitMap));
 }
-function storyboardBeatSegments(document2, beat, unitMap) {
-  return localStoryboardBeatSegments(beatUnits(document2, beat, unitMap), getStoryboardDialogue(document2));
-}
-function getStoryboardDialogue(document2) {
-  if (!document2) return [];
-  let entry = dialogueCache.get(document2);
-  if (!entry || entry.reading !== document2.reading || entry.source !== document2.source || entry.shots !== document2.shots) {
-    const units = new Map(document2.source.units.map((unit) => [unit.id, unit]));
-    const breaks = document2.shots.flatMap((shot) => {
-      const first = units.get(shot.beats[0]?.unitIds[0]);
-      return first ? [{ partId: first.partId, start: first.start }] : [];
-    });
-    entry = {
-      reading: document2.reading,
-      source: document2.source,
-      shots: document2.shots,
-      spans: analyzeStoryboardDialogue(document2.source, document2.reading, breaks)
-    };
-    dialogueCache.set(document2, entry);
-  }
-  return entry.spans;
-}
 function storyboardSignature(raw) {
   if (!raw) return "";
   const document2 = normalizeStoryboardDocument(raw);
@@ -3106,7 +2832,7 @@ function storyboardSignature(raw) {
     ] : []
   ]));
 }
-var STORYBOARD_VERSION, STORYBOARD_MAX_SHOTS, STORYBOARD_MAX_NEW_IMAGES, STORYBOARD_DEFAULT_IMAGE_COUNT, STORYBOARD_ASPECT_LABELS, label, integer, validId2, dialogueCache;
+var STORYBOARD_VERSION, STORYBOARD_MAX_SHOTS, STORYBOARD_MAX_NEW_IMAGES, STORYBOARD_DEFAULT_IMAGE_COUNT, STORYBOARD_ASPECT_LABELS, label, integer, validId2;
 var init_storyboardData = __esm({
   "src/core/storyboardData.js"() {
     init_llmJson();
@@ -3125,7 +2851,6 @@ var init_storyboardData = __esm({
     label = (value, max = 80) => typeof value === "string" ? value.trim().slice(0, max) : "";
     integer = (value, fallback = 0) => Number.isSafeInteger(value) && value >= 0 ? value : fallback;
     validId2 = (value) => typeof value === "string" && /^[a-zA-Z0-9-]{1,120}$/.test(value);
-    dialogueCache = /* @__PURE__ */ new WeakMap();
   }
 });
 
@@ -11338,6 +11063,12 @@ var init_dom = __esm({
     }\r
 }\r
 \r
+/* Storyboard subtle Ken Burns drift (disabled under prefers-reduced-motion). */
+@keyframes t-storyboard-kenburns {
+    0% { transform: scale(1) translate3d(0, 0, 0); }
+    100% { transform: scale(1.06) translate3d(-1.2%, -0.8%, 0); }
+}
+
 /* Echo retrieval: gentle temporary source emphasis without fading the text. */\r
 @keyframes t-retrieval-source-pulse {\r
     0%, 100% { background-color: var(--t-color-accent-soft-strong); outline-color: var(--t-color-accent-border-strong); }\r
@@ -19122,7 +18853,12 @@ textarea.t-input {\r
     outline-offset: 3px;\r
 }\r
 \r
-.t-illustration-lightbox-nav[aria-disabled="true"] { opacity: 0.45; cursor: default; }\r
+.t-illustration-lightbox-nav[aria-disabled="true"],
+.t-illustration-lightbox-action:disabled { opacity: 0.45; cursor: default; }
+.t-illustration-lightbox-divider { width: 1px; height: 24px; background: var(--t-color-border-strong); opacity: 0.6; flex: 0 0 auto; }
+.t-illustration-lightbox-status { position: relative; flex: 0 0 auto; margin: 0; padding: 4px 12px; border-radius: var(--t-radius-panel); background: var(--t-color-surface-elevated); color: var(--t-color-text-secondary); font-size: 0.85em; line-height: 1.4; }
+.t-illustration-lightbox-action.is-danger:not(:disabled) { color: var(--t-color-danger); }
+.t-illustration-lightbox-action.is-danger:not(:disabled):hover { border-color: var(--t-color-danger); color: var(--t-color-danger); }\r
 .t-illustration-lightbox [hidden] { display: none !important; }\r
 \r
 @media (prefers-reduced-motion: reduce) {\r
@@ -19242,7 +18978,11 @@ textarea.t-input {\r
     color: var(--t-studio-muted);\r
 }\r
 \r
-.t-studio-workspace.t-illustration-lightbox .t-illustration-lightbox-counter { color: var(--t-studio-muted); }\r
+.t-studio-workspace.t-illustration-lightbox .t-illustration-lightbox-counter { color: var(--t-studio-muted); }
+.t-studio-workspace.t-illustration-lightbox .t-illustration-lightbox-status { background: var(--t-studio-raised); color: var(--t-studio-muted); }
+.t-studio-workspace.t-illustration-lightbox .t-illustration-lightbox-divider { background: var(--t-studio-gold-border); }
+.t-studio-workspace.t-illustration-lightbox .t-illustration-lightbox-action.is-danger:not(:disabled) { color: var(--t-color-danger); }
+.t-studio-workspace.t-illustration-lightbox .t-illustration-lightbox-action.is-danger:not(:disabled):hover { border-color: var(--t-color-danger); color: var(--t-color-danger); }\r
 \r
 .t-studio-workspace.t-illustration-lightbox .t-illustration-lightbox-close:hover,\r
 .t-studio-workspace.t-illustration-lightbox .t-illustration-lightbox-nav:not([aria-disabled="true"]):hover {\r
@@ -19521,10 +19261,8 @@ textarea.t-input {\r
 /* \u89C2\u770B\u5360\u6EE1\u7EDF\u4E00\u5916\u58F3\u7684\u6807\u7B7E\u6B63\u6587\uFF1B\u6D4F\u89C8\u5668\u5168\u5C4F\u4ECD\u7531\u64AD\u653E\u5668\u81EA\u5DF1\u7684\u6309\u94AE\u63A7\u5236\u3002 */\r
 .t-storyboard-watch { flex: 1 1 auto; width: 100%; height: 100%; min-width: 0; min-height: 0; }\r
 .t-storyboard-player {\r
-    /* \u53E0\u5728\u56FE\u7247\u4E0A\u7684\u9605\u8BFB\u5C42\u56FA\u5B9A\u4F7F\u7528\u4E2D\u6027\u767D\u7EB8\u4E0E\u6DF1\u8272\u5B57\uFF0C\u4E0D\u968F\u5DE5\u5177\u7BB1\u4E3B\u9898\u67D3\u84DD\u3002 */\r
-    --t-storyboard-paper: rgb(255 255 255 / .82);\r
-    --t-storyboard-ink: #252525;\r
-    --t-storyboard-ink-muted: #545454;\r
+    --t-storyboard-ink: #f5f4f0;\r
+    --t-storyboard-ink-muted: rgb(245 244 240 / .68);\r
     --t-storyboard-chrome: #fff;\r
     --t-storyboard-chrome-shadow: rgb(0 0 0 / .75);\r
     position: relative;\r
@@ -19535,15 +19273,23 @@ textarea.t-input {\r
     color: var(--t-color-text-strong);\r
     background: var(--t-color-surface-sunken);\r
 }\r
+.t-storyboard-player.is-tone-light {\r
+    --t-storyboard-ink: #1f1f24;\r
+    --t-storyboard-ink-muted: rgb(31 31 36 / .64);\r
+}\r
 .t-storyboard-player:fullscreen { width: 100vw; height: 100vh; height: 100dvh; }\r
 .t-storyboard-experience { position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; }\r
 .t-storyboard-stage { position: absolute; inset: 0; overflow: hidden; cursor: pointer; background: var(--t-color-surface-sunken); }\r
 .t-storyboard-backdrop { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: var(--t-transition-dialog); }\r
 .t-storyboard-backdrop.is-visible { opacity: 1; }\r
+.t-storyboard-player.has-motion .t-storyboard-backdrop.is-visible {\r
+    animation: t-storyboard-kenburns 28s ease-in-out infinite alternate;\r
+    will-change: transform;\r
+}\r
 .t-storyboard-placeholder { position: absolute; inset: 25% var(--t-gap-section) auto; margin: 0; color: var(--t-color-text-secondary); line-height: var(--t-leading-prose); text-align: center; }\r
 .t-storyboard-player-toolbar {\r
     position: absolute;\r
-    z-index: 1;\r
+    z-index: 2;\r
     top: max(var(--t-gap-stack), env(safe-area-inset-top));\r
     right: max(var(--t-gap-section), env(safe-area-inset-right));\r
     left: max(var(--t-gap-section), env(safe-area-inset-left));\r
@@ -19553,6 +19299,12 @@ textarea.t-input {\r
     gap: var(--t-gap-section);\r
     color: var(--t-storyboard-chrome);\r
     background: transparent;\r
+    pointer-events: none;\r
+    transition: opacity .28s ease;\r
+}\r
+.t-storyboard-player.is-ui-hidden .t-storyboard-player-toolbar,\r
+.t-storyboard-player.is-ui-hidden .t-storyboard-dialogue {\r
+    opacity: 0;\r
     pointer-events: none;\r
 }\r
 .t-storyboard-scene-title {\r
@@ -19603,64 +19355,67 @@ textarea.t-input {\r
 }\r
 .t-storyboard-dialogue {\r
     --t-storyboard-row-height: calc(var(--t-storyboard-reader-font, 18px) * var(--t-leading-prose));\r
-    --t-storyboard-dialogue-chrome: calc(2 * var(--t-gap-stack) + var(--t-gap-inline) + var(--t-text-caption) * var(--t-leading-ui) + 3px);\r
-    --t-storyboard-name-clearance: 0px;\r
+    --t-storyboard-dialogue-chrome: calc(clamp(44px, 7vh, 72px) + max(var(--t-gap-section), env(safe-area-inset-bottom)) + var(--t-gap-inline) + var(--t-text-caption) * var(--t-leading-ui) + 6px);\r
     position: relative;\r
+    z-index: 1;\r
     display: flex;\r
     flex-direction: column;\r
     flex: 0 0 auto;\r
-    gap: var(--t-gap-inline);\r
-    width: min(960px, calc(100% - 2 * max(var(--t-gap-section), env(safe-area-inset-left), env(safe-area-inset-right))));\r
-    /* \u4E09\u884C\u53EA\u662F\u7D27\u51D1\u8D77\u70B9\uFF0C\u4E0D\u662F\u5B57\u6570\u4E0A\u9650\uFF1B\u7A0D\u957F\u7684\u5B8C\u6574\u53E5\u5B50\u53EF\u6709\u9650\u589E\u9AD8\uFF0C\u4ECD\u4FDD\u7559\u753B\u9762\u3002 */\r
-    height: var(--t-storyboard-page-height, max(120px, 17%));\r
-    max-height: 44%;\r
-    min-height: min(calc(3 * var(--t-storyboard-row-height) + var(--t-storyboard-dialogue-chrome) + var(--t-storyboard-name-clearance)), max(40%, calc(var(--t-storyboard-row-height) + var(--t-storyboard-dialogue-chrome) + var(--t-storyboard-name-clearance))));\r
-    margin: auto auto max(var(--t-gap-section), env(safe-area-inset-bottom));\r
-    padding: var(--t-gap-stack) var(--t-pad-container);\r
-    border: 1px solid color-mix(in srgb, var(--t-storyboard-chrome) 65%, transparent);\r
-    border-radius: var(--t-radius-window);\r
+    width: 100%;\r
+    height: var(--t-storyboard-page-height, max(168px, 23%));\r
+    max-height: 48%;\r
+    min-height: min(calc(3 * var(--t-storyboard-row-height) + var(--t-storyboard-dialogue-chrome)), max(42%, calc(var(--t-storyboard-row-height) + var(--t-storyboard-dialogue-chrome))));\r
+    margin: auto 0 0;\r
+    padding: clamp(44px, 7vh, 72px) max(var(--t-pad-container), env(safe-area-inset-right)) max(var(--t-gap-section), env(safe-area-inset-bottom)) max(var(--t-pad-container), env(safe-area-inset-left));\r
+    border: 0;\r
+    border-radius: 0;\r
     color: var(--t-storyboard-ink);\r
-    background: var(--t-storyboard-paper);\r
+    background: transparent;\r
     box-shadow: none;\r
-    backdrop-filter: blur(3px);\r
-    -webkit-backdrop-filter: blur(3px);\r
-    text-shadow: none;\r
     cursor: pointer;\r
+    transition: opacity .28s ease;\r
 }\r
-/* \u59D3\u540D\u724C\u8DE8\u5728\u4E0A\u8FB9\u7F18\uFF0C\u4E0D\u518D\u4F5C\u4E3A\u6B63\u6587\u5E03\u5C40\u4E2D\u7684\u4E00\u6574\u884C\uFF1B\u65C1\u767D\u4E0D\u663E\u793A\uFF0C\u4E5F\u4E0D\u9884\u7559\u7A7A\u4F4D\u3002 */\r
-.t-storyboard-dialogue:has(> .t-storyboard-nameplate:not([hidden])) {\r
-    --t-storyboard-name-clearance: .85em;\r
-    padding-top: calc(var(--t-gap-stack) + var(--t-storyboard-name-clearance));\r
-}\r
-.t-storyboard-nameplate {\r
+/* \u6E10\u8FDB\u67D4\u7126\u900F\u660E\u8FC7\u6E21\u5E55\uFF1A\u4E0A\u65B9\u5B8C\u5168\u900F\u660E\u65E0\u786C\u8FB9\u754C\uFF0C\u5411\u4E0B\u81EA\u7136\u8FC7\u6E21\u4E3A\u67D4\u7126\u8584\u96FE\u4EE5\u886C\u6258\u6587\u5B57\u3002 */\r
+.t-storyboard-scrim {\r
     position: absolute;\r
-    top: 0;\r
-    left: var(--t-pad-container);\r
-    transform: translateY(-55%);\r
-    display: block;\r
-    max-width: min(70%, 320px);\r
-    padding: var(--t-gap-inline) var(--t-gap-section) var(--t-gap-inline) calc(var(--t-gap-section) + var(--t-gap-inline));\r
-    border: 1px solid color-mix(in srgb, var(--t-storyboard-ink) 14%, transparent);\r
-    border-radius: var(--t-radius-container);\r
-    color: var(--t-storyboard-ink);\r
-    background: color-mix(in srgb, var(--t-storyboard-chrome) 96%, transparent);\r
-    box-shadow: var(--t-shadow-sm);\r
-    font-size: var(--t-text-subtitle);\r
-    font-weight: 700;\r
-    line-height: var(--t-leading-ui);\r
-    white-space: nowrap;\r
-    overflow: hidden;\r
-    text-overflow: ellipsis;\r
+    inset: -36px 0 0 0;\r
+    z-index: 0;\r
+    pointer-events: none;\r
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / .24) 24%, rgb(0 0 0 / .84) 52%, #000 74%, #000 100%);\r
+    mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / .24) 24%, rgb(0 0 0 / .84) 52%, #000 74%, #000 100%);\r
+    -webkit-backdrop-filter: blur(12px);\r
+    backdrop-filter: blur(12px);\r
+    background: linear-gradient(to bottom, rgb(14 15 20 / 0) 0%, rgb(14 15 20 / .32) 28%, rgb(14 15 20 / .68) 60%, rgb(14 15 20 / .82) 100%);\r
 }\r
-.t-storyboard-nameplate::before {\r
-    content: '';\r
-    position: absolute;\r
-    top: var(--t-gap-stack);\r
-    bottom: var(--t-gap-stack);\r
-    left: var(--t-gap-stack);\r
-    width: 3px;\r
-    border-radius: var(--t-radius-track);\r
-    background: var(--t-studio-gold);\r
+.t-storyboard-player.is-scrim-soft .t-storyboard-scrim {\r
+    -webkit-backdrop-filter: blur(6px);\r
+    backdrop-filter: blur(6px);\r
+    background: linear-gradient(to bottom, rgb(14 15 20 / 0) 0%, rgb(14 15 20 / .2) 30%, rgb(14 15 20 / .52) 64%, rgb(14 15 20 / .66) 100%);\r
+}\r
+.t-storyboard-player.is-scrim-strong .t-storyboard-scrim {\r
+    -webkit-backdrop-filter: blur(18px);\r
+    backdrop-filter: blur(18px);\r
+    background: linear-gradient(to bottom, rgb(14 15 20 / 0) 0%, rgb(14 15 20 / .44) 26%, rgb(14 15 20 / .8) 58%, rgb(14 15 20 / .92) 100%);\r
+}\r
+.t-storyboard-player.is-tone-light .t-storyboard-scrim {\r
+    background: linear-gradient(to bottom, rgb(252 250 247 / 0) 0%, rgb(252 250 247 / .38) 28%, rgb(252 250 247 / .74) 60%, rgb(252 250 247 / .88) 100%);\r
+}\r
+.t-storyboard-player.is-tone-light.is-scrim-soft .t-storyboard-scrim {\r
+    background: linear-gradient(to bottom, rgb(252 250 247 / 0) 0%, rgb(252 250 247 / .24) 30%, rgb(252 250 247 / .58) 64%, rgb(252 250 247 / .72) 100%);\r
+}\r
+.t-storyboard-player.is-tone-light.is-scrim-strong .t-storyboard-scrim {\r
+    background: linear-gradient(to bottom, rgb(252 250 247 / 0) 0%, rgb(252 250 247 / .52) 26%, rgb(252 250 247 / .86) 58%, rgb(252 250 247 / .95) 100%);\r
+}\r
+.t-storyboard-dialogue-inner {\r
+    position: relative;\r
+    z-index: 1;\r
+    display: flex;\r
+    flex-direction: column;\r
+    flex: 1 1 auto;\r
+    min-height: 0;\r
+    gap: var(--t-gap-inline);\r
+    width: min(920px, 100%);\r
+    margin: 0 auto;\r
 }\r
 .t-storyboard-window .t-storyboard-dialogue:focus-visible { outline-color: var(--t-storyboard-ink); }\r
 .t-storyboard-dialogue-text,\r
@@ -19672,6 +19427,11 @@ textarea.t-input {\r
     line-height: var(--t-leading-prose);\r
     white-space: pre-wrap;\r
     overflow-wrap: anywhere;\r
+    text-shadow: 0 1px 3px rgb(0 0 0 / .62);\r
+}\r
+.t-storyboard-player.is-tone-light .t-storyboard-dialogue-text,\r
+.t-storyboard-player.is-tone-light .t-storyboard-text-measure {\r
+    text-shadow: 0 1px 2px rgb(255 255 255 / .55);\r
 }\r
 .t-storyboard-dialogue-text {\r
     flex: 1 1 auto;\r
@@ -19689,25 +19449,96 @@ textarea.t-input {\r
     visibility: hidden;\r
     pointer-events: none;\r
 }\r
-.t-storyboard-page-footer { flex: 0 0 auto; display: flex; justify-content: space-between; gap: var(--t-gap-inline); font-size: var(--t-text-caption); color: var(--t-storyboard-ink-muted); line-height: var(--t-leading-ui); white-space: nowrap; }\r
-.t-storyboard-page-footer > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\r
-.t-storyboard-page-footer > span:last-child { flex: 0 0 auto; }\r
-.t-storyboard-reader-overlay { position: absolute; z-index: 2; inset: 0; display: flex; align-items: center; justify-content: center; padding: max(var(--t-gap-section), env(safe-area-inset-top)) max(var(--t-gap-section), env(safe-area-inset-right)) max(var(--t-gap-section), env(safe-area-inset-bottom)) max(var(--t-gap-section), env(safe-area-inset-left)); background: var(--t-color-surface-recess-deep); }\r
+.t-storyboard-page-footer {\r
+    flex: 0 0 auto;\r
+    display: flex;\r
+    align-items: center;\r
+    justify-content: space-between;\r
+    gap: var(--t-gap-stack);\r
+    font-size: var(--t-text-caption);\r
+    color: var(--t-storyboard-ink-muted);\r
+    line-height: var(--t-leading-ui);\r
+    white-space: nowrap;\r
+}\r
+.t-storyboard-page-footer > span[data-player-role="position"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\r
+.t-storyboard-page-footer > span[data-player-role="status"] { flex: 0 0 auto; margin-left: auto; }\r
+.t-storyboard-prev-btn {\r
+    flex: 0 0 auto;\r
+    padding: 2px 8px;\r
+    border: 1px solid currentColor;\r
+    border-radius: var(--t-radius-pill);\r
+    background: transparent;\r
+    color: inherit;\r
+    font: inherit;\r
+    line-height: inherit;\r
+    cursor: pointer;\r
+    opacity: .82;\r
+    transition: opacity .15s ease;\r
+    -webkit-tap-highlight-color: transparent;\r
+}\r
+.t-storyboard-prev-btn:disabled { opacity: .28; cursor: default; }\r
+@media (hover: hover) {\r
+    .t-storyboard-prev-btn:not(:disabled):hover { opacity: 1; }\r
+}\r
+.t-storyboard-reader-overlay { position: absolute; z-index: 3; inset: 0; display: flex; align-items: center; justify-content: center; padding: max(var(--t-gap-section), env(safe-area-inset-top)) max(var(--t-gap-section), env(safe-area-inset-right)) max(var(--t-gap-section), env(safe-area-inset-bottom)) max(var(--t-gap-section), env(safe-area-inset-left)); background: var(--t-color-surface-recess-deep); }\r
 .t-storyboard-reader-sheet { display: flex; flex-direction: column; width: min(680px, 100%); max-height: 100%; min-height: 0; overflow: hidden; background: var(--t-color-surface); border: 1px solid var(--t-color-border-strong); border-radius: var(--t-radius-window); box-shadow: var(--t-shadow-dialog); }\r
 .t-storyboard-reader-content { min-height: 0; padding: var(--t-gap-section); overflow-y: auto; overscroll-behavior: contain; }\r
 .t-storyboard-reader-settings { display: flex; flex-direction: column; gap: var(--t-gap-section); }\r
 .t-storyboard-reader-settings label { display: flex; align-items: center; justify-content: space-between; gap: var(--t-gap-section); }\r
 .t-storyboard-reader-settings select { width: auto; max-width: 65%; }\r
 .t-storyboard-reader-directory { display: flex; flex-direction: column; gap: var(--t-gap-stack); }\r
-.t-storyboard-reader-directory .t-storyboard-scene-link { flex: 0 0 auto; justify-content: flex-start; text-align: left; overflow-wrap: anywhere; }\r
+.t-storyboard-reader-directory .t-storyboard-scene-link {\r
+    flex: 0 0 auto;\r
+    display: flex;\r
+    align-items: center;\r
+    justify-content: flex-start;\r
+    gap: 12px;\r
+    padding: 8px 12px;\r
+    text-align: left;\r
+    overflow-wrap: anywhere;\r
+}\r
+.t-storyboard-scene-thumb {\r
+    flex: 0 0 56px;\r
+    width: 56px;\r
+    height: 40px;\r
+    object-fit: cover;\r
+    border-radius: var(--t-radius-control);\r
+    background: var(--t-color-surface-sunken);\r
+}\r
+.t-storyboard-scene-thumb.is-empty {\r
+    display: inline-flex;\r
+    align-items: center;\r
+    justify-content: center;\r
+    font-size: var(--t-text-caption);\r
+    color: var(--t-color-text-secondary);\r
+}\r
+.t-storyboard-scene-label { min-width: 0; flex: 1 1 auto; }\r
 .t-storyboard-scene-link[aria-current="true"] { border-color: var(--t-color-brand); background: var(--t-color-brand-soft); }\r
-.t-storyboard-log-entry + .t-storyboard-log-entry { margin-top: var(--t-gap-section); padding-top: var(--t-gap-section); border-top: 1px solid var(--t-color-border-faint); }\r
-.t-storyboard-log-entry strong { color: var(--t-color-text-secondary); font-size: var(--t-text-body); }\r
-.t-storyboard-log-entry p { margin: var(--t-gap-stack) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--t-leading-prose); }\r
+.t-storyboard-log-entry {\r
+    display: block;\r
+    width: 100%;\r
+    padding: 10px 12px;\r
+    border: 1px solid transparent;\r
+    border-radius: var(--t-radius-container);\r
+    background: transparent;\r
+    color: inherit;\r
+    font: inherit;\r
+    text-align: left;\r
+    cursor: pointer;\r
+    transition: background .15s ease, border-color .15s ease;\r
+}\r
+.t-storyboard-log-entry + .t-storyboard-log-entry { margin-top: var(--t-gap-stack); border-top: 1px solid var(--t-color-border-faint); border-top-left-radius: 0; border-top-right-radius: 0; }\r
+@media (hover: hover) {\r
+    .t-storyboard-log-entry:hover { background: var(--t-color-brand-soft); border-color: var(--t-color-border-strong); }\r
+}\r
+.t-storyboard-log-head { display: flex; align-items: center; justify-content: space-between; gap: var(--t-gap-stack); }\r
+.t-storyboard-log-entry strong { color: var(--t-color-text-secondary); font-size: var(--t-text-caption); font-weight: 600; }\r
+.t-storyboard-log-jump { color: var(--t-color-brand); font-size: var(--t-text-caption); opacity: .85; }\r
+.t-storyboard-log-entry p { margin: var(--t-gap-inline) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--t-leading-prose); }\r
 \r
 @media (max-width: 600px) {\r
     .t-storyboard-scene-title { font-size: var(--t-text-caption); }\r
-    .t-storyboard-dialogue { height: var(--t-storyboard-page-height, 29%); max-height: 44%; }\r
+    .t-storyboard-dialogue { height: var(--t-storyboard-page-height, 32%); max-height: 48%; }\r
     .t-storyboard-source select,\r
     .t-storyboard-reader-settings select { font-size: 16px; }\r
 }\r
@@ -19715,10 +19546,13 @@ textarea.t-input {\r
     /* \u6A2A\u5C4F\u5411\u5DE6\u5C55\u5F00\uFF0C\u907F\u514D\u7AD6\u6392\u83DC\u5355\u4E0E\u8F83\u77EE\u7684\u5BF9\u767D\u6846\u76F8\u4E92\u906E\u6321\u3002 */\r
     .t-storyboard-player-toolbar:has(.t-storyboard-menu-toggle[aria-expanded="true"]) .t-storyboard-scene-title { visibility: hidden; }\r
     .t-storyboard-player-controls { top: 0; right: calc(100% + var(--t-gap-inline)); flex-direction: row; }\r
-    .t-storyboard-dialogue { height: var(--t-storyboard-page-height, 37%); max-height: 48%; }\r
+    .t-storyboard-dialogue { height: var(--t-storyboard-page-height, 40%); max-height: 52%; }\r
 }\r
 @media (prefers-reduced-motion: reduce) {\r
     .t-storyboard-backdrop { transition: none; }\r
+    .t-storyboard-player.has-motion .t-storyboard-backdrop.is-visible { animation: none; }\r
+    .t-storyboard-player-toolbar,\r
+    .t-storyboard-dialogue { transition: none; }\r
 }\r
 
 
@@ -20163,7 +19997,9 @@ textarea.t-input {\r
 .t-unified-position-unit[aria-pressed="true"] { border-color: var(--t-echo-accent); background: var(--t-echo-accent-soft); }\r
 .t-unified-position-unit[aria-pressed="true"] strong { color: var(--t-echo-accent); }\r
 .t-unified-position-status { margin: 8px 0 0; color: var(--t-echo-muted); font-size: var(--t-text-caption); line-height: var(--t-leading-ui); white-space: pre-wrap; overflow-wrap: anywhere; }\r
-.t-unified-position-status:empty { display: none; }\r
+.t-unified-position-status:empty { display: none; }
+.t-unified-performance-option { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--t-color-text-strong); font-size: var(--t-text-caption); cursor: pointer; }
+.t-unified-performance-option input { margin: 0; accent-color: var(--t-echo-accent); }\r
 .t-unified-performance-summary { margin: 0 0 12px; padding: 10px 12px; border-left: 2px solid var(--t-echo-accent); background: var(--t-echo-accent-soft); color: var(--t-color-text-strong); font-size: var(--t-text-caption); line-height: var(--t-leading-prose); }\r
 .t-unified-performance-sequence { display: grid; align-content: start; flex: 1; min-height: 0; gap: 14px; overflow: auto; overscroll-behavior: contain; }\r
 .t-unified-performance-shot { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px 12px; min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--t-echo-line); }\r
@@ -34099,7 +33935,7 @@ body.t-reader-zen .t-reader-inspector, body.t-reader-zen .t-reader-floor-tools {
 
 
 `;
-    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123051], "02-components/window.css": [123092, 126224], "02-components/panel.css": [126264, 129884], "02-components/settings-shell.css": [129933, 134331], "02-components/dialog.css": [134372, 139717], "02-components/button.css": [139758, 146258], "02-components/icon-button.css": [146304, 148784], "02-components/field.css": [148824, 151899], "02-components/choice-input.css": [151946, 153237], "02-components/radio-card.css": [153282, 155524], "02-components/studio-workspace.css": [155575, 170464], "02-components/_legacy.css": [170506, 173470], "03-layout/button-groups.css": [173514, 174935], "03-layout/utilities.css": [174975, 176786], "04-features/floating.css": [176827, 184924], "04-features/toolbox-settings.css": [184973, 189378], "04-features/main-window.css": [189422, 234321], "04-features/main-window-legacy.css": [234372, 258238], "04-features/script-picker.css": [258284, 264779], "04-features/wi-selector.css": [264823, 282649], "04-features/continuation.css": [282694, 306563], "04-features/queue.css": [306601, 313161], "04-features/content-editor.css": [313208, 315515], "04-features/illustration.css": [315560, 343769], "04-features/visual-selection.css": [343818, 349077], "04-features/storyboard.css": [349120, 366200], "04-features/echo-imaging.css": [366245, 442773], "04-features/settings-drawer.css": [442821, 461055], "04-features/settings.css": [461096, 498867], "04-features/manager.css": [498907, 512205], "04-features/workshop.css": [512246, 535028], "04-features/favs.css": [535065, 576549], "04-features/debug.css": [576587, 593352], "04-features/story-outline.css": [593398, 643628], "04-features/outline-entry-menu.css": [643679, 650432], "04-features/rewrite.css": [650472, 709986], "04-features/paragraph-editor.css": [710035, 713818], "04-features/reader.css": [713857, 723216], "04-features/chat-book.css": [723258, 729799], "04-features/story-memory.css": [729844, 773934], "04-features/story-character-atlas.css": [773988, 796800], "04-features/retrieval.css": [796842, 824545], "04-features/character-evolution.css": [824597, 859271], "04-features/story-memory-notifications.css": [859330, 862542], "04-features/story-timetrace.css": [862590, 886425], "04-features/tts.css": [886461, 922150], "04-features/confirm-dialog.css": [922197, 926195], "04-features/image-cropper.css": [926241, 931025], "04-features/st-embedded.css": [931069, 962751], "04-features/scene-advance.css": [962797, 996118], "04-features/theater-midnight.css": [996167, 1021495] };
+    CSS_RANGES = { "00-tokens/primitives.css": [76, 8356], "00-tokens/semantic.css": [8395, 10866], "00-tokens/theme-dark.css": [10907, 65609], "00-tokens/theme-light.css": [65651, 85943], "00-tokens/legacy-aliases.css": [85988, 87817], "01-base/scope.css": [87851, 90906], "01-base/base.css": [90939, 95161], "01-base/scrollbar.css": [95199, 103573], "01-base/form-controls.css": [103615, 114421], "01-base/keyframes.css": [114459, 123289], "02-components/window.css": [123330, 126462], "02-components/panel.css": [126502, 130122], "02-components/settings-shell.css": [130171, 134569], "02-components/dialog.css": [134610, 139955], "02-components/button.css": [139996, 146496], "02-components/icon-button.css": [146542, 149022], "02-components/field.css": [149062, 152137], "02-components/choice-input.css": [152184, 153475], "02-components/radio-card.css": [153520, 155762], "02-components/studio-workspace.css": [155813, 170702], "02-components/_legacy.css": [170744, 173708], "03-layout/button-groups.css": [173752, 175173], "03-layout/utilities.css": [175213, 177024], "04-features/floating.css": [177065, 185162], "04-features/toolbox-settings.css": [185211, 189616], "04-features/main-window.css": [189660, 234559], "04-features/main-window-legacy.css": [234610, 258476], "04-features/script-picker.css": [258522, 265017], "04-features/wi-selector.css": [265061, 282887], "04-features/continuation.css": [282932, 306801], "04-features/queue.css": [306839, 313399], "04-features/content-editor.css": [313446, 315753], "04-features/illustration.css": [315798, 345250], "04-features/visual-selection.css": [345299, 350558], "04-features/storyboard.css": [350601, 371052], "04-features/echo-imaging.css": [371097, 447903], "04-features/settings-drawer.css": [447951, 466185], "04-features/settings.css": [466226, 503997], "04-features/manager.css": [504037, 517335], "04-features/workshop.css": [517376, 540158], "04-features/favs.css": [540195, 581679], "04-features/debug.css": [581717, 598482], "04-features/story-outline.css": [598528, 648758], "04-features/outline-entry-menu.css": [648809, 655562], "04-features/rewrite.css": [655602, 715116], "04-features/paragraph-editor.css": [715165, 718948], "04-features/reader.css": [718987, 728346], "04-features/chat-book.css": [728388, 734929], "04-features/story-memory.css": [734974, 779064], "04-features/story-character-atlas.css": [779118, 801930], "04-features/retrieval.css": [801972, 829675], "04-features/character-evolution.css": [829727, 864401], "04-features/story-memory-notifications.css": [864460, 867672], "04-features/story-timetrace.css": [867720, 891555], "04-features/tts.css": [891591, 927280], "04-features/confirm-dialog.css": [927327, 931325], "04-features/image-cropper.css": [931371, 936155], "04-features/st-embedded.css": [936199, 967881], "04-features/scene-advance.css": [967927, 1001248], "04-features/theater-midnight.css": [1001297, 1026625] };
     CSS_FILES = Object.keys(CSS_RANGES);
   }
 });
@@ -39276,7 +39112,7 @@ function buildImagingResult(value, images = [], source2 = value?.source) {
   const html = `<header class="t-imaging-reading-heading" style="margin:0 0 2em"><h1 style="font-size:1.65em;line-height:1.4">${escapeIllustrationHtml(boundSource.title)}</h1></header>` + segments.map((segment) => segment.kind === "image" ? figure(segment) : `<div data-imaging-part="${escapeIllustrationHtml(segment.partId)}" data-imaging-start="${segment.start}">${segment.text.split(/\n[ \t]*\n/u).map((paragraph) => `<p style="white-space:pre-wrap;line-height:1.95;margin:0 0 1.1em">${escapeIllustrationHtml(paragraph)}</p>`).join("")}</div>`).join("") + (unplacedImages.length ? `<section data-imaging-unplaced><h2>\u5C1A\u672A\u5B9A\u4F4D\u7684\u5DF2\u91C7\u7528\u753B\u9762</h2>${unplacedImages.map(figure).join("")}</section>` : "");
   return { source: boundSource, text: texts.join("\n\n"), segments, images: adopted, unplacedImages, html };
 }
-function buildImagingStoryboard(value, images = [], source2 = value?.source) {
+function buildImagingStoryboard(value, images = [], source2 = value?.source, { openingUseFirstImage = false } = {}) {
   const result = buildImagingResult(value, images, source2);
   if (!result.images.length) throw new Error("\u8BF7\u5148\u91C7\u7528\u81F3\u5C11\u4E00\u5F20\u753B\u9762\uFF0C\u518D\u6253\u5F00\u89C6\u89C9\u5C0F\u8BF4\u3002");
   const workspace = normalizeImagingWorkspace(value, result.source, images);
@@ -39329,14 +39165,16 @@ function buildImagingStoryboard(value, images = [], source2 = value?.source) {
       holdMs: 0
     });
   };
-  if (sequence[0].anchor > 0) addShot({ frameId: `${workspace.id}-opening`, title: "\u6B63\u6587\u5F00\u7BC7", image: null }, 0, sequence[0].anchor);
+  if (sequence[0].anchor > 0) {
+    addShot({ frameId: `${workspace.id}-opening`, title: "\u6B63\u6587\u5F00\u7BC7", image: openingUseFirstImage ? sequence[0].image : null }, 0, sequence[0].anchor);
+  }
   sequence.forEach((item2, index2) => addShot(item2, item2.anchor, sequence[index2 + 1]?.anchor ?? units.length));
   const document2 = normalizeStoryboardDocument({
     version: STORYBOARD_VERSION,
     id: `vn-${illustrationHash(workspace.id)}`,
     revision: workspace.revision,
     source: result.source,
-    legacy: sequence[0].anchor > 0,
+    legacy: !openingUseFirstImage && sequence[0].anchor > 0,
     imageCount: workspace.settings.count,
     imageAspectMode: workspace.settings.aspectPolicy === "uniform" ? workspace.settings.orientation : "auto",
     imageAspect: workspace.settings.orientation,
@@ -39348,13 +39186,13 @@ function buildImagingStoryboard(value, images = [], source2 = value?.source) {
   });
   return { ...document2, source: result.source };
 }
-function imagingPerformanceState(workspace, images = [], source2 = workspace.source) {
+function imagingPerformanceState(workspace, images = [], source2 = workspace.source, options2 = {}) {
   const frames2 = imagingResultFrames(workspace, images, source2);
-  if (frames2.length < 2) return { ready: false, message: "\u5236\u4F5C\u591A\u4E2A\u753B\u9762\u540E\uFF0C\u53EF\u4EE5\u6253\u5F00\u89C6\u89C9\u5C0F\u8BF4\u6F14\u51FA\u3002", frameIds: [] };
+  if (frames2.length < 1) return { ready: false, message: "\u5236\u4F5C\u81F3\u5C11\u4E00\u4E2A\u753B\u9762\u540E\uFF0C\u53EF\u4EE5\u6253\u5F00\u89C6\u89C9\u5C0F\u8BF4\u6F14\u51FA\u3002", frameIds: [] };
   const missing = frames2.filter((item2) => !item2.image);
   if (missing.length) return { ready: false, message: `\u8FD8\u6709 ${missing.length} \u5E45\u672A\u91C7\u7528\u56FE\u7247\uFF0C\u5168\u90E8\u91C7\u7528\u540E\u53EF\u6F14\u51FA\u3002`, frameIds: missing.map((item2) => item2.frame.id) };
   try {
-    return { ready: true, document: buildImagingStoryboard(workspace, images, source2), message: "\u6362\u666F\u987A\u5E8F\u5DF2\u5C31\u7EEA\uFF0C\u6F14\u51FA\u4F7F\u7528\u5B8C\u6574\u6B63\u6587\u3002", frameIds: [] };
+    return { ready: true, document: buildImagingStoryboard(workspace, images, source2, options2), message: "\u6362\u666F\u987A\u5E8F\u5DF2\u5C31\u7EEA\uFF0C\u6F14\u51FA\u4F7F\u7528\u5B8C\u6574\u6B63\u6587\u3002", frameIds: [] };
   } catch (error4) {
     const unplaced = frames2.filter((item2) => item2.anchor < 0);
     const conflicts = frames2.filter((item2, index2) => frames2.some((other, otherIndex) => otherIndex !== index2 && other.anchor === item2.anchor));
@@ -42364,6 +42202,7 @@ function openIllustrationLightbox({
   images = null,
   initialIndex = 0,
   onChange = null,
+  actions = null,
   container = null,
   onClose = null
 } = {}) {
@@ -42371,10 +42210,12 @@ function openIllustrationLightbox({
   if (gallery.some((item2) => !item2 || typeof item2.filePath !== "string" || !item2.filePath.trim())) {
     throw new TypeError("\u914D\u56FE\u706F\u7BB1\u9700\u8981\u5DF2\u4FDD\u5B58\u7684\u56FE\u7247\u8BB0\u5F55\u3002");
   }
+  const actionSpecs = Array.isArray(actions) ? actions.filter((item2) => item2 && typeof item2.onClick === "function") : [];
   const canBrowse = gallery.length > 1;
   let currentIndex = canBrowse && Number.isFinite(initialIndex) ? Math.max(0, Math.min(gallery.length - 1, Math.trunc(initialIndex))) : 0;
   let disposed = false;
   let swipe = null;
+  let statusTimer = 0;
   const restoreFocus = document.activeElement;
   const touchOptions = { passive: true };
   const viewport = window.visualViewport;
@@ -42404,8 +42245,8 @@ function openIllustrationLightbox({
   const controls = document.createElement("div");
   controls.className = "t-illustration-lightbox-controls";
   controls.setAttribute("role", "group");
-  controls.setAttribute("aria-label", "\u56FE\u7247\u6D4F\u89C8");
-  controls.hidden = !canBrowse;
+  controls.setAttribute("aria-label", actionSpecs.length ? "\u56FE\u7247\u6D4F\u89C8\u4E0E\u64CD\u4F5C" : "\u56FE\u7247\u6D4F\u89C8");
+  controls.hidden = !canBrowse && !actionSpecs.length;
   function makeButton(className, label3, iconClass) {
     const button7 = document.createElement("button");
     button7.type = "button";
@@ -42425,9 +42266,60 @@ function openIllustrationLightbox({
   counter.setAttribute("role", "status");
   counter.setAttribute("aria-live", "polite");
   counter.setAttribute("aria-atomic", "true");
+  previousButton.hidden = !canBrowse;
+  counter.hidden = !canBrowse;
+  nextButton.hidden = !canBrowse;
   controls.append(previousButton, counter, nextButton);
+  const statusLine = document.createElement("p");
+  statusLine.className = "t-illustration-lightbox-status";
+  statusLine.setAttribute("role", "status");
+  statusLine.setAttribute("aria-live", "polite");
+  statusLine.hidden = true;
+  function setStatus2(text9, autoClearMs = 0) {
+    if (disposed) return;
+    clearTimeout(statusTimer);
+    statusTimer = 0;
+    statusLine.textContent = text9 || "";
+    statusLine.hidden = !text9;
+    if (text9 && autoClearMs > 0) {
+      statusTimer = setTimeout(() => {
+        if (!disposed) {
+          statusLine.textContent = "";
+          statusLine.hidden = true;
+        }
+      }, autoClearMs);
+    }
+  }
+  const actionButtons = [];
+  if (actionSpecs.length) {
+    if (canBrowse) {
+      const divider = document.createElement("span");
+      divider.className = "t-illustration-lightbox-divider";
+      divider.setAttribute("aria-hidden", "true");
+      controls.append(divider);
+    }
+    for (const spec of actionSpecs) {
+      const cls = `t-illustration-lightbox-nav t-illustration-lightbox-action${spec.danger ? " is-danger" : ""}`;
+      const btn = makeButton(cls, spec.label, spec.icon);
+      if (spec.disabled) btn.disabled = true;
+      btn.addEventListener("click", () => {
+        if (disposed || btn.disabled) return;
+        void Promise.resolve(spec.onClick(gallery[currentIndex], currentIndex, {
+          close,
+          setStatus: setStatus2,
+          setBusy: (busy4) => {
+            if (!disposed) btn.disabled = Boolean(busy4);
+          }
+        })).catch((error4) => {
+          setStatus2(error4?.message || "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002", 3e3);
+        });
+      });
+      actionButtons.push(btn);
+      controls.append(btn);
+    }
+  }
   const closeButton = makeButton("t-illustration-lightbox-close", "\u5173\u95ED", CLOSE_ICON);
-  root.append(backdrop, stage, caption, controls, closeButton);
+  root.append(backdrop, stage, caption, statusLine, controls, closeButton);
   function renderImage() {
     const currentImage = gallery[currentIndex];
     img.removeAttribute("width");
@@ -42452,6 +42344,7 @@ function openIllustrationLightbox({
     if (disposed || !canBrowse || index2 < 0 || index2 >= gallery.length) return;
     currentIndex = index2;
     swipe = null;
+    setStatus2("");
     renderImage();
     onChange?.(gallery[currentIndex], currentIndex);
   }
@@ -42476,6 +42369,7 @@ function openIllustrationLightbox({
         stage,
         ...!caption.hidden ? [caption] : [],
         ...canBrowse ? [previousButton, nextButton] : [],
+        ...actionButtons.filter((btn) => !btn.disabled),
         closeButton
       ];
       const index2 = focusable.indexOf(document.activeElement);
@@ -42547,6 +42441,8 @@ function openIllustrationLightbox({
     if (disposed) return;
     disposed = true;
     swipe = null;
+    clearTimeout(statusTimer);
+    statusTimer = 0;
     removalObserver.disconnect();
     viewport?.removeEventListener("resize", syncZoom);
     window.removeEventListener("keydown", onKeydown, true);
@@ -42626,7 +42522,7 @@ function openIllustrationManagerWindow(options2 = {}) {
   }
   const workScenes = new Set(options2.source?.parts?.map((part) => part.sceneId) || []);
   let scope3 = options2.scope === "work" && workKey ? "work" : currentChat ? "chat" : "all";
-  let library = null, loading = false, working = false, disposed = false, page = 0, loadId = 0, plan = null, lightbox = null, returnFocus = null;
+  let library = null, loading = false, working = false, disposed = false, page = 0, loadId = 0, plan = null, lightbox = null, returnFocus = null, lightboxResume = null;
   const selected = /* @__PURE__ */ new Set();
   const root = document.createElement("div");
   root.className = "t-root t-illustration-window t-illustration-workspace t-echo-imaging t-image-library";
@@ -42737,8 +42633,17 @@ ${row.image.draft?.scene?.summary || ""}`.toLocaleLowerCase().includes(query);
   }
   function cancelDelete() {
     if (working) return;
+    const resume = lightboxResume;
+    lightboxResume = null;
     role("confirm").hidden = true;
     plan = null;
+    if (resume) {
+      const rows = filteredRows();
+      if (rows.length) {
+        openPreviewAt(rows, Math.min(resume.index, rows.length - 1));
+        return;
+      }
+    }
     (returnFocus?.isConnected ? returnFocus : action("delete-selected")).focus({ preventScroll: true });
   }
   function confirmDeletion(paths2) {
@@ -42763,6 +42668,8 @@ ${row.image.draft?.scene?.summary || ""}`.toLocaleLowerCase().includes(query);
   }
   async function removeConfirmed() {
     if (!plan || working || !plan.deletable.length) return;
+    const resume = lightboxResume;
+    lightboxResume = null;
     working = true;
     action("confirm-delete").disabled = true;
     action("cancel-delete").disabled = true;
@@ -42786,8 +42693,67 @@ ${row.image.draft?.scene?.summary || ""}`.toLocaleLowerCase().includes(query);
       working = false;
       action("cancel-delete").disabled = false;
       render2();
+      if (resume && !disposed) {
+        const rows = filteredRows();
+        if (rows.length) {
+          openPreviewAt(rows, Math.min(resume.index, rows.length - 1));
+          return;
+        }
+      }
       action("refresh").focus({ preventScroll: true });
     }
+  }
+  async function downloadSingleRow(row) {
+    const response = await fetch(row.path);
+    if (!response.ok) throw new Error("\u56FE\u7247\u8BFB\u53D6\u5931\u8D25\u6216\u5DF2\u635F\u574F\uFF0C\u65E0\u6CD5\u4E0B\u8F7D\u3002");
+    const blob = await response.blob();
+    const ext = resolveExportExtension(row, blob.type);
+    triggerBlobDownload(blob, `${safeFileName(row.title)}.${ext}`);
+  }
+  function openPreviewAt(rows, initialIndex) {
+    if (!rows.length || disposed) return;
+    const snapshotRows = Array.from(rows);
+    const canDelete = Boolean(library?.complete) && !illustrationDeletionBlockReason();
+    lightbox?.close();
+    lightbox = openIllustrationLightbox({
+      images: snapshotRows.map((row) => row.image),
+      initialIndex,
+      container: root,
+      actions: [
+        {
+          label: "\u4E0B\u8F7D\u8FD9\u5F20\u56FE\u7247",
+          icon: "fa-solid fa-download",
+          onClick: async (_image, index2, helpers) => {
+            const row = snapshotRows[index2];
+            if (!row) return;
+            helpers.setBusy(true);
+            helpers.setStatus("\u6B63\u5728\u4E0B\u8F7D\u56FE\u7247\u2026");
+            try {
+              await downloadSingleRow(row);
+              helpers.setStatus("\u5DF2\u5F00\u59CB\u4E0B\u8F7D\u539F\u56FE", 2200);
+            } finally {
+              helpers.setBusy(false);
+            }
+          }
+        },
+        {
+          label: "\u5220\u9664\u8FD9\u5F20\u56FE\u7247",
+          icon: "fa-solid fa-trash-can",
+          danger: true,
+          disabled: !canDelete,
+          onClick: (_image, index2, helpers) => {
+            const row = snapshotRows[index2];
+            if (!row || working) return;
+            lightboxResume = { index: index2 };
+            helpers.close();
+            confirmDeletion([row.path]);
+          }
+        }
+      ],
+      onClose: () => {
+        lightbox = null;
+      }
+    });
   }
   function exportScopeLabel() {
     if (scope3 === "work") return `${safeFileName(options2.source?.title || "\u672C\u6B21\u4F5C\u54C1", "\u672C\u6B21\u4F5C\u54C1")}-\u56FE\u7247`;
@@ -42893,12 +42859,7 @@ ${row.image.draft?.scene?.summary || ""}`.toLocaleLowerCase().includes(query);
     const preview = event.target.closest("[data-preview-image]");
     if (preview && !working) {
       const rows = filteredRows(), index2 = rows.findIndex((row) => row.path === preview.dataset.previewImage);
-      if (index2 >= 0) {
-        lightbox?.close();
-        lightbox = openIllustrationLightbox({ images: rows.map((row) => row.image), initialIndex: index2, container: root, onClose: () => {
-          lightbox = null;
-        } });
-      }
+      if (index2 >= 0) openPreviewAt(rows, index2);
       return;
     }
     const single = event.target.closest("[data-delete-image]");
@@ -43992,18 +43953,25 @@ var init_characterProfileWindow = __esm({
 });
 
 // src/ui/storyboardPlayer.js
-function joinNarrationSegments(segments, original) {
-  const result = [];
-  for (const segment of segments) {
-    const previous = result.at(-1), end = segment.offset + segment.text.length;
-    const previousEnd = previous ? previous.offset + previous.text.length : 0;
-    const gap = previous ? original.slice(previousEnd, segment.offset) : "";
-    if (previous && previous.kind !== "dialogue" && segment.kind !== "dialogue" && segment.offset >= previousEnd && /^\s*$/u.test(gap) && !/\n\s*\n/u.test(gap)) {
-      previous.text = original.slice(previous.offset, end);
-      if (previous.kind !== segment.kind) previous.kind = "text";
-    } else result.push({ ...segment });
+function splitParagraphSegments(text9) {
+  const source2 = String(text9 || "");
+  if (!source2.trim()) return [];
+  const segments = [];
+  const pattern = /\r?\n[ \t]*\r?\n+/gu;
+  let cursor = 0, match;
+  const pushRange = (rawStart, rawEnd) => {
+    const slice = source2.slice(rawStart, rawEnd);
+    const leading = slice.match(/^\s*/u)?.[0].length || 0;
+    const trailing = slice.match(/\s*$/u)?.[0].length || 0;
+    const start = rawStart + leading, end = rawEnd - trailing;
+    if (end > start) segments.push({ text: source2.slice(start, end), offset: start, endOffset: end });
+  };
+  while (match = pattern.exec(source2)) {
+    pushRange(cursor, match.index);
+    cursor = match.index + match[0].length;
   }
-  return result;
+  pushRange(cursor, source2.length);
+  return segments;
 }
 function sentenceEnds(text9, chars, offsets) {
   const boundaries = storyboardSentenceEndOffsets(text9), allowed2 = new Set(boundaries);
@@ -44099,6 +44067,7 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
                     <button type="button" class="t-storyboard-icon-button t-storyboard-menu-toggle" data-player-action="menu" aria-label="\u5C55\u5F00\u9605\u8BFB\u83DC\u5355" title="\u5C55\u5F00\u9605\u8BFB\u83DC\u5355" aria-expanded="false" aria-controls="${controlsId}">${controlIcon("menu")}</button>
                     <nav id="${controlsId}" class="t-storyboard-player-controls" data-player-role="controls" aria-label="\u9605\u8BFB\u63A7\u5236" hidden>
                         <button type="button" class="t-storyboard-icon-button" data-player-action="auto" aria-label="\u81EA\u52A8\u9605\u8BFB" title="\u81EA\u52A8\u9605\u8BFB" aria-pressed="false">${controlIcon("play")}</button>
+                        <button type="button" class="t-storyboard-icon-button" data-player-action="hide-ui" aria-label="\u7EAF\u8D4F\u56FE\uFF08\u9690\u85CF\u6587\u5B57\uFF09" title="\u7EAF\u8D4F\u56FE\uFF08\u9690\u85CF\u6587\u5B57\uFF0C\u6309 H \u5207\u6362\uFF09">${controlIcon("hideUi")}</button>
                         <button type="button" class="t-storyboard-icon-button" data-player-action="log" aria-label="\u5DF2\u8BFB\u65E5\u5FD7" title="\u5DF2\u8BFB\u65E5\u5FD7">${controlIcon("log")}</button>
                         <button type="button" class="t-storyboard-icon-button" data-player-action="directory" aria-label="\u573A\u666F\u76EE\u5F55" title="\u573A\u666F\u76EE\u5F55">${controlIcon("directory")}</button>
                         <button type="button" class="t-storyboard-icon-button" data-player-action="settings" aria-label="\u9605\u8BFB\u8BBE\u7F6E" title="\u9605\u8BFB\u8BBE\u7F6E">${controlIcon("settings")}</button>
@@ -44106,13 +44075,16 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
                     </nav>
                 </div>
             </header>
-            <div class="t-storyboard-dialogue" data-player-role="dialogue" role="button" tabindex="0" aria-label="\u70B9\u51FB\u8865\u5168\u6253\u5B57\uFF0C\u518D\u6B21\u70B9\u51FB\u4E0B\u4E00\u9875\uFF1B\u5DE6\u65B9\u5411\u952E\u8FD4\u56DE\u4E0A\u4E00\u9875">
-                <strong class="t-storyboard-nameplate" data-player-role="speaker"></strong>
-                <p class="t-storyboard-dialogue-text" data-player-role="text"></p>
-                <p class="t-storyboard-text-measure" data-player-role="measure" aria-hidden="true"></p>
-                <div class="t-storyboard-page-footer">
-                    <span data-player-role="position"></span>
-                    <span data-player-role="status" role="status" aria-live="polite"></span>
+            <div class="t-storyboard-dialogue" data-player-role="dialogue" role="button" tabindex="0" aria-label="\u70B9\u51FB\u8865\u5168\u6253\u5B57\uFF0C\u518D\u6B21\u70B9\u51FB\u4E0B\u4E00\u9875\uFF1B\u53F3\u6ED1\u6216\u5DE6\u65B9\u5411\u952E\u8FD4\u56DE\u4E0A\u4E00\u9875">
+                <div class="t-storyboard-scrim" aria-hidden="true"></div>
+                <div class="t-storyboard-dialogue-inner" data-player-role="dialogue-inner">
+                    <p class="t-storyboard-dialogue-text" data-player-role="text"></p>
+                    <p class="t-storyboard-text-measure" data-player-role="measure" aria-hidden="true"></p>
+                    <div class="t-storyboard-page-footer">
+                        <button type="button" class="t-storyboard-prev-btn" data-player-action="prev" aria-label="\u4E0A\u4E00\u9875">\u2039 \u4E0A\u4E00\u9875</button>
+                        <span data-player-role="position"></span>
+                        <span data-player-role="status" role="status" aria-live="polite"></span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -44129,9 +44101,12 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
                     <label>\u9605\u8BFB\u901F\u5EA6<select class="t-input" data-player-field="speed"><option value="0.5">\u6162\u901F</option><option value="0.75">\u7A0D\u6162</option><option value="1">\u6807\u51C6</option><option value="1.5">\u7A0D\u5FEB</option><option value="2">\u5FEB\u901F</option></select></label>
                     <label>\u6B63\u6587\u5B57\u53F7<select class="t-input" data-player-field="font"><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option><option value="28">28</option></select></label>
                     <label>\u753B\u9762\u663E\u793A<select class="t-input" data-player-field="fit"><option value="auto">\u81EA\u9002\u5E94</option><option value="cover">\u94FA\u6EE1\u753B\u9762</option><option value="contain">\u5B8C\u6574\u753B\u9762</option></select></label>
+                    <label>\u9605\u8BFB\u5C42\u98CE\u683C<select class="t-input" data-player-field="tone"><option value="dark">\u6DF1\u8272\u7535\u5F71\u5E55</option><option value="light">\u6D45\u8272\u8F7B\u96FE\u5E55</option></select></label>
+                    <label>\u6E10\u8FDB\u67D4\u7126\u5F3A\u5EA6<select class="t-input" data-player-field="scrim"><option value="soft">\u8F7B\u67D4</option><option value="medium">\u6807\u51C6</option><option value="strong">\u6D53\u90C1</option></select></label>
+                    <label>\u753B\u9762\u8F7B\u5FAE\u7F13\u52A8<input type="checkbox" data-player-field="motion"></label>
                     <button type="button" class="t-btn" data-player-action="fullscreen">\u6D4F\u89C8\u5668\u5168\u5C4F</button>
                     <p class="t-storyboard-hint" data-player-role="fullscreen-status">\u753B\u9762\u5DF2\u94FA\u6EE1\u9875\u9762\uFF0C\u53EF\u5207\u6362\u6D4F\u89C8\u5668\u5168\u5C4F\u3002</p>
-                    <p class="t-storyboard-hint">\u5BF9\u767D\u4E0E\u65C1\u767D\u5206\u5F00\u663E\u793A\uFF0C\u76F8\u90BB\u65C1\u767D\u6309\u6574\u53E5\u7EC4\u7EC7\uFF0C\u4E0D\u8BBE\u4E09\u884C\u786C\u4E0A\u9650\u3002\u7565\u957F\u7684\u53E5\u5B50\u53EF\u9002\u5F53\u589E\u9AD8\u6587\u5B57\u6846\uFF1B\u771F\u6B63\u8D85\u957F\u65F6\u624D\u7EE7\u7EED\u5206\u9875\uFF0C\u6B63\u6587\u65E0\u9700\u6EDA\u52A8\u3002\u70B9\u51FB\u80CC\u666F\u6216\u5BF9\u767D\u63A8\u8FDB\uFF1B\u6253\u5B57\u65F6\u7B2C\u4E00\u6B21\u70B9\u51FB\u8865\u5168\u3002\u5DE6\u53F3\u65B9\u5411\u952E\u7FFB\u9875\uFF0C\u7A7A\u683C\u7EE7\u7EED\u3002\u6253\u5F00\u9605\u8BFB\u9762\u677F\u3001\u5207\u5230\u540E\u53F0\u6216\u79BB\u5F00\u7A97\u53E3\u90FD\u4F1A\u6682\u505C\u3002</p>
+                    <p class="t-storyboard-hint">\u70B9\u51FB\u753B\u9762\u6216\u6587\u5B57\u7EE7\u7EED\uFF0C\u6253\u5B57\u65F6\u9996\u6B21\u70B9\u51FB\u8865\u5168\uFF1B\u5DE6\u53F3\u6ED1\u52A8\u3001\u70B9\u51FB\u300C\u4E0A\u4E00\u9875\u300D\u6216\u65B9\u5411\u952E\u53EF\u524D\u540E\u7FFB\u9875\uFF1B\u6309 H \u6216\u70B9\u51FB\u83DC\u5355\u4E2D\u7684\u7EAF\u8D4F\u56FE\u56FE\u6807\u53EF\u9690\u85CF\u6587\u5B57\u6B23\u8D4F\u5B8C\u6574\u753B\u9762\u3002</p>
                 </div>
             </section>
         </div>`;
@@ -44143,9 +44118,10 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
   const images = [role("image-a"), role("image-b")];
   let doc = null, pages = [], readingSegments = [], index2 = 0, currentChars = [], typed = 0;
   let unitMap = /* @__PURE__ */ new Map(), pendingPosition = null, layoutKey = "", layoutFrame = null;
-  let disposed = false, active6 = false, automatic = false, panel = "";
-  let autoTimer = null, typeTimer = null, imagePath = "", frontImage = 0, loadingImage = null;
+  let disposed = false, active6 = false, automatic = false, panel = "", uiHidden = false;
+  let autoTimer = null, typeTimer = null, imagePath = "", frontImage = 0, loadingImage = null, preloadedPath = "";
   let statusMessage = "", panelOpener = null, controlsOpen = false;
+  let touchStartX = 0, touchStartY = 0, touchTracking = false, suppressClickUntil = 0;
   const readRanges = /* @__PURE__ */ new Map();
   let preferences = {};
   try {
@@ -44156,14 +44132,45 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
   let fontSize = [16, 18, 20, 24, 28].includes(preferences.fontSize) ? preferences.fontSize : 18;
   let typing = typeof preferences.typing === "boolean" ? preferences.typing : !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let fit = ["cover", "contain"].includes(preferences.fit) ? preferences.fit : "auto";
+  let tone = ["dark", "light"].includes(preferences.tone) ? preferences.tone : "dark";
+  let scrim = ["soft", "medium", "strong"].includes(preferences.scrim) ? preferences.scrim : "medium";
+  let motion = typeof preferences.motion === "boolean" ? preferences.motion : false;
   field3("speed").value = String(speed);
   field3("font").value = String(fontSize);
   field3("typing").checked = typing;
   field3("fit").value = fit;
+  field3("tone").value = tone;
+  field3("scrim").value = scrim;
+  field3("motion").checked = motion;
   role("text").style.fontSize = `${fontSize}px`;
   root.style.setProperty("--t-storyboard-reader-font", `${fontSize}px`);
+  applyVisualPreferences();
   updateImageFit();
   button7("fullscreen").hidden = typeof root.requestFullscreen !== "function";
+  function applyVisualPreferences() {
+    root.classList.toggle("is-tone-light", tone === "light");
+    root.classList.toggle("is-tone-dark", tone !== "light");
+    root.classList.toggle("is-scrim-soft", scrim === "soft");
+    root.classList.toggle("is-scrim-medium", scrim === "medium");
+    root.classList.toggle("is-scrim-strong", scrim === "strong");
+    root.classList.toggle("has-motion", motion);
+  }
+  function savePreferences() {
+    try {
+      const current2 = JSON.parse(localStorage.getItem("titania-storyboard-reader") || "{}") || {};
+      localStorage.setItem("titania-storyboard-reader", JSON.stringify({
+        ...current2,
+        speed,
+        fontSize,
+        typing,
+        fit,
+        tone,
+        scrim,
+        motion
+      }));
+    } catch {
+    }
+  }
   function position() {
     const page = pages[index2];
     if (!page && pendingPosition) return pendingPosition;
@@ -44212,74 +44219,66 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
     }
     return (candidates.find(({ page }) => page.offset <= offset && offset < page.endOffset) || candidates.find(({ page }) => page.offset >= offset) || candidates.at(-1)).pageIndex;
   }
-  function measureCapacities() {
-    const text9 = role("text"), speaker = role("speaker"), box = role("dialogue");
+  function measureCapacity() {
+    const text9 = role("text"), box = role("dialogue"), inner = role("dialogue-inner");
     const footer = box.querySelector(".t-storyboard-page-footer"), style = window.getComputedStyle(text9);
     const font = parseFloat(style.fontSize) || fontSize, rowHeight = parseFloat(style.lineHeight) || font * 1.8;
-    const previousHidden = speaker.hidden, previousText = speaker.textContent, capacities = {};
     const previousHeight = root.style.getPropertyValue("--t-storyboard-page-height");
     root.style.removeProperty("--t-storyboard-page-height");
     try {
-      for (const named2 of [false, true]) {
-        speaker.textContent = named2 ? "\u59D3\u540D" : "";
-        speaker.hidden = !named2;
-        const layout = window.getComputedStyle(box), px = (key) => parseFloat(layout[key]) || 0;
-        const width = box.clientWidth - px("paddingLeft") - px("paddingRight");
-        const decorationHeight = px("paddingTop") + px("paddingBottom") + px("borderTopWidth") + px("borderBottomWidth") + footer.offsetHeight + px("rowGap");
-        const baseBoxHeight = box.offsetHeight, height = baseBoxHeight - decorationHeight;
-        if (width <= 0 || height <= 0 || !root.clientHeight) return null;
-        const limit = parseFloat(layout.maxHeight);
-        const maximum = Number.isFinite(limit) ? layout.maxHeight.endsWith("%") ? role("experience").clientHeight * limit / 100 : limit : baseBoxHeight;
-        const maxBoxHeight = Math.max(baseBoxHeight, maximum);
-        capacities[named2 ? "named" : "plain"] = {
-          width,
-          height,
-          rowHeight,
-          baseBoxHeight,
-          maxBoxHeight,
-          maxHeight: maxBoxHeight - decorationHeight,
-          decorationHeight,
-          fontSize: font,
-          fontFamily: style.fontFamily,
-          fontWeight: style.fontWeight,
-          fontStyle: style.fontStyle,
-          fontStretch: style.fontStretch,
-          fontVariant: style.fontVariant,
-          lineHeight: style.lineHeight,
-          letterSpacing: style.letterSpacing,
-          wordSpacing: style.wordSpacing
-        };
-      }
+      const boxLayout = window.getComputedStyle(box), innerLayout = window.getComputedStyle(inner);
+      const px = (computed, key) => parseFloat(computed[key]) || 0;
+      const width = inner.clientWidth;
+      const decorationHeight = px(boxLayout, "paddingTop") + px(boxLayout, "paddingBottom") + footer.offsetHeight + px(innerLayout, "rowGap");
+      const baseBoxHeight = box.offsetHeight, height = baseBoxHeight - decorationHeight;
+      if (width <= 0 || height <= 0 || !root.clientHeight) return null;
+      const limit = parseFloat(boxLayout.maxHeight);
+      const maximum = Number.isFinite(limit) ? boxLayout.maxHeight.endsWith("%") ? role("experience").clientHeight * limit / 100 : limit : baseBoxHeight;
+      const maxBoxHeight = Math.max(baseBoxHeight, maximum);
+      return {
+        width,
+        height,
+        rowHeight,
+        baseBoxHeight,
+        maxBoxHeight,
+        maxHeight: maxBoxHeight - decorationHeight,
+        decorationHeight,
+        fontSize: font,
+        fontFamily: style.fontFamily,
+        fontWeight: style.fontWeight,
+        fontStyle: style.fontStyle,
+        fontStretch: style.fontStretch,
+        fontVariant: style.fontVariant,
+        lineHeight: style.lineHeight,
+        letterSpacing: style.letterSpacing,
+        wordSpacing: style.wordSpacing
+      };
     } finally {
-      speaker.textContent = previousText;
-      speaker.hidden = previousHidden;
       if (previousHeight) root.style.setProperty("--t-storyboard-page-height", previousHeight);
     }
-    return capacities;
   }
   function reflowPages(force = false) {
     if (disposed || !doc || !readingSegments.length) return false;
-    const capacities = measureCapacities();
-    if (!capacities) return false;
-    const nextKey = JSON.stringify(capacities);
+    const capacity = measureCapacity();
+    if (!capacity) return false;
+    const nextKey = JSON.stringify(capacity);
     if (!force && layoutKey === nextKey && pages.length) return false;
     const saved = position(), previous = pages[index2];
     const revealedOffset = previous ? previous.offset + currentChars.slice(0, typed).join("").length : null;
     const measure = role("measure"), pageNumbers = /* @__PURE__ */ new Map(), nextPages = [];
+    Object.assign(measure.style, {
+      width: `${capacity.width}px`,
+      fontSize: `${capacity.fontSize}px`,
+      fontFamily: capacity.fontFamily,
+      fontWeight: capacity.fontWeight,
+      fontStyle: capacity.fontStyle,
+      fontStretch: capacity.fontStretch,
+      fontVariant: capacity.fontVariant,
+      lineHeight: capacity.lineHeight,
+      letterSpacing: capacity.letterSpacing,
+      wordSpacing: capacity.wordSpacing
+    });
     for (const segment of readingSegments) {
-      const capacity = capacities[segment.kind === "dialogue" && segment.speaker ? "named" : "plain"];
-      Object.assign(measure.style, {
-        width: `${capacity.width}px`,
-        fontSize: `${capacity.fontSize}px`,
-        fontFamily: capacity.fontFamily,
-        fontWeight: capacity.fontWeight,
-        fontStyle: capacity.fontStyle,
-        fontStretch: capacity.fontStretch,
-        fontVariant: capacity.fontVariant,
-        lineHeight: capacity.lineHeight,
-        letterSpacing: capacity.letterSpacing,
-        wordSpacing: capacity.wordSpacing
-      });
       for (const page of paginateText(segment, capacity, measure)) {
         const key = beatKey(segment), pageIndex = pageNumbers.get(key) || 0;
         nextPages.push({ ...page, pageIndex });
@@ -44311,6 +44310,16 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
     if (typeTimer !== null) clearTimeout(typeTimer);
     autoTimer = typeTimer = null;
   }
+  function setUiHidden(value) {
+    const next = Boolean(value);
+    if (uiHidden === next) return;
+    uiHidden = next;
+    if (uiHidden) {
+      pause();
+      setControlsOpen(false);
+    }
+    root.classList.toggle("is-ui-hidden", uiHidden);
+  }
   function setControlsOpen(value, restoreFocus = false) {
     controlsOpen = Boolean(value);
     role("controls").hidden = !controlsOpen;
@@ -44328,6 +44337,7 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
     button7("auto").title = label3;
     button7("auto").setAttribute("aria-pressed", String(automatic));
     button7("auto").disabled = !active6 || !pages.length;
+    button7("prev").disabled = !active6 || index2 <= 0;
     role("status").textContent = statusMessage || (typed < currentChars.length ? "\u70B9\u51FB\u8865\u5168" : automatic ? "\u81EA\u52A8\u9605\u8BFB\u4E2D" : index2 === pages.length - 1 ? "\u672C\u7BC7\u7EC8 \xB7 \u70B9\u51FB\u8FD4\u56DE" : "\u70B9\u51FB\u7EE7\u7EED");
     root.classList.toggle("is-paused", !automatic && typeTimer === null);
   }
@@ -44353,13 +44363,13 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
   function scheduleAuto() {
     if (autoTimer !== null) clearTimeout(autoTimer);
     autoTimer = null;
-    if (!automatic || !active6 || panel || disposed || document.hidden || typed < currentChars.length) return;
+    if (!automatic || !active6 || panel || uiHidden || disposed || document.hidden || typed < currentChars.length) return;
     const page = pages[index2], lastInScene = pages[index2 + 1]?.shotId !== page?.shotId;
     const hold = lastInScene ? Math.max(0, Number(doc?.shots[page.shotIndex]?.holdMs) || 0) : 0;
     const duration = Math.max(1600, currentChars.length * 140 / speed) + hold;
     autoTimer = setTimeout(() => {
       autoTimer = null;
-      if (document.hidden || !active6 || panel) {
+      if (document.hidden || !active6 || panel || uiHidden) {
         pause();
         return;
       }
@@ -44405,9 +44415,18 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
       layer.style.objectPosition = effective === "contain" && height > width ? "center top" : "center center";
     }
   }
-  function showImage(shot) {
+  function preloadNextImage(shotIndex) {
+    const nextShot = doc?.shots[shotIndex + 1];
+    const nextPath = isIllustrationPath(nextShot?.image?.filePath) ? nextShot.image.filePath : "";
+    if (!nextPath || nextPath === imagePath || nextPath === preloadedPath) return;
+    preloadedPath = nextPath;
+    const loader = new Image();
+    loader.src = nextPath;
+  }
+  function showImage(shot, shotIndex) {
     updateImageFit();
     const path = isIllustrationPath(shot?.image?.filePath) ? shot.image.filePath : "";
+    preloadNextImage(shotIndex);
     if (path === imagePath) return;
     imagePath = path;
     loadingImage = null;
@@ -44452,14 +44471,11 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
     }
     if (!typing) typed = currentChars.length;
     role("title").textContent = shot?.title || "";
-    role("speaker").textContent = page?.kind === "dialogue" ? page.speaker || "" : "";
-    role("speaker").title = role("speaker").textContent;
-    role("speaker").hidden = !role("speaker").textContent;
     if (page?.boxHeight) root.style.setProperty("--t-storyboard-page-height", `${page.boxHeight}px`);
     else root.style.removeProperty("--t-storyboard-page-height");
     role("position").textContent = page ? `\u573A\u666F ${page.shotIndex + 1}/${doc.shots.length} \xB7 ${index2 + 1}/${pages.length} \u9875` : "";
     role("text").textContent = currentChars.slice(0, typed).join("");
-    showImage(shot);
+    showImage(shot, page?.shotIndex ?? 0);
     if (active6 && !panel && !document.hidden && page) {
       if (typing) typeNext();
       else completeText();
@@ -44489,12 +44505,18 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
       for (const [start, end] of readRanges.get(beatKey(segment)) || []) {
         const from = Math.max(start, segment.offset), to = Math.min(end, segment.endOffset);
         if (from >= to) continue;
-        const entry = element("section", "t-storyboard-log-entry");
-        const name = segment.speaker || (segment.kind === "narration" ? "\u65C1\u767D" : segment.kind === "dialogue" ? "\u5BF9\u767D" : "\u6B63\u6587");
-        entry.append(
-          element("strong", "", `${name} \xB7 \u573A\u666F ${segment.shotIndex + 1}`),
-          element("p", "", segment.text.slice(from - segment.offset, to - segment.offset))
+        const shotTitle = doc?.shots[segment.shotIndex]?.title || "";
+        const entry = element("button", "t-storyboard-log-entry");
+        entry.type = "button";
+        entry.dataset.logShot = segment.shotId;
+        entry.dataset.logBeat = String(segment.beatIndex);
+        entry.dataset.logOffset = String(from);
+        const head = element("span", "t-storyboard-log-head");
+        head.append(
+          element("strong", "", `\u573A\u666F ${segment.shotIndex + 1}${shotTitle ? ` \xB7 ${shotTitle}` : ""}`),
+          element("span", "t-storyboard-log-jump", "\u56DE\u5230\u6B64\u5904")
         );
+        entry.append(head, element("p", "", segment.text.slice(from - segment.offset, to - segment.offset)));
         entries.push(entry);
       }
     }
@@ -44507,10 +44529,21 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
   }
   function renderDirectory() {
     role("directory").replaceChildren(...(doc?.shots || []).map((shot, shotIndex) => {
-      const control = element("button", "t-btn t-storyboard-scene-link", `${shotIndex + 1}. ${shot.title}`);
+      const control = element("button", "t-btn t-storyboard-scene-link");
       control.type = "button";
       control.dataset.playerShot = shot.id;
       if (pages[index2]?.shotId === shot.id) control.setAttribute("aria-current", "true");
+      const path = isIllustrationPath(shot.image?.filePath) ? shot.image.filePath : "";
+      if (path) {
+        const thumb = element("img", "t-storyboard-scene-thumb");
+        thumb.src = path;
+        thumb.alt = "";
+        thumb.loading = "lazy";
+        control.append(thumb);
+      } else {
+        control.append(element("span", "t-storyboard-scene-thumb is-empty", "\u65E0\u56FE"));
+      }
+      control.append(element("span", "t-storyboard-scene-label", `${shotIndex + 1}. ${shot.title}`));
       return control;
     }));
   }
@@ -44526,6 +44559,7 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
   }
   function openPanel2(name) {
     pause();
+    setUiHidden(false);
     panel = name;
     panelOpener = button7("menu");
     setControlsOpen(false);
@@ -44561,6 +44595,7 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
   }
   function exit() {
     pause();
+    setUiHidden(false);
     setControlsOpen(false);
     if (panel) closePanel2();
     exitFullscreen();
@@ -44570,12 +44605,56 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
     const next = pages.findIndex((page) => page.shotId === shotId && page.beatIndex === beatIndex);
     if (next < 0 || disposed) return;
     pause();
+    setUiHidden(false);
     if (panel) closePanel2();
     index2 = next;
     showPage();
     root.focus({ preventScroll: true });
   }
+  function goToLocation(shotId, beatIndex, offset) {
+    if (disposed || !pages.length) return;
+    const next = pageForPosition({ shotId, beatIndex, offset, offsetUnit: "utf16" });
+    pause();
+    setUiHidden(false);
+    if (panel) closePanel2();
+    index2 = next;
+    showPage();
+    root.focus({ preventScroll: true });
+  }
+  role("experience").addEventListener("touchstart", (event) => {
+    if (!active6 || panel || controlsOpen || uiHidden || event.touches.length !== 1) {
+      touchTracking = false;
+      return;
+    }
+    const touch = event.touches[0];
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+    touchTracking = true;
+  }, { ...eventOptions, passive: true });
+  role("experience").addEventListener("touchend", (event) => {
+    if (!touchTracking || !event.changedTouches.length) return;
+    touchTracking = false;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - touchStartX, dy = touch.clientY - touchStartY;
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      suppressClickUntil = performance.now() + 350;
+      if (dx > 0) {
+        pause();
+        move(-1);
+      } else advance();
+    }
+  }, { ...eventOptions, passive: true });
   root.addEventListener("click", (event) => {
+    if (performance.now() < suppressClickUntil) return;
+    const logEntry = event.target.closest("[data-log-shot]");
+    if (logEntry) {
+      goToLocation(logEntry.dataset.logShot, Number(logEntry.dataset.logBeat) || 0, Number(logEntry.dataset.logOffset) || 0);
+      return;
+    }
+    if (uiHidden) {
+      setUiHidden(false);
+      return;
+    }
     const control = event.target.closest("[data-player-action], [data-player-shot]");
     if (control && !control.disabled) {
       const name = control.dataset.playerAction;
@@ -44585,6 +44664,15 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
       }
       if (control.dataset.playerShot) {
         goToShot(control.dataset.playerShot);
+        return;
+      }
+      if (name === "prev") {
+        pause();
+        move(-1);
+        return;
+      }
+      if (name === "hide-ui") {
+        setUiHidden(true);
         return;
       }
       if (name === "exit") {
@@ -44648,17 +44736,27 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
       fit = ["cover", "contain"].includes(event.target.value) ? event.target.value : "auto";
       updateImageFit();
     }
-    try {
-      localStorage.setItem("titania-storyboard-reader", JSON.stringify({ speed, fontSize, typing, fit }));
-    } catch {
+    if (name === "tone") {
+      tone = ["dark", "light"].includes(event.target.value) ? event.target.value : "dark";
+      applyVisualPreferences();
     }
+    if (name === "scrim") {
+      scrim = ["soft", "medium", "strong"].includes(event.target.value) ? event.target.value : "medium";
+      applyVisualPreferences();
+    }
+    if (name === "motion") {
+      motion = event.target.checked;
+      applyVisualPreferences();
+    }
+    savePreferences();
   }, eventOptions);
   root.addEventListener("keydown", (event) => {
     if (!active6 || disposed) return;
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      if (panel) closePanel2();
+      if (uiHidden) setUiHidden(false);
+      else if (panel) closePanel2();
       else if (controlsOpen) setControlsOpen(false, true);
       else exit();
       return;
@@ -44677,10 +44775,20 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
       }
     }
     if (panel || event.target.closest('input, textarea, select, button, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) return;
+    if (event.key === "h" || event.key === "H") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) setUiHidden(!uiHidden);
+      return;
+    }
     if (["ArrowLeft", "ArrowRight", " "].includes(event.key)) {
       event.preventDefault();
       event.stopPropagation();
       if (event.repeat) return;
+      if (uiHidden) {
+        setUiHidden(false);
+        return;
+      }
       if (event.key === "ArrowLeft") {
         pause();
         move(-1);
@@ -44708,6 +44816,7 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
       if (disposed || doc === nextDoc) return;
       const previous = doc && nextDoc && doc.id === nextDoc.id ? position() : null;
       pause();
+      setUiHidden(false);
       setControlsOpen(false);
       if (panel) closePanel2();
       doc = nextDoc;
@@ -44719,24 +44828,16 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
       pendingPosition = previous || (doc ? readBookmarks()[bookmarkKey()] : null);
       for (const [shotIndex, shot] of (doc?.shots || []).entries()) {
         shot.beats.forEach((beat, beatIndex) => {
-          const segments = joinNarrationSegments(
-            storyboardBeatSegments(doc, beat, unitMap),
-            storyboardBeatText(doc, beat, unitMap)
-          );
+          const segments = splitParagraphSegments(storyboardBeatText(doc, beat, unitMap));
           for (const segment of segments) {
             if (!segment.text) continue;
-            readingSegments.push({
-              ...segment,
-              endOffset: segment.offset + segment.text.length,
-              shotId: shot.id,
-              shotIndex,
-              beatIndex
-            });
+            readingSegments.push({ ...segment, shotId: shot.id, shotIndex, beatIndex });
           }
         });
       }
       index2 = 0;
       imagePath = "";
+      preloadedPath = "";
       loadingImage = null;
       images.forEach((image) => {
         image.classList.remove("is-visible");
@@ -44754,6 +44855,7 @@ function createStoryboardPlayer(container, { onExit, onPositionChange } = {}) {
       active6 = Boolean(value);
       if (!active6) {
         pause();
+        setUiHidden(false);
         setControlsOpen(false);
         if (panel) closePanel2();
         exitFullscreen();
@@ -44811,6 +44913,7 @@ var init_storyboardPlayer = __esm({
       close: '<path d="m7 7 10 10M17 7 7 17"/>',
       play: '<path d="m9 5 10 7-10 7Z"/><path d="M5 7v10"/>',
       pause: '<path d="M9 5v14M15 5v14"/>',
+      hideUi: '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-6.5 0-10-8-10-8a19.77 19.77 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c6.5 0 10 8 10 8a19.77 19.77 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M3 3l18 18"/>',
       log: '<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/><path d="M12 6v14M6 9l3 1M15 10l3-1M6 13l3 1M15 14l3-1"/>',
       directory: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 4v16M12 8h4M12 12h4M12 16h3"/>',
       settings: '<path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h2m4 0h10"/><circle cx="11" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
@@ -45635,15 +45738,32 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
   function focusedImage(frame) {
     return imageList(session2).find((image) => image.id === frame?.focusedId) || imageList(session2).find((image) => frame?.candidateIds.includes(image.id)) || null;
   }
+  function readOpeningFirstImagePref() {
+    try {
+      const prefs = JSON.parse(localStorage.getItem("titania-storyboard-reader") || "{}") || {};
+      return typeof prefs.openingUseFirstImage === "boolean" ? prefs.openingUseFirstImage : true;
+    } catch {
+      return true;
+    }
+  }
+  function writeOpeningFirstImagePref(value) {
+    try {
+      const prefs = JSON.parse(localStorage.getItem("titania-storyboard-reader") || "{}") || {};
+      prefs.openingUseFirstImage = Boolean(value);
+      localStorage.setItem("titania-storyboard-reader", JSON.stringify(prefs));
+    } catch {
+    }
+  }
   function resultPresentation() {
     const images = imageList(session2), rows = imagingResultFrames(session2.workspace, images, session2.source);
-    const key = JSON.stringify([session2.workspace.id, session2.workspace.revision, session2.workspace.reading, session2.source.fingerprint, rows.map(({ frame, image, anchor }) => [frame.id, frame.title, frame.adoptedId, frame.playbackPositionEdited, anchor, image?.filePath, image?.width, image?.height])]);
+    const openingUseFirstImage = readOpeningFirstImagePref();
+    const key = JSON.stringify([session2.workspace.id, session2.workspace.revision, session2.workspace.reading, session2.source.fingerprint, openingUseFirstImage, rows.map(({ frame, image, anchor }) => [frame.id, frame.title, frame.adoptedId, frame.playbackPositionEdited, anchor, image?.filePath, image?.width, image?.height])]);
     if (!resultCache || key !== resultCacheKey) {
       resultCacheKey = key;
       resultCache = {
         rows,
         result: buildImagingResult(session2.workspace, images, session2.source),
-        performance: imagingPerformanceState(session2.workspace, images, session2.source)
+        performance: imagingPerformanceState(session2.workspace, images, session2.source, { openingUseFirstImage })
       };
     }
     return resultCache;
@@ -45738,16 +45858,19 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
   }
   function showPerformance() {
     const { rows, performance: performance2 } = resultPresentation(), problematic = new Set(performance2.frameIds);
+    const openingUseFirstImage = readOpeningFirstImagePref();
     const sequence = performance2.ready ? performance2.document.shots.map((shot) => {
       const asset = performance2.document.assets.find((item2) => item2.id === shot.imageId);
       const image = asset?.image || null, row = rows.find((item2) => item2.image?.id === image?.id);
       const anchor = session2.source.units.findIndex((unit) => unit.id === shot.beats[0]?.unitIds[0]);
-      return { ...row, image, anchor, title: shot.title || row?.frame.title || "\u6B63\u6587\u5F00\u7BC7" };
+      const isOpening = shot.title === "\u6B63\u6587\u5F00\u7BC7" && anchor === 0 && rows[0]?.anchor > 0;
+      return { ...isOpening ? {} : row, image, anchor, title: shot.title || row?.frame.title || "\u6B63\u6587\u5F00\u7BC7" };
     }) : rows.map((row) => ({ ...row, title: row.frame.title }));
     showSheet("\u89C6\u89C9\u5C0F\u8BF4\u6F14\u51FA", `<p class="t-unified-performance-summary" data-role="performance-summary" role="status">${escapeIllustrationHtml(performance2.message)}</p>
-            <p class="t-unified-task-summary">\u6309\u6B63\u6587\u4F4D\u7F6E\u4F9D\u6B21\u6362\u666F\uFF0C\u64AD\u653E\u5B8C\u6574\u6B63\u6587\u3002\u7B2C\u4E00\u5F20\u56FE\u4E4B\u524D\u7684\u6B63\u6587\u4F1A\u7167\u5E38\u64AD\u653E\uFF0C\u4E0D\u63D0\u524D\u663E\u793A\u540E\u9762\u7684\u56FE\u7247\u3002</p>
+            <p class="t-unified-task-summary">\u6309\u6B63\u6587\u4F4D\u7F6E\u4F9D\u6B21\u6362\u666F\uFF0C\u64AD\u653E\u5B8C\u6574\u6B63\u6587\u3002\u5F00\u542F\u4E0B\u65B9\u9009\u9879\u540E\uFF0C\u7B2C\u4E00\u5F20\u56FE\u4E4B\u524D\u7684\u5F00\u7BC7\u6587\u5B57\u4F1A\u76F4\u63A5\u4EE5\u9996\u5F20\u753B\u9762\u4E3A\u80CC\u666F\uFF0C\u4E0D\u7559\u7A7A\u9ED1\u5C4F\u3002</p>
+            <label class="t-unified-performance-option"><input type="checkbox" data-role="opening-first-image"${openingUseFirstImage ? " checked" : ""}><span>\u5F00\u7BC7\u6CBF\u7528\u9996\u5F20\u753B\u9762\uFF08\u4E0D\u7559\u7A7A\u80CC\u666F\uFF09</span></label>
             <div class="t-unified-performance-sequence">${sequence.map(({ frame, index: index2, image, anchor, title }) => `<section class="t-unified-performance-shot${problematic.has(frame?.id) ? " needs-position" : ""}">
-                ${image ? `<img src="${escapeIllustrationHtml(image.filePath)}" alt="" loading="lazy">` : `<span class="t-unified-performance-empty">${icon("image")}</span>`}<div><h3>${frame ? `\u753B\u9762 ${index2 + 1} \xB7 ` : ""}${escapeIllustrationHtml(title)}</h3><p>${!frame ? "\u4FDD\u7559\u6B63\u6587\uFF0C\u6682\u4E0D\u663E\u793A\u80CC\u666F\u56FE\u7247" : !image ? "\u5C1A\u672A\u91C7\u7528\u56FE\u7247" : anchor < 0 ? "\u5C1A\u672A\u786E\u8BA4\u56FE\u7247\u4F4D\u7F6E" : `\u4ECE\u7B2C ${anchor + 1} \u6BB5\u5F00\u59CB`}</p>${anchor >= 0 ? `<blockquote>${escapeIllustrationHtml(session2.source.units[anchor].text.slice(0, 160))}${session2.source.units[anchor].text.length > 160 ? "\u2026" : ""}</blockquote>` : ""}</div>
+                ${image ? `<img src="${escapeIllustrationHtml(image.filePath)}" alt="" loading="lazy">` : `<span class="t-unified-performance-empty">${icon("image")}</span>`}<div><h3>${frame ? `\u753B\u9762 ${index2 + 1} \xB7 ` : ""}${escapeIllustrationHtml(title)}</h3><p>${!frame ? image ? "\u6CBF\u7528\u9996\u5F20\u753B\u9762\u4F5C\u4E3A\u5F00\u7BC7\u80CC\u666F" : "\u4FDD\u7559\u6B63\u6587\uFF0C\u6682\u4E0D\u663E\u793A\u80CC\u666F\u56FE\u7247" : !image ? "\u5C1A\u672A\u91C7\u7528\u56FE\u7247" : anchor < 0 ? "\u5C1A\u672A\u786E\u8BA4\u56FE\u7247\u4F4D\u7F6E" : `\u4ECE\u7B2C ${anchor + 1} \u6BB5\u5F00\u59CB`}</p>${anchor >= 0 ? `<blockquote>${escapeIllustrationHtml(session2.source.units[anchor].text.slice(0, 160))}${session2.source.units[anchor].text.length > 160 ? "\u2026" : ""}</blockquote>` : ""}</div>
                 ${frame ? `<button type="button" class="t-btn" ${image ? `data-position-frame="${frame.id}"` : `data-resume-frame="${frame.id}"`}>${image ? problematic.has(frame.id) ? "\u786E\u8BA4\u4F4D\u7F6E" : "\u8C03\u6574\u4F4D\u7F6E" : "\u7EE7\u7EED\u5236\u4F5C"}</button>` : ""}</section>`).join("")}</div>
             <footer class="t-unified-sheet-footer">${command("start-performance", "\u5F00\u59CB\u6F14\u51FA", true)}</footer>`, "performance");
     setDisabled("start-performance", !performance2.ready || busy(session2));
@@ -46105,7 +46228,7 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
     role("swipe-hint").hidden = !multiple || step === 2 && readerOpen || step === 4;
     role("workspace").classList.toggle("has-rail", multiple && step !== 4);
     actions("performance").forEach((button7) => {
-      button7.hidden = step !== 4 || !multiple;
+      button7.hidden = step !== 4 || !ready;
     });
     root.classList.toggle("is-frame-browsing", canBrowseFrames());
     if (!ready) {
@@ -46700,6 +46823,14 @@ function openUnifiedImagingWindow(targetOrTargets, initialIndex = 0, options2 = 
   root.addEventListener("compositionend", () => {
     composing = false;
     resumeGenerationFollow();
+  }, eventOptions);
+  root.addEventListener("change", (event) => {
+    if (event.target.matches('[data-role="opening-first-image"]') && sheetMode === "performance" && session2) {
+      writeOpeningFirstImagePref(event.target.checked);
+      resultCacheKey = "";
+      showPerformance();
+      refresh();
+    }
   }, eventOptions);
   root.addEventListener("click", (event) => {
     const step = event.target.closest("[data-step]");
