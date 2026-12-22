@@ -59658,9 +59658,14 @@ async function prepareArchiveSourceEdit(ctx2, { waitForSave = false, valid = () 
 function sameSnapshot(ctx2, signature2, base) {
   return archiveContextCurrent(ctx2) && archiveSources(ctx2.chat) === signature2 && fields2.every((key) => ctx2.chatMetadata[key] === base[key]);
 }
+function usesFetchRoutedHost() {
+  return Boolean(
+    globalThis.__TAURITAVERN__ || globalThis.__TAURITAVERN_MAIN_READY__ || globalThis.__TAURI_INTERNALS__ || globalThis.__TAURI__
+  );
+}
 async function requestJSON(url2, body, timeoutMs = 15e3) {
   if (timeoutMs <= 0) throw new Error("\u804A\u5929\u4FDD\u5B58\u4E0E\u6765\u6E90\u6838\u5BF9\u8D85\u65F6\uFF0C\u8BF7\u7B49\u5F85\u4FDD\u5B58\u540E\u91CD\u8BD5\u3002");
-  if (typeof globalThis.XMLHttpRequest === "function") {
+  if (typeof globalThis.XMLHttpRequest === "function" && !usesFetchRoutedHost()) {
     const value = await nativeJSON(url2, body, timeoutMs);
     if (value?.skipped) throw new Error("\u804A\u5929\u4ECD\u5728\u52A0\u8F7D\uFF0C\u6863\u6848\u4FDD\u5B58\u5DF2\u53D6\u6D88\u3002");
     return value;
